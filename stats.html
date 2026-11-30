@@ -74,6 +74,14 @@ td.z { color: var(--ink3); }
 .note li { margin: 3px 0; }
 .err { background: var(--warn); border: 1px solid var(--warnLine); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
 [hidden] { display: none !important; }
+/* v0.33.3 adcount333: the Reclame tile (two lines) spans two columns; the per-placement table never gets wider than its card (fixed layout: two number columns of a set width, the labels and headers wrap, long words at a soft hyphen), so a 320 px phone needs no sideways scrolling */
+.tile .d + .d { margin-top: 1px; }
+#tile-ad { grid-column: span 2; }
+#ad-table { table-layout: fixed; }
+#ad-table th, #ad-table td { white-space: normal; overflow-wrap: anywhere; }
+#ad-table th:nth-child(2) { width: 6em; }
+#ad-table th:nth-child(3) { width: 7.5em; }
+#ad-table tr.sum td { font-weight: 700; }
 </style>
 </head>
 <body>
@@ -112,9 +120,14 @@ td.z { color: var(--ink3); }
     </section>
     <section class="card">
       <h2>Per dag</h2>
-      <p class="sub">Nieuwste dag bovenaan. Actief = app / web (/ onbekend: een oudere versie van het spel).</p>
+      <p class="sub">Nieuwste dag bovenaan. Actief = app / web (/ onbekend: een oudere versie van het spel). Reclame = getoond in de app (filmpjes / tussenreclames).</p>
       <div class="tablewrap"><table id="table"></table></div>
       <p class="note" id="buys"></p>
+    </section>
+    <section class="card" id="ad-sec"><!-- v0.33.3 adcount333 -->
+      <h2>Reclame per plek (30 dagen)</h2>
+      <p class="sub">Waar in het spel de app reclame toonde, opgeteld over de laatste 30 dagen. Niet beschikbaar = het spel vroeg reclame, maar er stond er geen (op tijd) klaar.</p>
+      <div class="tablewrap"><table id="ad-table"></table></div>
     </section>
     <section class="card note">
       <h2>Goed om te weten</h2>
@@ -124,7 +137,8 @@ td.z { color: var(--ink3); }
         <li>Actief: elke speler telt één keer per dag. Nieuw: de eerste keer dat een speler zich bij de server meldt.</li>
         <li>Pogingen en levels komen uit de online opslag: ze tellen vanaf de tweede opslag van een speler.</li>
         <li>Aankopen: alleen wat de app zelf meldt: vanaf versie 0.32.9 meldt de app elke aankoop via Google Play één keer (alleen welk product, geen bedrag), samen met de online opslag. Wie geen spelersnaam heeft, meldt niets. De echte verkoop (met terugbetalingen) staat in de Google Play Console.</li>
-        <li>Het dagmes en filmpjes voor beloningen gebeuren alleen op het toestel: die telt de server niet.</li>
+        <li>Het dagmes gebeurt alleen op het toestel: dat telt de server niet.</li>
+        <li>Reclame (vanaf versie 0.33.3): de app meldt hoeveel reclame ze toonde: filmpjes (en hoeveel daarvan tot de beloning bekeken werden), tussenreclames en hoe vaak er geen reclame klaarstond, per plek in het spel. Alleen aantallen, nooit wie. Ook de testreclame van Google telt mee (die telt AdMob zelf niet). De webversie toont geen echte reclame en telt niet mee; wie Reclamevrij of Plus heeft, krijgt geen reclame. De app stuurt de aantallen ongeveer om de 3 minuten (zolang ze open is) en alleen met een spelersnaam; ze tellen op de dag dat de server ze ontvangt.</li>
       </ul>
     </section>
   </div>
@@ -193,6 +207,7 @@ async function load() {
 const M = {
   act: d => v(d, 'act'), app: d => v(d, 'act_app'), web: d => v(d, 'act_web'), unk: d => v(d, 'act_unk'), nw: d => v(d, 'nw'), runs: d => v(d, 'runs'),
   ldGo: d => v(d, 'ldGo'), ldFin: d => v(d, 'ldFin'), buy: d => v(d, 'buyRep'), tr: d => v(d, 'tr'), du: d => v(d, 'du'), fd: d => v(d, 'fdSent') + v(d, 'fdPlay'), fr: d => v(d, 'fr'), lvl: d => v(d, 'lvlMax'),
+  adR: d => v(d, 'adR'), adRok: d => v(d, 'adRok'), adI: d => v(d, 'adI'), adMiss: d => v(d, 'adMiss'), ads: d => v(d, 'adR') + v(d, 'adI'), // v0.33.3 adcount333: ads shown in the app (filmpjes + tussenreclames), watched to the reward, not available
 };
 function render() {
   const t = rows[rows.length - 1], y = rows[rows.length - 2] || {};
@@ -205,6 +220,7 @@ function render() {
     tile('Live duels gestart', M.ldGo(t), `${fmt(M.ldFin(t))} uitgespeeld`),
     tile('Aankopen (gemeld)', M.buy(t), `gisteren ${fmt(M.buy(y))}`),
     tile('Hoogste level', M.lvl(t), `gisteren ${fmt(M.lvl(y))}`),
+    `<div class="tile" id="tile-ad"><div class="k">Reclame</div><div class="v">${fmt(M.ads(t))}</div><div class="d">filmpjes ${fmt(M.adR(t))} · ${fmt(M.adRok(t))} volledig bekeken</div><div class="d">tussenreclames ${fmt(M.adI(t))} · niet beschikbaar ${fmt(M.adMiss(t))}</div></div>`, // v0.33.3 adcount333
   ].join('');
   const C = 'var(--s1)', C2 = 'var(--s2)', GR = 'var(--gray)';
   $('charts').innerHTML = [
@@ -213,14 +229,23 @@ function render() {
     chart('Pogingen', 'runs', [['Pogingen', C, M.runs]]),
     chart('Live duels', 'ld', [['Gestart', C, M.ldGo], ['Uitgespeeld', C2, M.ldFin]], false),
     chart('Aankopen (gemeld door de app)', 'buy', [['Aankopen', C, M.buy]]),
+    chart('Reclame (getoond in de app)', 'ad', [['Filmpjes', C, M.adR], ['Tussenreclames', C2, M.adI]], true), // v0.33.3 adcount333
   ].join('');
   bindTips();
-  const cols = [['Dag', null], ['Actief', d => `${fmt(M.act(d))} <span style="color:var(--ink3)">(${fmt(M.app(d))}/${fmt(M.web(d))}${M.unk(d) ? '/' + fmt(M.unk(d)) : ''})</span>`, M.act], ['Nieuw', M.nw], ['Pogingen', M.runs], ['Hoogste level', M.lvl], ['Toernooi', M.tr], ['Duels', M.du], ['Vriendenduels', M.fd], ['Live gestart', M.ldGo], ['Live klaar', M.ldFin], ['Vriendschappen', M.fr], ['Aankopen', M.buy]];
+  const cols = [['Dag', null], ['Actief', d => `${fmt(M.act(d))} <span style="color:var(--ink3)">(${fmt(M.app(d))}/${fmt(M.web(d))}${M.unk(d) ? '/' + fmt(M.unk(d)) : ''})</span>`, M.act], ['Nieuw', M.nw], ['Pogingen', M.runs], ['Hoogste level', M.lvl], ['Toernooi', M.tr], ['Duels', M.du], ['Vriendenduels', M.fd], ['Live gestart', M.ldGo], ['Live klaar', M.ldFin], ['Vriendschappen', M.fr], ['Aankopen', M.buy], ['Reclame', d => `${fmt(M.ads(d))} <span style="color:var(--ink3)">(${fmt(M.adR(d))}/${fmt(M.adI(d))})</span>`, M.ads], ['Niet beschikbaar', M.adMiss]]; // v0.33.3 adcount333
   const head = '<tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr>';
   const body = rows.slice().reverse().map((d, i) => `<tr${i === 0 ? ' class="today"' : ''}><td>${dayLabel(d._day)}</td>` + cols.slice(1).map(c => { const n = (c[2] || c[1])(d); return `<td${n ? '' : ' class="z"'}>${c[2] ? c[1](d) : fmt(n)}</td>`; }).join('') + '</tr>').join('');
   $('table').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
   const buys = {}; for (const d of rows) for (const k of Object.keys(d)) if (k.startsWith('buyRep_')) buys[k.slice(7)] = (buys[k.slice(7)] || 0) + v(d, k);
   $('buys').textContent = Object.keys(buys).length ? 'Gemelde aankopen per product (30 dagen): ' + Object.entries(buys).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${fmt(n)}`).join(' · ') : '';
+  adTable(); // v0.33.3 adcount333
+}
+// v0.33.3 adcount333: the ads per place in the game over the 30 days (the keys of index.html ADQ_PL; Anders only when it has a count)
+const AD_PL = [['cont', 'Verder na een snee (filmpje)'], ['heart', 'Extra hartje bij 0 hartjes (filmpje)'], ['double', 'Sap verdubbelen (filmpje)'], ['wheel', 'Rad van de dag: tweede draai (filmpje)'], ['unl', 'Onbeperkte hartjes (filmpje)'], ['duel', 'Extra schimduel (filmpje)'], ['over', 'Na 2 verloren hartjes (tussen­reclame)'], ['other', 'Anders']];
+function adTable() {
+  const sum = f => rows.reduce((s, d) => s + v(d, f), 0), list = AD_PL.map(([k, label]) => ({ k, label, shown: sum('adR_' + k) + sum('adI_' + k), miss: sum('adMiss_' + k) })).filter(r => r.k !== 'other' || r.shown || r.miss);
+  const td = n => `<td${n ? '' : ' class="z"'}>${fmt(n)}</td>`, tot = list.reduce((s, r) => ({ shown: s.shown + r.shown, miss: s.miss + r.miss }), { shown: 0, miss: 0 });
+  $('ad-table').innerHTML = '<thead><tr><th>Plek in het spel</th><th>Getoond</th><th>Niet be&shy;schik&shy;baar</th></tr></thead><tbody>' + list.map(r => `<tr data-ad="${r.k}"><td>${esc(r.label)}</td>${td(r.shown)}${td(r.miss)}</tr>`).join('') + `<tr class="sum"><td>Samen</td>${td(tot.shown)}${td(tot.miss)}</tr></tbody>`;
 }
 function nice(m) { const x = m / 4; if (x <= 1) return 4; const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p, st = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(k => f <= k) * p; return Math.ceil(st) * 4; } // the top of the axis: four whole steps (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 x 10^n, rounded up), so every tick is a whole number
 // a bar chart per day; stacked (with a 2 px gap between segments) or grouped; inline SVG, one y-axis, recessive grid, hover/tap tooltip

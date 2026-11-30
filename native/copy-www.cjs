@@ -27,6 +27,11 @@ const amPath = path.join(__dirname, 'android', 'app', 'src', 'main', 'AndroidMan
 try { am = fs.existsSync(amPath) ? fs.readFileSync(amPath, 'utf8') : ''; } catch (e) { am = ''; }
 const amTags = am.match(/<uses-permission\b[^>]*SCHEDULE_EXACT_ALARM[^>]*>/g) || [], amGone = amTags.some(t => /tools:node\s*=\s*["']remove["']/.test(t)), amNs = /xmlns:tools\s*=\s*["']http:\/\/schemas\.android\.com\/tools["']/.test(am);
 console.log('exact alarms (SCHEDULE_EXACT_ALARM): ' + (!am ? 'no android/app/src/main/AndroidManifest.xml yet (do the step in native/README.md once the android folder exists)' : amGone && amNs ? 'removed' : amGone ? 'WARNING - the <manifest> line has no xmlns:tools (see native/README.md)' : 'NOT removed - add the line from native/README.md to android/app/src/main/AndroidManifest.xml'));
+// v0.33.3 fix333 C1: android:screenOrientation="portrait" makes Android assume <uses-feature android:name="android.hardware.screen.portrait"> as required, so
+// Google Play hides the app from tablets and computers (Chromebooks) that cannot stand upright. One line in android/app/src/main/AndroidManifest.xml
+// lifts that filter (native/README.md); the game stays portrait wherever it can. This line says whether it is there; it never stops the sync.
+const spTags = am.match(/<uses-feature\b[^>]*android\.hardware\.screen\.portrait[^>]*>/g) || [], spOff = spTags.some(t => /android:required\s*=\s*["']false["']/.test(t));
+console.log('large screens (screen.portrait optional): ' + (!am ? 'no android/app/src/main/AndroidManifest.xml yet (do the step in native/README.md once the android folder exists)' : spOff ? 'ON' : 'OFF - add <uses-feature android:name="android.hardware.screen.portrait" android:required="false" /> to android/app/src/main/AndroidManifest.xml (native/README.md)'));
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 if (!html.includes('</body>')) { console.error('index.html has no </body>'); process.exit(1); }
 html = html.replace('</body>', '<script src="bridge.js"></script>\n</body>');

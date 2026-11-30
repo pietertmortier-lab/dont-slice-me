@@ -43,6 +43,11 @@ fruit bij 0 hartjes, de Weekkeuring van Chef Ada met proeven bij vrienden, meldi
 3 per dag, nooit reclame), en live beeld in het live duel, ook na "Nog een keer". De beschrijving hoeft niet te veranderen (ze noemt
 geen meldingen, geen Keuken van de week en geen bonusrun, en "Bouw je eigen keuken uit en bezoek de keuken van je vrienden." klopt
 nog); alleen de releaseopmerkingen zijn nieuw (zie hieronder).
+v0.33.3 (30 november 2026): de vier fouten die je testers meldden (een handpalm of tweede vinger pakt het fruit niet meer af,
+niets verdwijnt nog achter de balken bovenaan, lange teksten passen in hun balk, de Android-knoppen op een eigen donkere strook)
+en de reclameteller op stats.html. De beschrijving hoeft niet te veranderen (ze noemt geen balken, geen stroken en geen reclameteller);
+alleen de releaseopmerkingen zijn nieuw (zie hieronder). Na de regel in `AndroidManifest.xml` (UITROL-STAPPEN.md, "Wat jij moet doen
+bij v0.33.3") kan de app ook op tablets en Chromebooks staan; de winkelvermelding hoeft daarvoor niet te veranderen.
 
 Kijk meteen ook bij **Winkelinstellingen** of het veld Website leeg is. Een oudere versie van dit bestand (10 november)
 noemde daar nog `https://pietertmortier-lab.github.io/dont-slice-me/`; staat dat er, maak het veld leeg (NIET NAGEKEKEN wat er nu staat).
@@ -244,6 +249,18 @@ Version 0.33.2: Duels are now under Play. The Hunt bonus run only counts for the
 </en-US>
 ```
 
+Voor v0.33.3 in de interne en de gesloten test (vervangt het blok hierboven bij die upload; ook als je v0.33.2 oversloeg, want
+0.33.3 bevat die; hetzelfde blok in de interne test en in "Gesloten test - Alpha"; NL 455 en EN 402 tekens, max 500):
+
+```
+<nl-NL>
+Versie 0.33.3: je handpalm of een tweede vinger pakt het fruit niet meer af terwijl je duim stuurt. Kersen, klontjes en bonussen verdwijnen niet meer achter de balken bovenaan. Lange teksten, zoals die van Honingpot, passen in hun balk. De Android-knoppen hebben een eigen donkere strook: het speelveld eindigt erboven. Dank aan de testers! Testadvertenties: je ziet alleen voorbeeldreclame van Google. Vind je een fout? Mail naar dont.slice.me@gmail.com.
+</nl-NL>
+<en-US>
+Version 0.33.3: your palm or a second finger no longer takes the fruit while your thumb steers. Cherries, cubes and bonuses no longer hide behind the cards at the top. Long texts, such as the Honey pot's, fit in their card. The Android buttons get their own dark bar: the playfield ends above it. Thanks, testers! Test ads: you only see Google's sample ads. Found a bug? E-mail dont.slice.me@gmail.com.
+</en-US>
+```
+
 Voor de productieversie:
 
 ```
@@ -281,5 +298,5 @@ Don't Slice Me! is on Google Play. Play live against your friends, take on the K
 ## Controle (tekens geteld met een script)
 
 Appnaam NL 30, EN 28. Korte beschrijving NL 68, EN 70. Volledige beschrijving NL 2.270, EN 2.217 (max 4.000; nageteld na v0.32.9;
-met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500).
+met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500).
 Wat is er nieuw NL 316, EN 286 (max 500). Geen emoji.

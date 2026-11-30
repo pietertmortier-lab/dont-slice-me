@@ -238,7 +238,7 @@ once), `nw_*` (new players), `runs_*` (rise of the cloud save's run count; not o
 `buyRep` / `buyRep_<product>` (purchases a client reports in the optional save field `buy`; no client does yet), `day`, `tz`, `at`.
 Per player only `profiles/{uid}.lastStatDay` (the UTC day the player was last counted; one transaction with the totals, so a hello and
 a profile at the same moment count once). `pf` ('app' | 'web') comes with hello, profile and save from v0.32.8; anything else is `unk`.
-The daily knife and ad rewards never reach the server and are not counted; players without a name never call the server.
+The daily knife and ad rewards never reach the server and are not counted; players without a name never call the server. From v0.33.3 the app reports how many ads it showed (`adcnt`, see "v0.33.3 ad counter" below).
 
 Cost: at most one extra write per counted call (about one per run, per tournament round, per duel; never for polls or beats). A stats
 error, or a write slower than 1.5 s, is logged (`stats ...` in `firebase functions:log`) and never fails the action. All writes of a day
@@ -390,3 +390,42 @@ without the live view (`ar: 0`), and after both apps were killed during a duel t
 - Cost: one extra lobby write for a seat's first `rc` (and after a lapse) and one per held lobby; one live-doc write per leave of a
   started seat (plus the normal settle); one extra read in `ldinvite` / `ldanswer` only while a lobby in `go` points at the player;
   one extra read per `ldpoll` only while `ldPrev` is set.
+
+## v0.33.3 ad counter (adcount333)
+
+Pieter (29 November 2026): "ja, voeg de reclameteller toe in v0.33.3". The closed test shows Google's test ads (`ADMOB.testing` in
+`native/bridge.js`), which AdMob does not count, so the app reports how many ads it really showed and the function adds them to the daily
+totals (`stats/d_YYYYMMDD`, the UTC day the call arrives). Totals only, never per player.
+
+| Action | Body | Reply |
+|---|---|---|
+| `adcnt` | `id` (`[a-z0-9]{8,40}`, a random batch id), `c` (`{ field: count }`) | `{ ok: true, id, took, drop }` (`again: true` for a batch counted before); `{ ok: false, error: 'slow' }` (a second batch of this device within 60 s); `{ ok: false, error: 'stats' }` (the write failed, nothing counted); HTTP 400 `{ error: 'id' }` |
+
+- `hello` caps `adcnt`; `SERVER_V` 36. An older server does not list the cap: the game keeps its counts and sends nothing.
+- Fields (`ADC_FIELDS`): `adR` (a reward video started: the bridge's `onShow`), `adRok` (watched to the reward), `adI` (an interstitial
+  started), `adMiss` (the game asked for an ad that did not show: no consent, no fill or a failed load, not ready within the wait), and per
+  placement `adR_<k>` with `k` in `cont, heart, double, wheel, unl, duel, other`, `adI_<k>` with `over, other`, `adMiss_<k>` with all of
+  them. Placements (index.html `ADQ_PL`): `continue` -> `cont`, `heart`, `doubleSap` -> `double`, `wheel`, `unlimited` -> `unl` (hearts
+  screen and Vandaag), `duel` (an extra Schimduel), `gameover` -> `over` (the interstitial), anything else (the reserved `dailyRetry`,
+  `kitchen`, `tourney`) `other`.
+- A value must be a positive number; it is floored and capped at 20 per field per call (`ADC_MAX`). `took` says exactly what was added; the
+  client sends the rest of a capped value later. Unknown fields (also `act`, `runs`, `buyRep*`) and other values are never written and come
+  back in `drop`, so the client stops sending them (at most 64 keys are read).
+- Abuse limits without per-player storage (nothing is written per player): the verified token (as for every action), known fields only, 20
+  per field per call, one counted batch per device (the raw uid, so linked devices do not brake each other) per 60 s, and the ids of counted
+  batches for 20 minutes, so a retry whose answer was lost gets `again: true` with the same `took` and is not counted twice. Both lists live
+  in the instance's memory only (`exports._adc`, non-enumerable, at most 5000 entries each). Both are reserved before the write is awaited,
+  so calls of one device that arrive at the same time count one batch (the others get `slow`, a copy of the same batch `again: true`). A
+  scripted account can still add 20 per field per call, at most one call a minute per instance; more with fresh anonymous accounts (they
+  are free) or across several instances: the same class as the client-reported `buyRep` (5 per save, no brake). Good enough for private
+  daily totals; per-player storage would cost a read and a write per call.
+- The write (`statRef` + `statFields`, one `set` with merge) is awaited without the 1.5 s race of `statBump`: `ok` means it landed (a slow
+  cold-start write that lands after the timeout would otherwise be sent again and counted twice). Cost: one write per counted call; the app
+  sends about every 3 minutes (3 to 3.5 while it stays open) and only after ads.
+- The client (index.html `ADCOUNT333 BLOCK`) counts only the app's real ads (`ADS.show` -> `FV_NATIVE.showAd`; Google's test ads too), never
+  the web simulation, Reclamevrij or Plus; one count per request; the queue lives in localStorage `dontsliceme-adcount-v1` (not in the save,
+  wiped with the account); one batch at a time, and only what the server confirms for that batch id is cleared. `stats.html` shows a Reclame
+  tile, a 30-day chart, two columns in the per-day table and the card "Reclame per plek (30 dagen)".
+- Checks: `tools/v0333/ad/server-adcount-check.cjs <tourney dir> <scratch>` (`ADC_SOFT=1` lists every failure, for the negative run on an
+  older server), `tools/v0333/ad/stats-ad-render.cjs`, `tools/v0333/ad/adcount-e2e.cjs`; smoke checks 760-779.
+- Deploy: `firebase deploy --only functions` (no rules or index change). Apps before v0.33.3 never send `adcnt`.

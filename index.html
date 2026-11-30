@@ -168,6 +168,7 @@ button:focus-visible{outline:3px solid var(--sugar);outline-offset:2px}
 .langpick{display:flex;align-items:center;gap:8px;font-size:17px;padding:11px 16px}
 #ui.hub .screen{padding-bottom:calc(104px + max(0px,var(--sab) - 8px))}
 #ui.subnav .screen{padding-top:calc(100px + max(8px,var(--sat)))}
+.ifx1-bar{position:absolute;left:0;right:0;top:0;height:var(--sat);background:var(--counter);pointer-events:none;z-index:7}#ifx1-barb{top:auto;bottom:0;height:var(--sab)} /* v0.33.3 intfix1 UX6: the Android inset areas are plain bars in the frame colour on every screen (above the screens, the hub and the sub-tab bar, below the dialogs); the web: 0 px */
 .sec h3{margin:0;font:600 17px var(--font-display)}
 .mrow{display:flex;align-items:center;gap:10px}
 .mrow .mt{flex:1;min-width:0;font-size:13px;line-height:1.3}
@@ -326,8 +327,8 @@ a.btn,a.linkbtn{display:inline-flex;align-items:center;justify-content:center;te
 .linkrow .tag{font:800 11px var(--font-ui);padding:3px 7px;border-radius:999px;background:var(--knife);color:#fff;flex:0 0 auto}
 .linkrow .tag.y{background:var(--sugar);color:#2a1208}
 .sec.todo{gap:6px}
-.sheetbox{align-items:flex-end;padding:var(--sat) 0 0}
-.sheet{position:relative;width:min(100%,430px);max-height:90%;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#43280f,#241408);border:2px solid rgba(255,213,74,.75);border-bottom:0;border-radius:24px 24px 0 0;padding:10px 16px max(22px,var(--sab));display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 -10px 50px rgba(0,0,0,.6);animation:sheetIn .22s ease-out both}
+.sheetbox{align-items:flex-end;padding:var(--sat) 0 var(--sab)} /* v0.33.3 intfix2 F2: the bottom sheets end above the Android navigation bar (the web: 0) */
+.sheet{position:relative;width:min(100%,430px);max-height:90%;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#43280f,#241408);border:2px solid rgba(255,213,74,.75);border-bottom:0;border-radius:24px 24px 0 0;padding:10px 16px 22px;display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 -10px 50px rgba(0,0,0,.6);animation:sheetIn .22s ease-out both}
 .sheet .grab{width:42px;height:5px;flex:0 0 5px;border-radius:3px;background:rgba(255,255,255,.25);align-self:center}
 .sheet .closex{position:absolute;right:12px;top:10px}
 .sheet h2{font-size:24px;margin:2px 44px 0}
@@ -823,6 +824,7 @@ canvas.pvthumb{width:var(--thumb);height:var(--thumb);flex:0 0 var(--thumb)}
   <div id="gearbox" class="dialog sheetbox" hidden role="dialog" aria-label="Instellingen en hulp"><div class="sheet"><span class="grab"></span><button class="iconbtn closex" id="btn-gear-close" type="button" aria-label="Sluiten" title="Sluiten"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>Instellingen en hulp</h2><div class="sec" id="gear-set"><h3>Instellingen</h3><div class="setrow"><button class="linkbtn" id="btn-sound">Geluid: aan</button><button class="linkbtn" id="btn-music">Muziek: aan</button><button class="linkbtn" id="btn-lang">Taal: Nederlands</button></div><div class="setrow" id="gear-priv"></div><div class="setrow" id="gear-names"></div><div id="gear-music"></div></div><div class="stack" id="help-body"></div><p class="small" id="ver">Prototype v0.30 · geen echte aankopen</p></div></div>
   <div id="perkbox" class="dialog sheetbox" hidden role="dialog" aria-label="Keukenbonussen"><div class="sheet"><span class="grab"></span><button class="iconbtn closex" id="btn-perk-close" type="button" aria-label="Sluiten" title="Sluiten"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="perk-title">Keukenbonussen</h2><div class="stack" id="perk-body"></div></div></div>
   <div id="langbox" class="dialog" hidden><div class="rw-card"><div class="rw-title">Taal / Language</div><div class="row"><button class="btn langpick" data-lang="nl"><span class="flag nl"></span> Nederlands</button><button class="btn langpick" data-lang="en"><span class="flag en"></span> English</button></div><p class="small">Je kunt dit altijd aanpassen via het vlagje.</p></div></div>
+  <div id="ifx1-bart" class="ifx1-bar" aria-hidden="true"></div><div id="ifx1-barb" class="ifx1-bar" aria-hidden="true"></div><!-- v0.33.3 intfix1 UX6: the inset bars of the DOM screens -->
   <nav id="hub" hidden aria-label="Hoofdmenu"></nav>
   <nav id="subnav" hidden aria-label="Subtabbladen"><div class="navhead"><span class="nt" id="nav-title"></span><span class="pill" id="plus-pill" hidden>PLUS</span><span class="sappill" id="nav-sap" title="Sap"><canvas id="menu-sap-icon" width="40" height="40"></canvas><b id="menu-sap">0</b></span><button class="iconbtn" id="btn-gear" type="button" aria-label="Instellingen en hulp" title="Instellingen en hulp" hidden><svg viewBox="0 0 24 24"><path d="M19.1 9.8L21.9 10.3L21.9 13.7L19.1 14.2L18.5 15.5L20.2 17.8L17.8 20.2L15.5 18.5L14.2 19.1L13.7 21.9L10.3 21.9L9.8 19.1L8.5 18.5L6.2 20.2L3.8 17.8L5.5 15.5L4.9 14.2L2.1 13.7L2.1 10.3L4.9 9.8L5.5 8.5L3.8 6.2L6.2 3.8L8.5 5.5L9.8 4.9L10.3 2.1L13.7 2.1L14.2 4.9L15.5 5.5L17.8 3.8L20.2 6.2L18.5 8.5Z"/><circle cx="12" cy="12" r="3.2"/></svg></button></div><div class="subtabs" id="nav-subs" role="tablist"></div></nav>
   <div id="navhint" hidden role="status"><div class="nh"><span>De tegels zitten nu in de balk onderaan.</span><button class="linkbtn" id="btn-navhint" type="button">Oké</button></div></div>
@@ -4248,8 +4250,8 @@ function safeRead() {
   return SAFE;
 }
 let safeAt = 0; // the HUD also re-reads once a second (an env() change alone fires no event)
-const safeTopU = () => { const n = performance.now(); if (n - safeAt > 1000) { safeAt = n; safeRead(); } return SAFE.t > 0 && S > 0 ? (arBoard() ? Math.max(0, SAFE.t - ay) / S : SAFE.t / S) : 0; }; // v0.32.10 arena: below the board's top edge only what the status bar still covers // the top inset in logical units: the run HUD starts below the status bar
-try { new MutationObserver(() => safeRead()).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] }); } catch (e) {}
+const safeTopU = () => { const n = performance.now(); if (n - safeAt > 1000) { safeAt = n; safeRead(); fx333Relayout(true); } return SAFE.t > 0 && S > 0 ? Math.max(0, SAFE.t - ay) / S : 0; }; /* v0.33.3 fix333 B4: every board starts below the status bar now (the arena rule for all): only what the bar still covers */ // v0.32.10 arena: below the board's top edge only what the status bar still covers // the top inset in logical units: the run HUD starts below the status bar
+try { new MutationObserver(() => { safeRead(); fx333Relayout(false); /* v0.33.3 fix333 B4: new insets lay the board out again */ }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] }); } catch (e) {}
 // v0.32.8 safe area: on a short phone the game-over's main button (Verder, else the Opnieuw row) is above the bottom tabs at first view:
 // the snapshot shrinks just enough (never below 96 px, the rest is scrolled); where it fits nothing changes. Every game-over screen starts from the CSS size.
 // (v0.32.8 polish: on a De Chef card the chapter row or the cut chapter's Menu link is the control that has to fit)
@@ -4264,10 +4266,11 @@ function overFit(open) { // open: the screen just opened (it starts at the top; 
 function resize() { safeRead(); if (curScreen === 'scr-over') overFit();
   const r = canvas.getBoundingClientRect(); cw = Math.max(1, r.width); ch = Math.max(1, r.height);
   dpr = Math.min(window.devicePixelRatio || 1, 2); /* v0.32.8 heat: 2x the CSS size at most (was 2.5) */ canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-  if (arBoard()) { S = Math.min(cw / AR_W, ch / AR_H); aw = AR_W * S; ah = AR_H * S; ax = (cw - aw) / 2; ay = (ch - ah) / 2; H = AR_H; board = null; } // v0.32.10 arena: one 360 x 720 board, fitted and centred
-  else { aw = cw; ah = ch; if (cw / ch > 0.74) aw = ch * 0.62; // wide screen: a portrait board in the middle of the counter
-  ax = (cw - aw) / 2; ay = 0; S = aw / W; H = ah / S; board = null; }
-  arBtns();
+  const sh = Math.max(1, ch - SAFE.t - SAFE.b); /* v0.33.3 fix333 B4: the board ends above the Android system bars (SystemBars 'css' insets); on the web the insets are 0: as before */
+  if (arBoard()) { S = Math.min(cw / AR_W, sh / AR_H); aw = AR_W * S; ah = AR_H * S; ax = (cw - aw) / 2; ay = SAFE.t + (sh - ah) / 2; H = AR_H; board = null; } // v0.32.10 arena: one 360 x 720 board, fitted and centred
+  else { aw = cw; ah = sh; if (cw / sh > 0.74) aw = sh * 0.62; // wide screen: a portrait board in the middle of the counter
+  ax = (cw - aw) / 2; ay = SAFE.t; S = aw / W; H = ah / S; board = null; }
+  fx333Laid = { t: SAFE.t, b: SAFE.b }; arBtns();
 }
 // ---- Boards. The kitchen changes every five levels so progress is visible. scar = the rgb of knife marks.
 function vignette(b, a) { const v = b.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${a})`); b.fillStyle = v; b.fillRect(0, 0, W, H); }
@@ -5678,7 +5681,7 @@ function updatePlayer(dt) {
   if (drag) {
     const k2 = 1 - Math.exp(-dt / 1000 * 9); drag.off.x = lerp(drag.off.x, 0, k2); drag.off.y = lerp(drag.off.y, -LIFT, k2);
     if (drag.cx) drag.cx = lerp(drag.cx, 0, 1 - Math.exp(-dt / 1000 * 1.2)); // cx: the sliding board's carry (at most ~50 px), easing out again so the edges stay in reach
-    G.tx = (mirrored() ? W - (drag.lx + drag.off.x) : drag.lx + drag.off.x) + (drag.cx || 0); G.ty = drag.ly + drag.off.y;
+    G.tx = (mirrored() ? W - (drag.lx + drag.off.x) : drag.lx + drag.off.x) + (drag.cx || 0); G.ty = drag.ly + drag.off.y + fx333Low(drag, k2); /* v0.33.3 fix333 B4 review F2: with a bottom system bar the lift eases from 75 to 45 over the board's lowest 90 units */
   } else {
     let kx = 0, ky = 0;
     if (keys.has('ArrowLeft') || keys.has('a')) kx--; if (keys.has('ArrowRight') || keys.has('d')) kx++;
@@ -6767,13 +6770,13 @@ function updateInter(dt) {
   const it = G.inter; it.t += dt;
   if (it.phase === 'intro') { const left = Math.ceil((INTER_INTRO - it.t) / 1000); if (left !== it.cd) { it.cd = left; if (left >= 1 && left <= 3) SFX.tick(); } if (it.t >= INTER_INTRO) { it.phase = 'play'; it.t = 0; SFX.go(); } return; }
   if (it.phase === 'done') { if (it.t >= INTER_OUTRO) endInter(); return; }
-  it.left -= dt; it.spawn -= dt;
-  const cube = (speed, goldChance) => { const gold = Math.random() < goldChance; G.cubes.push(Object.assign(edgeSpawn(speed, 24), { ph: Math.random() * TAU, r: gold ? 14 : 11, gold, rot: rnd(-.3, .3), dead: false, t: 0 })); };
+  it.left -= dt; it.spawn -= dt; fx333Inter(it); /* v0.33.3 fix333 B2: the rail follows the card stack, rising cubes bounce at it */
+  const cube = (speed, goldChance) => { const gold = Math.random() < goldChance; G.cubes.push(fx333Below(Object.assign(edgeSpawn(speed, 24), { ph: Math.random() * TAU, r: gold ? 14 : 11, gold, rot: rnd(-.3, .3), dead: false, t: 0 }))); }; /* v0.33.3 fix333 B2: they start below the card stack */
   if (it.kind === 'storm') { if (it.spawn <= 0 && G.cubes.length < 12) { it.spawn = 360; cube(rndR(60, 95), .2); } }
   else if (it.kind === 'spiegel') { if (it.spawn <= 0 && G.cubes.length < 9) { it.spawn = 500; cube(rndR(35, 55), .2); } }
-  else if (it.kind === 'kersen') { if (it.spawn <= 0 && G.cubes.length < 6) { it.spawn = 700; const slots = [0, 1, 2, 3, 4, 5].filter(i => !G.cubes.some(c => c.slot === i)); if (slots.length) { const i = slots[Math.floor(Math.random() * slots.length)]; G.cubes.push({ x: 40 + i * (W - 80) / 5, y: 204, vx: 0, vy: 0, ph: 0, r: 11, gold: false, rot: 0, dead: false, t: 0, cherry: true, slot: i }); } } }
-  else if (it.kind === 'confetti') { if (it.spawn <= 0 && G.cubes.length < 14) { it.spawn = 300; G.cubes.push({ x: rndR(24, W - 24), y: -20, vx: rnd(-20, 20), vy: rndR(120, 190), ph: Math.random() * TAU, r: 14, gold: true, rot: rnd(-.3, .3), dead: false, t: 0 }); } }
-  else if (it.kind === 'goud') { if (it.spawn <= 0 && G.cubes.length < 5) { it.spawn = 520; const dir = Math.random() < .5 ? 1 : -1; G.cubes.push({ x: dir > 0 ? -20 : W + 20, y: rndR(120, H - 60), vx: dir * rndR(150, 210), vy: 0, ph: Math.random() * TAU, r: 14, gold: true, rot: rnd(-.3, .3), dead: false, t: 0 }); } }
+  else if (it.kind === 'kersen') { if (it.spawn <= 0 && G.cubes.length < 6) { it.spawn = 700; const slots = [0, 1, 2, 3, 4, 5].filter(i => !G.cubes.some(c => c.slot === i)); if (slots.length) { const i = slots[Math.floor(Math.random() * slots.length)]; G.cubes.push({ x: 40 + i * (W - 80) / 5, y: fx333RailY() + 44 /* v0.33.3 fix333 B2: under the rail (v0.33.2: 204) */, vx: 0, vy: 0, ph: 0, r: 11, gold: false, rot: 0, dead: false, t: 0, cherry: true, slot: i }); } } }
+  else if (it.kind === 'confetti') { if (it.spawn <= 0 && G.cubes.length < 14) { it.spawn = 300; G.cubes.push({ x: rndR(24, W - 24), y: fx333From(-20, 14) /* v0.33.3 fix333 B2 */, vx: rnd(-20, 20), vy: rndR(120, 190), ph: Math.random() * TAU, r: 14, gold: true, rot: rnd(-.3, .3), dead: false, t: 0 }); } }
+  else if (it.kind === 'goud') { if (it.spawn <= 0 && G.cubes.length < 5) { it.spawn = 520; const dir = Math.random() < .5 ? 1 : -1; G.cubes.push({ x: dir > 0 ? -20 : W + 20, y: fx333Lane(rndR(120, H - 60), 120, H - 60, 14) /* v0.33.3 fix333 B2: the lanes below the card stack */, vx: dir * rndR(150, 210), vy: 0, ph: Math.random() * TAU, r: 14, gold: true, rot: rnd(-.3, .3), dead: false, t: 0 }); } }
   else if (it.kind === 'sprint') { if (it.spawn <= 0) { it.spawn = 900; const a = Math.random() * Math.PI, off = rnd(26, 58) * (Math.random() < .5 ? -1 : 1); lineThrough(G.px + Math.cos(a + Math.PI / 2) * off, G.py + Math.sin(a + Math.PI / 2) * off, a, 0, { tele: 1100, dur: 260 }); } }
   if (it.left <= 0) finishInter(false);
 }
@@ -6800,13 +6803,7 @@ function drawInterHud() {
       ctx.font = `700 26px ${FD}`; ctx.fillText(`Start over ${Math.max(1, Math.ceil((INTER_INTRO - it.t) / 1000))}`, W / 2, y + 136); }
     ctx.globalAlpha = 1; return;
   }
-  const bw = 240, bx = W / 2 - bw / 2, by = hudLay.panel + (G.power ? 54 : 0) + (G.perkBanner > 0 ? 58 : 0), frac = clamp(it.left / INTER_DUR, 0, 1);
-  ctx.fillStyle = 'rgba(20,10,40,.8)'; ctx.fillRect(bx, by, bw, 62); ctx.fillStyle = d.col; ctx.fillRect(bx, by, 6, 62);
-  ctx.textAlign = 'left'; ctx.font = `800 15px ${FU}`; ctx.fillStyle = d.col; ctx.fillText(d.name, bx + 16, by + 7);
-  ctx.textAlign = 'right'; ctx.fillStyle = '#fff4e4'; ctx.fillText(`${Math.ceil(it.left / 1000)} s`, bx + bw - 10, by + 7);
-  ctx.textAlign = 'left'; ctx.font = `600 11.5px ${FU}`; ctx.fillText(`${it.score} / ${d.target} · ${d.short}`, bx + 16, by + 27);
-  ctx.fillStyle = d.col; ctx.font = `800 11.5px ${FU}`; ctx.fillText(`Nu: +${interPay(it.kind, it.score, false).total} sap`, bx + 16, by + 42);
-  ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx + 6, by + 58, bw - 6, 4); ctx.fillStyle = d.col; ctx.fillRect(bx + 6, by + 58, (bw - 6) * frac, 4);
+  fx333InterCard(it, d); /* v0.33.3 fix333 B2 B3: at the place the card stack gave it, its line fitted */
 }
 
 // ---- Fruit tricks: small helpers shared by several fruits. Seekers are loose pieces that fly off and collect
@@ -6854,9 +6851,9 @@ function drawDecoy() {
   ctx.fillStyle = '#fff'; ctx.font = `800 10px ${FU}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('lokaas', 0, 26); ctx.restore();
 }
 // The cherries hang from a wooden rail below the minigame panel, so the text never covers them.
-function drawCherryRail() { if (!G.inter || G.inter.kind !== 'kersen') return; ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(18, 160); ctx.lineTo(W - 18, 160); ctx.stroke(); ctx.strokeStyle = '#8a5a2e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(18, 158); ctx.lineTo(W - 18, 158); ctx.stroke(); }
+function drawCherryRail() { if (!G.inter || G.inter.kind !== 'kersen') return; const ry = fx333RailY(); /* v0.33.3 fix333 B2: the rail under the card stack (v0.33.2: 160) */ ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(18, ry); ctx.lineTo(W - 18, ry); ctx.stroke(); ctx.strokeStyle = '#8a5a2e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(18, ry - 2); ctx.lineTo(W - 18, ry - 2); ctx.stroke(); }
 function drawCherryPick(c) {
-  const sw = Math.sin(c.t / 400 + c.x) * 3; ctx.strokeStyle = '#4f8a3a'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(c.x, 160); ctx.quadraticCurveTo(c.x + sw, c.y - 10, c.x + sw, c.y); ctx.stroke();
+  const sw = Math.sin(c.t / 400 + c.x) * 3; ctx.strokeStyle = '#4f8a3a'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(c.x, fx333RailY()); /* v0.33.3 fix333 B2 */ ctx.quadraticCurveTo(c.x + sw, c.y - 10, c.x + sw, c.y); ctx.stroke();
   for (const dx of [-6, 6]) { ctx.fillStyle = '#d81c38'; ctx.beginPath(); ctx.arc(c.x + sw + dx, c.y + 4, 7, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.arc(c.x + sw + dx - 2, c.y + 1, 2.2, 0, TAU); ctx.fill(); }
 }
 function drawSprout(c) {
@@ -7638,23 +7635,8 @@ function drawHud() {
   if (G.noteT > 0 && G.note) colLine(G.note, '#ffd54a', 13, clamp(G.noteT / 600, 0, 1));
   ctx.textAlign = 'center';
   // the panels under the column: the bonus (48), the kitchen perk (52), the minigame (62); the tools' labels keep below all of it
-  const pTop = hudLay.panel = Math.max(80, Math.ceil(cy) + 2); let pEnd = pTop; if (G.power) pEnd += 54; if (G.perkBanner > 0) pEnd += 58; if (G.inter && G.inter.phase !== 'intro' && G.inter.phase !== 'done') pEnd += 68;
+  const pTop = hudLay.panel = Math.max(80, Math.ceil(cy) + 2), pEnd = fx333Cards(pTop, sTop); /* v0.33.3 fix333 B2 B3: the bonus, kitchen-perk and minigame cards laid out from their text rows (texts that fit: v0.33.2's cards); bonus and perk drawn there */
   hudLay.lineY = lineY; hudLay.barY = barY; hudLay.bottom = sTop + (pEnd > pTop ? pEnd - 6 : cy);
-  // active bonus: what it does and how long it lasts
-  if (G.power) {
-    const p = POWERS[G.power.kind], bw = 240, bx = W / 2 - bw / 2, by = hudLay.panel, frac = clamp(G.power.t / G.power.dur, 0, 1);
-    ctx.fillStyle = 'rgba(20,10,5,.8)'; ctx.fillRect(bx, by, bw, 48); ctx.fillStyle = p.col; ctx.fillRect(bx, by, 6, 48);
-    ctx.textAlign = 'left'; ctx.font = `800 15px ${FU}`; ctx.fillStyle = p.col; ctx.fillText(p.name, bx + 16, by + 7);
-    ctx.textAlign = 'right'; ctx.fillStyle = '#fff4e4'; ctx.fillText(`${Math.ceil(G.power.t / 1000)} s`, bx + bw - 10, by + 7);
-    ctx.textAlign = 'left'; ctx.font = `600 11.5px ${FU}`; ctx.fillStyle = '#fff4e4'; if (abOn() && G.power.kind === 'stroop') ctx.fillText(abTxt('n_stroop'), bx + 16, by + 27, bw - 26); else ctx.fillText(powerInfo(G.power.kind, G.level), bx + 16, by + 27); /* v0.32.11 WP7 */ /* in the B arena stroop slows only the knives aimed at you */
-    ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx + 6, by + 44, bw - 6, 4); ctx.fillStyle = p.col; ctx.fillRect(bx + 6, by + 44, (bw - 6) * frac, 4);
-  }
-  if (G.perkBanner > 0) { // the kitchen perk you just earned
-    const bw = 300, bx = W / 2 - bw / 2, by = hudLay.panel + (G.power ? 54 : 0), a = clamp(Math.min(G.perkBanner / 300, (5500 - G.perkBanner) / 400), 0, 1); ctx.globalAlpha = a;
-    ctx.fillStyle = 'rgba(60,40,0,.88)'; ctx.fillRect(bx, by, bw, 52); ctx.fillStyle = '#ffd54a'; ctx.fillRect(bx, by, 6, 52);
-    ctx.textAlign = 'left'; ctx.font = `800 11px ${FU}`; ctx.fillStyle = '#ffd54a'; ctx.fillText('KEUKENBONUS · BLIJFT VAN JOU', bx + 16, by + 6);
-    ctx.font = `800 15px ${FU}`; ctx.fillStyle = '#fff4e4'; ctx.fillText(G.perkName, bx + 16, by + 20); ctx.font = `600 11px ${FU}`; ctx.fillText(G.perkInfo, bx + 16, by + 38); ctx.globalAlpha = 1;
-  }
   if (G.levelBanner > 0) {
     const a = clamp(Math.min(G.levelBanner / 300, (2600 - G.levelBanner) / 300), 0, 1); ctx.globalAlpha = a;
     ctx.fillStyle = 'rgba(120,80,0,.65)'; ctx.fillRect(0, H * .42, W, 64); ctx.textAlign = 'center';
@@ -7677,7 +7659,7 @@ function render() {
   const ti = themeIndex(G.state === 'play' || G.state === 'dying' || G.state === 'continue' || G.state === 'pause' || G.state === 'ad' ? G.level : save.level); if (!board || boardTheme !== ti) buildBoard(ti);
   let shx = 0, shy = 0; if (G.shake > .3) { shx = rnd(-G.shake, G.shake); shy = rnd(-G.shake, G.shake); }
   ctx.setTransform(dpr * S, 0, 0, dpr * S, (ax + shx * S) * dpr, (ay + shy * S) * dpr);
-  if (aw < cw - 2 || ah < ch - 2) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(-8, 6, W + 16, H + 8); }
+  if (aw < cw - 2 || ah < ch - 2 - SAFE.t - SAFE.b) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(-8, 6, W + 16, H + 8); } /* v0.33.3 fix333 B4: the system bars are no letterbox */
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   if (G.state === 'dying' && G.death) { ctx.translate(G.death.x, G.death.y); ctx.scale(G.zoom, G.zoom); ctx.translate(-G.death.x, -G.death.y); }
   const po = plankOffset(); if (po) { ctx.drawImage(board, po, 0, W, H); ctx.drawImage(board, po - Math.sign(po) * W, 0, W, H); } else ctx.drawImage(board, 0, 0, W, H); // the sliding board shows its movement
@@ -7692,9 +7674,9 @@ function render() {
   if (G.state === 'play' && G.fever > 0) { ctx.fillStyle = `rgba(255,170,40,${.08 + .04 * Math.sin(drawNow() / 120)})`; ctx.fillRect(-W, -H, W * 3, H * 3); }
   if (G.themeFlash > 0) { ctx.fillStyle = `rgba(255,250,235,${clamp(G.themeFlash / 900, 0, 1) * .85})`; ctx.fillRect(-W, -H, W * 3, H * 3); }
   ctx.restore();
-  if (G.state === 'play' || G.state === 'dying' || G.state === 'pause') drawHud();
+  if (G.state === 'play' || G.state === 'dying' || G.state === 'pause') { drawHud(); fx333Lift(); } /* v0.33.3 fix333 B2: what you must reach is drawn above the status cards */
   arOverlayDraw(); ldfxOvDraw(); /* ld332 C6 */
-  lampUi();
+  lampUi(); fx333Bars(); /* v0.33.3 fix333 B4: the system bars stay plain */
 }
 
 // ---- Menu: a grid of all fruits, a detail row for the one you tap, and the play button.
@@ -7912,16 +7894,17 @@ window.addEventListener('keyup', e => keys.delete(e.key));
 function toLogical(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left - ax) / S, y: (e.clientY - r.top - ay) / S }; }
 canvas.addEventListener('pointerdown', e => {
   AU.init(); if (G.state !== 'play') return; if (drag && drag.id !== e.pointerId && lampOn() && save.lampions.length) { lampGo(true); e.preventDefault(); return; } /* a second finger lets a lantern rise; the first keeps steering */ const p = toLogical(e); if (arOn()) arTap(p); else ldfxOvTap(p); /* ld332 C6 */
-  drag = { id: e.pointerId, lx: p.x, ly: p.y, off: { x: G.tx - p.x, y: G.ty - p.y }, sx: p.x, sy: p.y };
+  if (fx333Down(e, p)) return; /* v0.33.3 fix333 B1: a palm or the base of the thumb never takes the fruit from the finger that steers */
+  drag = { id: e.pointerId, lx: p.x, ly: p.y, off: { x: (mirrored() ? W - G.tx : G.tx) - p.x, y: G.ty - p.y }, sx: p.x, sy: p.y, b0: fx333Band(p.y) }; fx333MovedAt = performance.now(); /* v0.33.3 fix333 B1: no jump in a mirrored kitchen; B4 review F2: b0, no jump when a finger lands near the bottom bar */
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault();
 });
 canvas.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return; const p = toLogical(e); drag.lx = p.x; drag.ly = p.y; e.preventDefault();
+  if (!drag || e.pointerId !== drag.id) { fx333Move(e); return; } const p = toLogical(e); fx333Steer(p); drag.lx = p.x; drag.ly = p.y; e.preventDefault(); /* v0.33.3 fix333 B1 */
   // in "Jij bent het mes" a swipe of 70 units is a slash; a long swipe gives several, 330 ms apart
   if (G.mode === 'knife' && Math.hypot(p.x - drag.sx, p.y - drag.sy) >= 70) { if (playerSlash(drag.sx, drag.sy, p.x, p.y)) { drag.sx = p.x; drag.sy = p.y; } }
 });
 const endDrag = e => {
-  if (!drag || e.pointerId !== drag.id) return;
+  fx333Wait.delete(e.pointerId); /* v0.33.3 fix333 B1: a lifted waiting contact is forgotten; the steering one lifting leaves the fruit where it is */ if (!drag || e.pointerId !== drag.id) return;
   if (G.mode === 'knife' && G.state === 'play') { const d = Math.hypot(drag.lx - drag.sx, drag.ly - drag.sy); if (d >= 30) playerSlash(drag.sx, drag.sy, drag.lx, drag.ly); }
   drag = null;
 };
@@ -8121,10 +8104,10 @@ const ADS = {
       adBack = null; adThen = null; adKind = slot.kind; G.state = 'ad'; adT = 1e9;
       $('#ad-title').textContent = inter ? 'Reclame laden...' : 'Filmpje laden...'; $('#ad-what').textContent = inter ? 'Even geduld. Is de reclame er niet binnen 4 seconden, dan ga je gewoon verder.' : 'Even geduld, het filmpje komt zo.'; $('#ad-count').textContent = '...'; showScreen('scr-ad');
       const N0 = window.FV_NATIVE, held = () => { try { return !!(N0 && typeof N0.consentOpen === 'function' && N0.consentOpen()); } catch (e) { return false; } }; let wasHeld = false;
-      const watch = () => { if (this.pending !== p || tok.shown) return; if (held()) { wasHeld = true; wd = setTimeout(watch, 250); return; } if (wasHeld) { wasHeld = false; wd = setTimeout(watch, wait + 1000); return; } tok.cancelled = true; finish(false); };
+      const watch = () => { if (this.pending !== p || tok.shown) return; if (held()) { wasHeld = true; wd = setTimeout(watch, 250); return; } if (wasHeld) { wasHeld = false; wd = setTimeout(watch, wait + 1000); return; } tok.cancelled = true; adqMiss(tok, placement); /* v0.33.3 adcount333: not shown in time (the game's backstop) */ finish(false); };
       wd = setTimeout(watch, wait + 1000); // the bridge gives up after `wait`; this is the game's own backstop. v0.32.11 D12 (R4 review fix): while Google's consent form is open (opened by this request) nothing runs out; the wait starts again when it closes
-      let r; try { r = window.FV_NATIVE.showAd(slot.kind, placement, { token: tok, waitMs: wait, canShow: () => this.pending === p && !tok.cancelled && G.state === 'ad' && !document.hidden, onShow: () => { tok.shown = true; } }); } catch (e) { r = false; }
-      Promise.resolve(r).then(ok => { if (!tok.cancelled) finish(!!ok); }, () => { if (!tok.cancelled) finish(false); });
+      let r; try { r = window.FV_NATIVE.showAd(slot.kind, placement, { token: tok, waitMs: wait, canShow: () => this.pending === p && !tok.cancelled && G.state === 'ad' && !document.hidden, onShow: () => { tok.shown = true; adqShown(tok, slot.kind, placement); /* v0.33.3 adcount333: shown (counted once) */ } }); } catch (e) { r = false; }
+      Promise.resolve(r).then(ok => { if (!tok.cancelled) { adqEnd(tok, slot.kind, placement, !!ok); finish(!!ok); } }, () => { if (!tok.cancelled) { adqEnd(tok, slot.kind, placement, false); finish(false); } }); /* v0.33.3 adcount333: adRok, or a miss without onShow (never for a request the game dropped) */
       return true;
     }
     this.pending = { placement, kind: slot.kind, sim: true }; // the web: the game's own 3 s simulation (the tick and the back button end the mark)
@@ -9768,7 +9751,7 @@ async function netPoll(force) { // force: at start and back in the foreground (a
   if (!NET.on() || !save.name || pollBusy || duelBusy() || document.hidden) return null; const gap = nowMs() - pollAt; if (gap >= 0 && gap < (force ? POLL_MIN_MS : POLL_MS)) return null;
   pollBusy = true; pollAt = nowMs();
   try {
-    const caps = await NET.hello(); if (!caps) return null; const ib = save.friendInbox || {}, waitOut = friendDuelList().some(c => c && c.mine === 'from' && (c.status === 'open' || c.status === 'playing'));
+    const caps = await NET.hello(); if (!caps) return null; adqSend().catch(() => {}); /* v0.33.3 adcount333: the ad counts go after this hello (cap adcnt, about every 3 min) */ const ib = save.friendInbox || {}, waitOut = friendDuelList().some(c => c && c.mine === 'from' && (c.status === 'open' || c.status === 'playing'));
     const need = inboxNotes > 0 || (ib.duel || 0) > friendDuelsIn().length || (ib.req || 0) > friendReqs().in.length || (NET.has('duel2') && !NET.has('duel3') && waitOut); // a v0.32 server does not count notes: ask while a challenge waits for its result
     let fetched = false; if (need && !duelBusy()) { await fetchFriends(); fetched = true; } else chalCards();
     if (!duelBusy()) { if (G.state === 'menu') renderTodo(); else if (G.state === 'friends' && fetched) renderFriends(); if (curScreen in HUB_SCREENS) updateHub(curScreen); }
@@ -10681,7 +10664,7 @@ $('#gear-music').addEventListener('click', e => { const b = e.target.closest ? e
 const HOOK = window.dontsliceme = {
   difficulty, updateTricks,
   LVSND,
-  version: '0.33.2', freeze: false, /* v0.33.2 release: Duels under Spelen, the Jacht bonus run counts only for the tournament, no ad on Ander fruit at 0 hearts, kitchen step 3 De Weekkeuring (Keuken van de week ranking gone), all notifications (1A 2A 3A 4A 5A 6A 7B) */ /* v0.33.1 release: De brigade, kitchen step 2 (ranks 3-6, silver and gold, Huisspecialiteit, Chefspecial, endless stars, Jacht 3C), with De deur */ /* v0.33.0 release: De deur, the Eetzaal behind a full kitchen (dishes, guests, Commis, Chef de partie, copper) */ /* v0.32.16 polish: English hit words, the price line from level 151 says the highest level, banner lines fit 320 px */ /* v0.32.15 sap prices: one price row per round of 30 levels, growing sap pots, euro doubler EUR 1,99 */ /* v0.32.14 Mes van de dag: the level bar counts cubes, 0.5 s rest, no level-100 prize in the daily */ /* v0.32.13 peer look: the friend's fruit in a live duel as their own phone draws it */ /* v0.32.12 shop: no tournament tickets for money (10 free a day), Fruitpas season line, only the Alles-in-een basket */ /* v0.32.11 live friend duel: aimed knives, claims (earliest touch wins), event log, settle verification (Stap B) */ /* v0.32.10 live friend duel: RTDB live view, one clock, one board, shared arena (Stap A) */ /* v0.32.9 delete account, names, Plus via Google Play, fair duels, Play invites */ /* v0.32.8 lobby 90 s, app-test fixes */ /* v0.32.7 Google Play fixes */ /* v0.32.6 big menu icons */ /* v0.32.5 live duel */ /* v0.32.4 geen cosmetica */ pollOff: false, DOUBLER_SAP, DOUBLER_MAX_H, BOOST_SAP_CAP, BUYING, doublerLeftMs, doublerRoom, doublerInfo, dblSapRow, dealRow, shopBlocked, fmtHm, TOUGH_SHELL_CAP, VIDEO_PER_LEVEL_DAY, videoLeft, videoDay, canContinueRun, heartVideoLevel, interPay, interLevel, interMult, interCeil, interTop, INTER_PAR_PAY, INTER_GOAL_PAY, INTER_MIN_BAR, INTER_TOP, INTER_TOP_LEVEL, INTER_SOLO_MAX, CANDLE_FL, SLIP_HOLD, SLIP_SLOW, APPLIANCES, APPLIANCE_KEYS, KITCHEN_TIERS, ORDER_POOL, ORDER_REWARDS, CHEFS, ensureKitchen, kitchenLevels, kitchenTier, kitchenTierName, kitchenRate, kitchenRateOf, kitchenReady, kitchenCollect, buyAppliance, kitchenScore, kitchenPayload, ensureOrders, claimOrder, openKitchen, tipFriend, drawKitchenScene, track, KITCHEN_CAP_MS, TIP_COST, TIP_SAP, FORM_NAMES, seasonById, seasonAt, curSeason, seasonNo, keepSeasonForm, SEASON_SERIES, CHEF_RULE_POOL, SEASON_WEEKS, ensureSeason, seasonWeek, seasonChapter, seasonForm, seasonFx, seasonFruitOk, seasonOver, chapterOpen, chapterBadge, chapterDate, chefLevel, startChef, chefFinish, startDuel, duelBot, botPos, ghostPos, duelPlayedToday, duelInit, setDuelOpp: o => { duelOpp = o; }, todayChallenges, canChallenge, applyNotes, challengeFriend, fetchRivals, checkRivals, DUEL_MS, DUEL_WIN_SAP, DUEL_LEVEL, CHEF_MS, CHAPTER_SAP, SEASON_SAP, RIVAL_SAP, GHOST_STEP, nemesis, NEMESIS, nemesisLine, nemesisName, spawnPattern, addFlow, feverStart, feverOn, FEVER_MS, FEVER_SLOW, REVENGE_AT, REVENGE_SAP, NEMESIS_SLOW, countHit, todayBadge, hubBadges, renderIcon, setFaceMood: m => { FACE_MOOD = m; board = null; }, faceMood: () => FACE_MOOD, store, mergeSaves, parseSave, adoptSave, cloudPush, cloudPull, linkWith, linkCodeNew, storedRev: () => storedRev, NET, openFriends, renderFriends, tryBefriend, syncProfile, fetchFriends, netTick, parseInvite, inviteLink, inviteText, FRIEND_SAP, god: false, testAll: false, aiFrozen: false, G, save, FRUITS, ORDER,
+  version: '0.33.3', freeze: false, /* v0.33.3 release: the ad counter (adcount333: the app counts the ads it really showed, daily totals on stats.html), the testers' bugs of 29 Nov (fix333: B1 a second contact never steals the fruit, B2 nothing to reach hides behind a status card, B3 every card text fits its card, B4 the playfield ends above the Android system bars), the screen.portrait report in npm run sync (C1) */ /* v0.33.1 release: De brigade, kitchen step 2 (ranks 3-6, silver and gold, Huisspecialiteit, Chefspecial, endless stars, Jacht 3C), with De deur */ /* v0.33.0 release: De deur, the Eetzaal behind a full kitchen (dishes, guests, Commis, Chef de partie, copper) */ /* v0.32.16 polish: English hit words, the price line from level 151 says the highest level, banner lines fit 320 px */ /* v0.32.15 sap prices: one price row per round of 30 levels, growing sap pots, euro doubler EUR 1,99 */ /* v0.32.14 Mes van de dag: the level bar counts cubes, 0.5 s rest, no level-100 prize in the daily */ /* v0.32.13 peer look: the friend's fruit in a live duel as their own phone draws it */ /* v0.32.12 shop: no tournament tickets for money (10 free a day), Fruitpas season line, only the Alles-in-een basket */ /* v0.32.11 live friend duel: aimed knives, claims (earliest touch wins), event log, settle verification (Stap B) */ /* v0.32.10 live friend duel: RTDB live view, one clock, one board, shared arena (Stap A) */ /* v0.32.9 delete account, names, Plus via Google Play, fair duels, Play invites */ /* v0.32.8 lobby 90 s, app-test fixes */ /* v0.32.7 Google Play fixes */ /* v0.32.6 big menu icons */ /* v0.32.5 live duel */ /* v0.32.4 geen cosmetica */ pollOff: false, DOUBLER_SAP, DOUBLER_MAX_H, BOOST_SAP_CAP, BUYING, doublerLeftMs, doublerRoom, doublerInfo, dblSapRow, dealRow, shopBlocked, fmtHm, TOUGH_SHELL_CAP, VIDEO_PER_LEVEL_DAY, videoLeft, videoDay, canContinueRun, heartVideoLevel, interPay, interLevel, interMult, interCeil, interTop, INTER_PAR_PAY, INTER_GOAL_PAY, INTER_MIN_BAR, INTER_TOP, INTER_TOP_LEVEL, INTER_SOLO_MAX, CANDLE_FL, SLIP_HOLD, SLIP_SLOW, APPLIANCES, APPLIANCE_KEYS, KITCHEN_TIERS, ORDER_POOL, ORDER_REWARDS, CHEFS, ensureKitchen, kitchenLevels, kitchenTier, kitchenTierName, kitchenRate, kitchenRateOf, kitchenReady, kitchenCollect, buyAppliance, kitchenScore, kitchenPayload, ensureOrders, claimOrder, openKitchen, tipFriend, drawKitchenScene, track, KITCHEN_CAP_MS, TIP_COST, TIP_SAP, FORM_NAMES, seasonById, seasonAt, curSeason, seasonNo, keepSeasonForm, SEASON_SERIES, CHEF_RULE_POOL, SEASON_WEEKS, ensureSeason, seasonWeek, seasonChapter, seasonForm, seasonFx, seasonFruitOk, seasonOver, chapterOpen, chapterBadge, chapterDate, chefLevel, startChef, chefFinish, startDuel, duelBot, botPos, ghostPos, duelPlayedToday, duelInit, setDuelOpp: o => { duelOpp = o; }, todayChallenges, canChallenge, applyNotes, challengeFriend, fetchRivals, checkRivals, DUEL_MS, DUEL_WIN_SAP, DUEL_LEVEL, CHEF_MS, CHAPTER_SAP, SEASON_SAP, RIVAL_SAP, GHOST_STEP, nemesis, NEMESIS, nemesisLine, nemesisName, spawnPattern, addFlow, feverStart, feverOn, FEVER_MS, FEVER_SLOW, REVENGE_AT, REVENGE_SAP, NEMESIS_SLOW, countHit, todayBadge, hubBadges, renderIcon, setFaceMood: m => { FACE_MOOD = m; board = null; }, faceMood: () => FACE_MOOD, store, mergeSaves, parseSave, adoptSave, cloudPush, cloudPull, linkWith, linkCodeNew, storedRev: () => storedRev, NET, openFriends, renderFriends, tryBefriend, syncProfile, fetchFriends, netTick, parseInvite, inviteLink, inviteText, FRIEND_SAP, god: false, testAll: false, aiFrozen: false, G, save, FRUITS, ORDER,
   get state() { return G.state; },
   get SEASON() { return curSeason(); }, // v0.30.3: the current season of the series
   start: (t, mode) => startRun(t, true, mode), theme: () => boardTheme, themeIndex, THEMES, WEEKEND, EXAM, weekendGame, weekendOpen, dayKey, weekKey, xpLevel, PERKS, perkAt, perkKitchen, hasPerk, maxHearts, HAZ,
@@ -11933,6 +11916,58 @@ function buyNote(sku) {
 }
 const buyOut = keepalive => { if (keepalive) return undefined; const q = buyRead().q.filter(x => typeof x === 'string').slice(0, 5); return q.length ? q : undefined; };
 function buyDone(sent) { if (!sent || !sent.length) return; const o = buyRead(); o.q.splice(0, sent.length); buyWrite(o); }
+/* v0.33.3 ADCOUNT333 BLOCK: the ad counter (Pieter, 29 Nov 2026: "ja, voeg de reclameteller toe in v0.33.3"). How many ads the app really
+   showed, for the daily totals of stats.html (server totals per UTC day, never per player). During the closed test the app shows Google's
+   TEST ads (native/bridge.js ADMOB.testing), which AdMob itself does not count. Only real app ads: the app branch of ADS.show (the real
+   bridge's window.FV_NATIVE.showAd). Never counted: the web version's 3 s simulation (it shows nothing of Google's), Reclamevrij / Plus (no
+   ad is asked) and an FV_NATIVE without showAd. One count per request (tok.adq): adR / adI when the bridge starts showing the ad (onShow),
+   adRok when a reward video ends with its reward, adMiss when a request ends without onShow (no consent, no fill, a failed load, not ready
+   within the wait, or the game's own backstop gave up); a request the game drops itself (the app went to the background while the ad loaded:
+   ADS.hide, or a stale mark replaced) is not a miss. Per placement adR_<key> / adI_<key> / adMiss_<key> (ADQ_PL; anything else 'other').
+   The counts wait in their own key, not in the save (a cloud save adopted on another device must not report them again; wiped with the
+   account like every dontsliceme key), and go to the server with the light action adcnt right after a poll's hello that lists the cap
+   'adcnt' (an older server: nothing is sent, the counts wait), about every ADQ_GAP_MS (ADQ_SLACK_MS early is fine: the poll that carries it
+   runs on 30 s ticks, about every 3 to 3.5 minutes while the app is open), never with keepalive. One batch at a time with a
+   random id; only what the server confirms for that id is cleared (a lost answer: the same batch with the same id again, which the server
+   counts once). */
+const ADQ_KEY = 'dontsliceme-adcount-v1', ADQ_GAP_MS = 3 * 60000, ADQ_SLACK_MS = 15000, ADQ_MAX = 20, ADQ_HOLD = 99999; // ADQ_MAX: the server's cap per field per call. ADQ_SLACK_MS (review fix ADC-I1): the gap is measured after the hello, the poll before it, so a poll a few hundred ms short of 3 minutes still sends (else it waited for the next poll)
+// stable keys of stats.html. RULE for a new slot (review fix ADC-N1): the server takes adR_<k> only for cont/heart/double/wheel/unl/duel/other and adI_<k>
+// only for over/other (native/tourney ADC_R / ADC_I); adqKey maps anything else to 'other' per kind. A new key needs the server list, stats.html AD_PL and this map.
+const ADQ_PL = { continue: 'cont', heart: 'heart', doubleSap: 'double', wheel: 'wheel', unlimited: 'unl', duel: 'duel', gameover: 'over' };
+const ADQ_ID = /^[a-z0-9]{8,40}$/, ADQ_FIELD = /^ad(R|Rok|I|Miss)(_[a-z]{1,12})?$/;
+const adqKey = (pl, what) => { const k = Object.prototype.hasOwnProperty.call(ADQ_PL, pl) ? ADQ_PL[pl] : 'other'; return what === 'I' ? (k === 'over' ? k : 'other') : what === 'R' && k === 'over' ? 'other' : k; }; // what: 'R' / 'I' / 'Miss' (adMiss_ takes every key)
+const adqNum = v => { const n = typeof v === 'number' && isFinite(v) ? Math.floor(v) : 0; return n > 0 ? Math.min(ADQ_HOLD, n) : 0; };
+const adqClean = c => { const o = {}; if (c && typeof c === 'object' && !Array.isArray(c)) for (const k of Object.keys(c)) { const n = ADQ_FIELD.test(k) ? adqNum(c[k]) : 0; if (n) o[k] = n; } return o; };
+const adqNewId = () => ('a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/g, '').slice(0, 32);
+function adqRead() { let o = null; try { o = JSON.parse(localStorage.getItem(ADQ_KEY) || 'null'); } catch (e) {} const s = o && o.s && typeof o.s === 'object' ? adqClean(o.s.c) : {};
+  const id0 = Object.keys(s).length ? String(o.s.id || '') : '', r = { c: adqClean(o && o.c), s: Object.keys(s).length ? { id: ADQ_ID.test(id0) ? id0 : adqNewId(), c: s } : null };
+  if (r.s && r.s.id !== id0) adqWrite(r); // review fix ADC-C1: a damaged stored batch id gets ONE new id, stored at once (never a new id on every read: each would be counted again and never cleared)
+  return r; }
+function adqWrite(o) { try { if (!Object.keys(o.c).length && !o.s) localStorage.removeItem(ADQ_KEY); else localStorage.setItem(ADQ_KEY, JSON.stringify({ c: o.c, s: o.s })); } catch (e) {} } // written only when something is counted, gone when empty
+function adqAdd(what, pl) { const k = adqKey(pl, what), f = what === 'Rok' ? ['adRok'] : ['ad' + what, 'ad' + what + '_' + k], o = adqRead(); for (const x of f) o.c[x] = Math.min(ADQ_HOLD, (o.c[x] || 0) + 1); adqWrite(o); }
+// called from ADS.show's app branch; never throws (the bridge calls onShow inside its own try: an error there would skip the ad)
+function adqShown(tok, kind, pl) { try { if (!tok || tok.adq) return; tok.adq = 1; adqAdd(kind === 'interstitial' ? 'I' : 'R', pl); } catch (e) {} }
+function adqMiss(tok, pl) { try { if (!tok || tok.adq) return; tok.adq = 3; adqAdd('Miss', pl); } catch (e) {} }
+function adqEnd(tok, kind, pl, ok) { try { if (!tok) return; const rew = kind !== 'interstitial' && ok === true; if (rew && !tok.adq) adqShown(tok, kind, pl); /* a reward means it was shown */ if (!tok.adq) { adqMiss(tok, pl); return; } if (rew && tok.adq === 1) { tok.adq = 2; adqAdd('Rok', pl); } } catch (e) {} }
+let adqBusy = false, adqAt = 0;
+async function adqSend(force) { // right after a poll's hello (netPoll); force: the smoke checks
+  try {
+    if (adqBusy || !NET.on() || !save.name || !NET.has('adcnt')) return null;
+    const now = nowMs(); if (!force && adqAt && now - adqAt >= 0 && now - adqAt < ADQ_GAP_MS - ADQ_SLACK_MS) return null;
+    const o = adqRead();
+    if (!o.s) { const c = {}; for (const k of Object.keys(o.c)) { const n = Math.min(ADQ_MAX, o.c[k]); c[k] = n; if (o.c[k] > n) o.c[k] -= n; else delete o.c[k]; } if (!Object.keys(c).length) return null; o.s = { id: adqNewId(), c }; adqWrite(o); }
+    const b = o.s; adqBusy = true; adqAt = now;
+    try { const r = await NET.call('adcnt', { id: b.id, c: b.c }, false, 10000);
+      if (!(r && r.ok === true && r.id === b.id)) return null; // no answer, an error, 'slow' or 'stats': the same batch (same id) next time
+      const n = adqRead(); if (!n.s || n.s.id !== b.id) return r;
+      const took = r.took && typeof r.took === 'object' ? r.took : {}, drop = new Set(Array.isArray(r.drop) ? r.drop.map(String) : []);
+      for (const k of Object.keys(n.s.c)) { const left = n.s.c[k] - Math.min(n.s.c[k], adqNum(took[k])); if (left > 0 && !drop.has(k)) n.c[k] = Math.min(ADQ_HOLD, (n.c[k] || 0) + left); } // not taken (the cap): later; dropped: this server never counts it
+      n.s = null; adqWrite(n); return r;
+    } finally { adqBusy = false; }
+  } catch (e) { return null; }
+}
+Object.assign(HOOK, { ADQ_KEY, ADQ_PL, ADQ_MAX, ADQ_GAP_MS, ADQ_SLACK_MS, adqKey, adqRead, adqSend, adqInfo: () => ({ busy: adqBusy, at: adqAt }), adqReset: () => { adqAt = 0; adqBusy = false; } });
+/* v0.33.3 ADCOUNT333 BLOCK END */
 
 Object.assign(EN, { "Don't Slice Me! Plus \u00b7 actief": "Don't Slice Me! Plus \u00b7 active", 'Beheren in Google Play': 'Manage in Google Play', 'Opzeggen of wisselen tussen maand en jaar doe je in Google Play.': 'To cancel or switch between month and year, go to Google Play.', 'Voorwaarden': 'Terms' });
 EN_RX.unshift( // v0.32.9 Plus through Google Play
@@ -13316,6 +13351,175 @@ Object.assign(HOOK, { KEUR_DAYS, KEUR_PROEF_DAYS, KEUR_SAP, KEUR_DUR, KEUR_GIVE_
   keurTodo, keurHTML, keurPayload, keurSig, keurFriendsHTML, keurFriendZaalHTML, keurTaste, keurNote, keurNorm, keurMerge, keurTasted, keurGiven, keurRunSap: () => G.kSap, keurCont: () => doContinue(), keurProfileSig: () => profileSignature(),
   keurDay, keurLim, keurFix, keurJudge, keurStatus }); // v0.33.2 hooks (+ the review fixes)
 /* v0.33.2 week END */
+/* v0.33.3 FIX333 BLOCK: (Pieter's testers, 29 Nov 2026) B1 a second contact (the palm or the base of the thumb while the thumb reaches up to
+   the top-left, where the status cards are) never takes the fruit from the finger that steers: a resting contact never takes over, a moving one
+   only once the steering finger rests; a finger that lands in a mirrored kitchen makes no jump. B2 nothing the player must reach hides behind
+   the status cards: minigame items start below the card stack (the cherries under a rail that follows the stack, the gold lanes, the storm,
+   mirror and confetti cubes; rising cubes bounce at the stack), cubes, cherries, forks and bonus drops that a card covers are drawn again above
+   it, and a card the fruit is under is drawn see-through. B3 every card text fits its card (one row, up to 1 px smaller, or more rows: the
+   card grows). B4 the board ends above the Android system bars (SystemBars 'css' insets): the inset areas are plain bars in the frame colour
+   and nothing to reach is ever in them; over the board's lowest 90 units the fruit's lift eases from 75 to 45, so the finger never has to go into
+   the bottom bar to reach an item (the fruit stays above the finger); with insets 0 (the web) everything is exactly v0.33.2. No save field (all
+   state lives in memory). Review fixes (30 Nov): F1 slow steering counts as moving (rest measured from where the finger last moved), F2 the
+   lift near the bottom bar, F4 the fruit zones (a star, a peel, a trail) a card covers are drawn above it too. */
+var fx333Laid = null, fx333Pend = false, fx333MovedAt = 0, fx333Took = 0, fx333LiftN = 0, fx333Wait = new Map(); // var: resize() and the input handlers may run before this block
+const FX333_TAKE = 40, FX333_REST = 300, FX333_STILL = 2, FX333_GHOST = .3, FX333_GHOST_TXT = .6, FX333_BAR = '#17100b', FX333_LOW_BAND = 90, FX333_LOW_LIFT = 45;
+// -- B4: the insets the board was laid out with; a change (Capacitor writes --safe-area-inset-*, env() moves) lays it out again
+function fx333Relayout(later) { // later: asked from inside a frame (safeTopU in drawHud): the resize waits for the next frame
+  if (!fx333Laid || (fx333Laid.t === SAFE.t && fx333Laid.b === SAFE.b)) return false;
+  if (!later) { resize(); return true; }
+  if (!fx333Pend) { fx333Pend = true; requestAnimationFrame(() => { fx333Pend = false; if (fx333Laid && (fx333Laid.t !== SAFE.t || fx333Laid.b !== SAFE.b)) resize(); }); }
+  return true;
+}
+function fx333Bars() { // render, last: the two inset bars in the frame colour (nothing of the board, the HUD or a shake ever shows in them); no insets: nothing
+  if (!(SAFE.t > 0 || SAFE.b > 0)) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = FX333_BAR;
+  if (SAFE.t > 0) ctx.fillRect(0, 0, canvas.width, Math.min(canvas.height, Math.ceil(SAFE.t * dpr)));
+  if (SAFE.b > 0) { const y = Math.max(0, Math.floor((ch - SAFE.b) * dpr)); ctx.fillRect(0, y, canvas.width, canvas.height - y); }
+  ctx.restore();
+}
+function fx333Band(ly) { // (review F2) with a bottom system bar the finger cannot go below the board, so over the board's lowest 90 units the fruit's
+  // lift eases from 75 to 45: the fruit reaches every item lane (H - 40, the bonus, the gold lanes, the hazards' spots) with the finger above the bar
+  // and always stays above the finger. No bar (the web), or a board that ends above the bar (an arena letterbox): 0, exactly v0.33.2
+  if (!(SAFE.b > 0) || ay + ah < ch - SAFE.b - 1) return 0;
+  return clamp((ly - (H - FX333_LOW_BAND)) / FX333_LOW_BAND, 0, 1) * (LIFT - FX333_LOW_LIFT);
+}
+function fx333Low(d, k) { // updatePlayer: the band's lift change for the steering finger. d.b0 (the band at touch-down) eases out like the offset itself,
+  // so a finger that lands in the band never makes the target jump; while dragging the fruit follows the finger directly (no lag)
+  if (!d) return 0; if (d.b0) { d.b0 = lerp(d.b0, 0, k); if (Math.abs(d.b0) < 1e-3) d.b0 = 0; } return fx333Band(d.ly) - (d.b0 || 0);
+}
+// -- B1: contacts that landed while another one steers (pointerId -> where it started), and when the steering one last really moved
+function fx333Down(e, p) { // pointerdown: another contact steers already, so this one only waits
+  if (!drag || drag.id === e.pointerId || G.mode === 'knife') return false; /* v0.33.3 intfix1 V1: in Jij bent het mes every new contact takes the knife at once (v0.33.2) */ fx333Wait.set(e.pointerId, { sx: p.x, sy: p.y }); try { canvas.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); return true;
+}
+function fx333Move(e) { // pointermove of a contact that does not steer: it takes over only after 40 units of its own movement (a deliberate swipe; a palm drifts less) while the steering finger rested 300 ms
+  const w = fx333Wait.get(e.pointerId); if (!w || G.state !== 'play' || G.mode === 'knife') return; /* v0.33.3 intfix1 V1 */ const p = toLogical(e);
+  if (Math.hypot(p.x - w.sx, p.y - w.sy) < FX333_TAKE) return; // a resting palm or a gripping finger never takes the fruit
+  if (ifx2Edgy(w)) return; /* v0.33.3 intfix2 F1: a palm at the edge never takes the fruit from a thumb that steers, also low or at a side wall */
+  if (ifx1Edgy(w)) return; /* v0.33.3 intfix1 UX1: a palm at the edge never takes the fruit from the finger that steers */
+  if (drag && performance.now() - fx333MovedAt < FX333_REST) return; // the steering finger is moving: it keeps the fruit
+  fx333Wait.delete(e.pointerId); if (drag) fx333Wait.set(drag.id, { sx: drag.lx, sy: drag.ly }); // the old steering contact waits from now on
+  drag = { id: e.pointerId, lx: p.x, ly: p.y, off: { x: (mirrored() ? W - G.tx : G.tx) - p.x, y: G.ty - p.y }, sx: p.x, sy: p.y, b0: fx333Band(p.y) }; fx333MovedAt = performance.now(); fx333Took++; // from where the fruit is: eased, no jump
+}
+function ifx2Edgy(w) { /* v0.33.3 intfix2 F1 */ // a waiting contact that started within 60 board units of the left, right or bottom edge (a palm, the base of
+  // the thumb, a gripping finger; below the board counts too) waits while the steering contact steers when it is at least as close to an edge as that
+  // contact is to the BOTTOM edge (a thumb near a side wall is no sign of a grip), or when that contact has travelled 12 units since it started steering
+  // (a thumb that steers moves, a resting grip does not; this also covers a thumb just above or inside the bottom bar). Contains round 1's ifx1Edgy.
+  if (!drag) return false; const d = Math.min(w.sx, W - w.sx, H - w.sy); return d < 60 && (d <= H - drag.ly || (drag.far || 0) >= IFX2_STEERED);
+}
+var IFX2_STEERED = 12; /* v0.33.3 intfix2 F1 (var: the input handlers may run before this line): board units a steering contact travels before it counts as a thumb that steers (a resting grip drifts less) */
+function ifx1Edgy(w) { /* v0.33.3 intfix1 UX1 */ // a waiting contact that started within 60 board units of the left, right or bottom edge (a palm, the base of the
+  // thumb, a gripping finger; below the board counts too) and at least as close to an edge as the steering contact is now: it waits while that one steers
+  if (!drag) return false; const edge = (x, y) => Math.min(x, W - x, H - y), d = edge(w.sx, w.sy); return d < 60 && d <= edge(drag.lx, drag.ly);
+}
+function fx333Steer(p) { // pointermove of the steering contact: it moves once it is 2 units away from where it last moved (review F1: summed over the
+  // events, so slow precise steering at 1 unit per event counts as moving; only a finger that really rests lets a waiting contact take over)
+  if (!drag) return; if (drag.rx === undefined) { drag.rx = drag.lx; drag.ry = drag.ly; }
+  drag.far = Math.max(drag.far || 0, Math.hypot(p.x - drag.sx, p.y - drag.sy)); /* v0.33.3 intfix2 F1: how far the steering contact got from where it started steering */
+  if (Math.hypot(p.x - drag.rx, p.y - drag.ry) >= FX333_STILL) { fx333MovedAt = performance.now(); drag.rx = p.x; drag.ry = p.y; }
+}
+// -- B3: a card text in rows that fit its room (board units): one row at the base size, else 0.5 or 1 px smaller, else wrapped at the base size in the
+// shown language (a number with a separator is never wrapped: the canvas tr() would turn 3,000 back into 3.000); src: the text as given (drawn through tr once)
+function fx333Rows(txt, weight, fs, room) {
+  const src = String(txt), s = tr(src), fits = f => { ctx.font = `${weight} ${f}px ${FU}`; return ctx.measureText(s).width <= room - .5; };
+  for (const f of [fs, fs - .5, fs - 1]) if (fits(f)) return { src, rows: [s], fs: f };
+  if (/\d[.,]\d/.test(s)) return { src, rows: [s], fs: fs - 1 }; // squeezed by maxWidth instead
+  ctx.font = `${weight} ${fs}px ${FU}`; const rows = []; let cur = '';
+  for (const wd of s.split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (cur && ctx.measureText(t).width > room - .5) { rows.push(cur); cur = wd; } else cur = t; }
+  if (cur) rows.push(cur); return { src, rows, fs };
+}
+function fx333Text(r, x, y, lh, room) { if (r.rows.length === 1) ctx.fillText(r.src, x, y, room); else r.rows.forEach((row, i) => ctx.fillText(row, x, y + lh * i, room)); } // one row: the original text (translated once)
+function fx333TitleFs(txt, room) { for (let f = 15; f >= 11; f -= .5) { ctx.font = `800 ${f}px ${FU}`; if (ctx.measureText(txt).width <= room - .5) return f; } return 11; } // a title shrinks to at most 11 px (then maxWidth)
+// -- B2 B3: the card stack. drawHud lays out the bonus, kitchen-perk and minigame cards under the column (heights from their rows) and draws the first two;
+// drawInterHud draws the minigame card at its place. hudLay.cards: the rects (y in HUD units, by in board units), hudLay.cardH: the heights for the next frame.
+function fx333Ghost(c) { // the fruit (in Jij bent het mes: a target fruit) is under this card: the card is drawn see-through, so the fruit and its warnings show
+  if (G.state !== 'play' && G.state !== 'pause') return false; const hit = (x, y, r) => x + r > c.x && x - r < c.x + c.w && y + r > c.by && y - r < c.by + c.h;
+  if (G.mode === 'knife') return (G.ai || []).some(z => z && !z.dead && hit(z.x, z.y, z.r + 2));
+  return (G.bodies || []).some(b => hit(G.px + b.ox, G.py + b.oy, b.r + 2));
+}
+function fx333Cards(pTop, sTop) { // returns the end of the stack (v0.33.2: pTop + 54 + 58 + 68 for the three cards at their usual heights)
+  const cs = [], it = G.inter; let y = pTop;
+  const add = (k, w, h, r) => { cs.push({ k, x: W / 2 - w / 2, y, by: sTop + y, w, h, r }); y += h + 6; };
+  if (G.power) { const r = fx333Rows(abOn() && G.power.kind === 'stroop' ? abTxt('n_stroop') : powerInfo(G.power.kind, G.level), 600, 11.5, 214); add('power', 240, 48 + 14 * (r.rows.length - 1), r); } /* v0.32.11 WP7: in the B arena stroop slows only the knives aimed at you */
+  if (G.perkBanner > 0) { const r = fx333Rows(G.perkInfo, 600, 11, 274); add('perk', 300, 52 + 13 * (r.rows.length - 1), r); }
+  if (it && it.phase !== 'intro' && it.phase !== 'done' && INTER[it.kind]) { const d = INTER[it.kind], r = fx333Rows(`${it.score} / ${d.target} · ${d.short}`, 600, 11.5, 214); add('inter', 240, 62 + 14 * (r.rows.length - 1), r); }
+  hudLay.cards = cs; hudLay.sTop = sTop; hudLay.cardH = {}; for (const c of cs) { hudLay.cardH[c.k] = c.h; c.ghost = fx333Ghost(c); }
+  fx333Follow(); // a minigame's items move down with a stack that just grew (a note line, a longer card row)
+  for (const c of cs) { if (c.k === 'power') fx333DrawPower(c); else if (c.k === 'perk') fx333DrawPerk(c); }
+  return y;
+}
+function fx333DrawPower(c) { // active bonus: what it does and how long it lasts (v0.33.2's card; rows and height from fx333Rows)
+  const p = POWERS[G.power.kind], bx = c.x, by = c.y, bw = c.w, h = c.h, frac = clamp(G.power.t / G.power.dur, 0, 1), ga = c.ghost ? FX333_GHOST : 1, ta = c.ghost ? FX333_GHOST_TXT : 1, tm = `${Math.ceil(G.power.t / 1000)} s`;
+  ctx.globalAlpha = ga; ctx.fillStyle = 'rgba(20,10,5,.8)'; ctx.fillRect(bx, by, bw, h); ctx.fillStyle = p.col; ctx.fillRect(bx, by, 6, h);
+  ctx.globalAlpha = ta; ctx.font = `800 15px ${FU}`; const tw = ctx.measureText(tm).width;
+  ctx.textAlign = 'left'; ctx.font = `800 ${fx333TitleFs(p.name, bw - 34 - tw)}px ${FU}`; ctx.fillStyle = p.col; ctx.fillText(p.name, bx + 16, by + 7, bw - 34 - tw);
+  ctx.textAlign = 'right'; ctx.font = `800 15px ${FU}`; ctx.fillStyle = '#fff4e4'; ctx.fillText(tm, bx + bw - 10, by + 7);
+  ctx.textAlign = 'left'; ctx.font = `600 ${c.r.fs}px ${FU}`; ctx.fillStyle = '#fff4e4'; fx333Text(c.r, bx + 16, by + 27, 14, bw - 26);
+  ctx.globalAlpha = ga; ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx + 6, by + h - 4, bw - 6, 4); ctx.fillStyle = p.col; ctx.fillRect(bx + 6, by + h - 4, (bw - 6) * frac, 4); ctx.globalAlpha = 1;
+}
+function fx333DrawPerk(c) { // the kitchen perk you just earned
+  const bx = c.x, by = c.y, bw = c.w, h = c.h, a = clamp(Math.min(G.perkBanner / 300, (5500 - G.perkBanner) / 400), 0, 1), ga = c.ghost ? FX333_GHOST : 1, ta = c.ghost ? FX333_GHOST_TXT : 1;
+  ctx.globalAlpha = a * ga; ctx.fillStyle = 'rgba(60,40,0,.88)'; ctx.fillRect(bx, by, bw, h); ctx.fillStyle = '#ffd54a'; ctx.fillRect(bx, by, 6, h);
+  ctx.globalAlpha = a * ta; ctx.textAlign = 'left'; ctx.font = `800 11px ${FU}`; ctx.fillStyle = '#ffd54a'; ctx.fillText('KEUKENBONUS · BLIJFT VAN JOU', bx + 16, by + 6, bw - 26);
+  ctx.font = `800 ${fx333TitleFs(G.perkName, bw - 26)}px ${FU}`; ctx.fillStyle = '#fff4e4'; ctx.fillText(G.perkName, bx + 16, by + 20, bw - 26); ctx.font = `600 ${c.r.fs}px ${FU}`; fx333Text(c.r, bx + 16, by + 38, 13, bw - 26); ctx.globalAlpha = 1;
+}
+function fx333InterCard(it, d) { // drawInterHud, play phase: the minigame card at the place fx333Cards gave it
+  const c = (hudLay.cards || []).find(x => x.k === 'inter') || { x: W / 2 - 120, y: hudLay.panel + (G.power ? 54 : 0) + (G.perkBanner > 0 ? 58 : 0), w: 240, h: 62, r: null, ghost: false };
+  const bx = c.x, by = c.y, bw = c.w, h = c.h, frac = clamp(it.left / INTER_DUR, 0, 1), ga = c.ghost ? FX333_GHOST : 1, ta = c.ghost ? FX333_GHOST_TXT : 1, n = c.r ? c.r.rows.length : 1, tm = `${Math.ceil(it.left / 1000)} s`;
+  ctx.globalAlpha = ga; ctx.fillStyle = 'rgba(20,10,40,.8)'; ctx.fillRect(bx, by, bw, h); ctx.fillStyle = d.col; ctx.fillRect(bx, by, 6, h);
+  ctx.globalAlpha = ta; ctx.font = `800 15px ${FU}`; const tw = ctx.measureText(tm).width;
+  ctx.textAlign = 'left'; ctx.font = `800 ${fx333TitleFs(d.name, bw - 34 - tw)}px ${FU}`; ctx.fillStyle = d.col; ctx.fillText(d.name, bx + 16, by + 7, bw - 34 - tw);
+  ctx.textAlign = 'right'; ctx.font = `800 15px ${FU}`; ctx.fillStyle = '#fff4e4'; ctx.fillText(tm, bx + bw - 10, by + 7);
+  ctx.textAlign = 'left'; if (c.r) { ctx.font = `600 ${c.r.fs}px ${FU}`; fx333Text(c.r, bx + 16, by + 27, 14, bw - 26); } else { ctx.font = `600 11.5px ${FU}`; ctx.fillText(`${it.score} / ${d.target} · ${d.short}`, bx + 16, by + 27, bw - 26); }
+  ctx.fillStyle = d.col; ctx.font = `800 11.5px ${FU}`; ctx.fillText(`Nu: +${interPay(it.kind, it.score, false).total} sap`, bx + 16, by + 42 + 14 * (n - 1), bw - 26);
+  ctx.globalAlpha = ga; ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx + 6, by + h - 4, bw - 6, 4); ctx.fillStyle = d.col; ctx.fillRect(bx + 6, by + h - 4, (bw - 6) * frac, 4); ctx.globalAlpha = 1;
+}
+// -- B2: where the stack ends now (board units). The heights come from the last HUD frame; a card that appeared since then counts with v0.33.2's height.
+function fx333Stack() {
+  const L = hudLay, sTop = L.sTop || 0, out = []; let y = L.panel;
+  const add = (k, w, h0) => { const h = (L.cardH && L.cardH[k]) || h0; out.push({ k, x: W / 2 - w / 2, y, by: sTop + y, w, h }); y += h + 6; };
+  if (G.power) add('power', 240, 48); if (G.perkBanner > 0) add('perk', 300, 52); if (G.inter && G.inter.phase !== 'intro' && G.inter.phase !== 'done') add('inter', 240, 62);
+  return out;
+}
+function fx333ReachTop() { const s = fx333Stack(); if (!s.length) return 0; const c = s[s.length - 1]; return c.by + c.h + 4; } // 0: no card shown
+const fx333Field = () => !ldSame() && !arOn(); // a live duel keeps the places of its shared streams (both phones the same)
+function fx333Below(c) { // updateInter: a storm / mirror cube starts below the stack (the same random draw): from the top under the stack, from a side on a lane below it
+  const top = fx333Field() ? fx333ReachTop() : 0; if (!top) return c; const r = c.r || 11;
+  if (c.vy > 0 && !c.vx) c.y = Math.max(c.y, top + r * 1.35); else if (c.vx && !c.vy) c.y = fx333Lane(c.y, 90, H - 40, r); // 1.35 r: the drawn cube (drawSugar), slightly turned
+  return c;
+}
+function fx333Lane(y, lo0, hi, r) { // a lane drawn in [lo0, hi] mapped onto [below the stack, hi] (+15: a sideways cube's sway (updateCubes) takes it up to 14.4 units above its lane)
+  const top = fx333Field() ? fx333ReachTop() : 0, lo = top ? Math.max(lo0, top + r * 1.35 + 15) : lo0;
+  return lo <= lo0 ? y : lo >= hi ? hi : lo + (y - lo0) * (hi - lo) / (hi - lo0);
+}
+function fx333From(y, r) { const top = fx333Field() ? fx333ReachTop() : 0; return top ? Math.max(y, top + r * 1.35 + 8) : y; } // confetti: it falls from under the stack (120+ units/s down: its sway never lifts it)
+const fx333RailY = () => (G.inter && G.inter.railY) || 160; // the cherry rail (v0.33.2: 160; the cherries hang 44 below it)
+function fx333Inter(it) { // updateInter, play phase, before the spawns: the rail follows the stack (only ever down) and rising cubes bounce at the stack's bottom edge
+  const top = fx333Field() ? fx333ReachTop() : 0;
+  if (it.kind === 'kersen') { const r0 = it.railY || 160, ry = Math.max(r0, top ? top + 4 : 160); if (ry !== r0) for (const c of G.cubes) if (c.cherry) c.y += ry - r0; it.railY = ry; } // cherries hung under the rail as it was (160 before the first move)
+  if (top) for (const c of G.cubes) if (!c.dead && !c.cherry && c.vy < 0 && c.y - (c.r || 11) * 1.35 <= top + 1) c.vy = -c.vy;
+}
+function fx333Follow() { // drawHud, right after the layout: the stack grew during a minigame (a note or status line in the column above it), or this is
+  // the first layout of the minigame (items spawned in the same frame used the layout before it): the cherry rail and every item the stack would
+  // now cover (a sideways cube with its 15 units of sway) move down, by the growth (first layout: to just below the stack), in the same frame
+  const it = G.inter; if (!it || it.phase !== 'play' || !fx333Field()) return; const top = fx333ReachTop(); if (!top) return;
+  if (it.kind === 'kersen') { const r0 = it.railY || 160, ry = Math.max(r0, top + 4); if (ry !== r0) for (const c of G.cubes) if (c.cherry) c.y += ry - r0; it.railY = ry; }
+  const first = !it.fxTop; if (first || top > it.fxTop) { const d = first ? 0 : top - it.fxTop; for (const c of G.cubes) { if (!c || c.dead || c.cherry) continue; const need = top + (c.r || 11) * 1.35 + (c.vx && !c.vy ? 15 : 0); if (c.y < need) c.y = first ? need : c.y + d; } }
+  it.fxTop = top;
+}
+function fx333Lift() { // render, right after drawHud: the fruit zones, cubes, cherries, forks, sprouts and bonus drops a card covers are drawn again above the cards (never hidden)
+  fx333LiftN = 0; const cs = hudLay.cards; if (!cs || !cs.length || (G.state !== 'play' && G.state !== 'pause')) return;
+  const hit = (x, y, r) => cs.some(c => x + r > c.x && x - r < c.x + c.w && y + r > c.by && y - r < c.by + c.h);
+  const cubes = G.cubes.filter(c => c && !c.dead && (c.cherry ? hit(c.x, c.y + 4, 16) : hit(c.x, c.y, (c.r || 11) * 1.5 + 4)));
+  const drops = [G.drop].concat(arOn() && AR.drops ? AR.drops : []).filter(d => d && hit(d.x, d.y + 6, (d.r || 16) + 14));
+  const zones = (G.zones || []).filter(z => z && hit(z.x, z.y, z.r)); // review F4: every zone helps the player (a star shields, a peel and a trail slow the knives)
+  fx333LiftN = cubes.length + drops.length + zones.length; if (!fx333LiftN) return;
+  const keepC = G.cubes, keepD = G.drop, keepZ = G.zones; ctx.save();
+  try { if (zones.length) { G.zones = zones; drawZones(); } G.cubes = cubes; drawCubes(); for (const d of drops) { G.drop = d; drawDrop(); } } finally { G.cubes = keepC; G.drop = keepD; G.zones = keepZ; ctx.restore(); }
+}
+Object.assign(HOOK, { fx333: { rows: fx333Rows, stack: fx333Stack, reachTop: fx333ReachTop, railY: fx333RailY, lift: () => fx333LiftN, took: () => fx333Took, wait: () => [...fx333Wait.keys()],
+  laid: () => (fx333Laid ? Object.assign({}, fx333Laid) : null), band: fx333Band, cards: () => (hudLay.cards || []).map(c => ({ k: c.k, x: c.x, y: c.y, by: c.by, w: c.w, h: c.h, rows: c.r ? c.r.rows.slice() : [], fs: c.r ? c.r.fs : 0, ghost: !!c.ghost })),
+  BAR: FX333_BAR, TAKE: FX333_TAKE, REST: FX333_REST, GHOST: FX333_GHOST, LOW_BAND: FX333_LOW_BAND, LOW_LIFT: FX333_LOW_LIFT } });
+/* v0.33.3 FIX333 BLOCK END */
 
 function boot(hot) {
   $('#ver').textContent = verLine(); /* v0.32.2: the real version in the settings (it said v0.30) */

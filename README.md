@@ -58,6 +58,107 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## Nieuw in v0.33.3: de vier fouten van je testers en de reclameteller
+
+Deze keer is er **één server-update**: één keer `firebase deploy --only functions` in de map `native\tourney` (alleen voor de
+reclameteller). De volgorde is vrij: een app op de oude server bewaart de aantallen en stuurt ze zodra de server bijgewerkt is. Doe hem
+het liefst eerst. Je zet ook **één keer** een regel in `AndroidManifest.xml` (voor tablets en computers). `npm install` is niet nodig.
+De app wordt **versionCode 13**, versionName **0.33.3**. v0.33.3 bevat alles van v0.33.2 en ouder: je uploadt alleen deze versie,
+eerst in de interne test en dan in de gesloten test. Werk **allebei je telefoons** (S26+ en OnePlus 5) bij naar 0.33.3. Alle stappen
+staan in `UITROL-STAPPEN.md` ("Wat jij moet doen bij v0.33.3"), de tests in `TESTLIJST-v0.33.3.md`.
+
+Eerlijk over wat wanneer werkt:
+- **Meteen, zonder iets extra:** de vier herstelde fouten hieronder.
+- **Pas na de `firebase deploy`:** de reclameteller op stats.html. Tot dan bewaart de app de aantallen op de telefoon.
+- **Pas na de regel in `AndroidManifest.xml` en de upload van 0.33.3:** de app op tablets en Chromebooks, en de waarschuwing van Play
+  Console verdwijnt.
+
+**1. Je handpalm pakt het fruit niet meer af.** Wat er misging: een tester sleepte het fruit naar de hoek van de balk "Krimp" en het
+fruit vloog naar rechtsonder. De balk was niet de oorzaak: zijn handpalm (of de muis van zijn duim) raakte rechtsonder het scherm, en
+het spel gaf het fruit dan aan die tweede aanraking. Wat er nu gebeurt:
+- De vinger die stuurt, houdt het fruit. Een tweede vinger die het scherm raakt, wacht.
+- Een tweede vinger neemt pas over als hij zelf een stuk beweegt terwijl de eerste vinger even stil ligt. Zo kan je nog altijd met twee
+  duimen spelen.
+- Een aanraking aan de rand (links, rechts of onderaan, waar je handpalm ligt) neemt het fruit nooit over terwijl je duim stuurt, ook
+  niet als je duim zelf helemaal links of onderaan stuurt.
+- Til je je duim op, dan blijft het fruit staan waar het is; het springt niet naar je handpalm.
+- Raak je daarna eerst met je handpalm het scherm, dan stuurt je handpalm: de eerste aanraking stuurt altijd, zoals vroeger.
+- In "Jij bent het mes" blijft alles zoals in v0.33.2.
+
+**2. Niets wat je moet pakken, zit nog achter een balk.** Wat er misging: een bonus (Magneet) en een minigame (Kersen plukken) stonden
+bovenaan onder elkaar en de kersen hingen erachter. Nu beginnen de kersen, klontjes en bonussen van een minigame onder de balken, en
+schuiven ze mee naar onderen als er een balk bijkomt. Wat toch onder een balk ligt (een klontje, een bonus, een ster van de Stervrucht,
+een bananenschil), zie je erbovenop. Zit je fruit onder een balk, dan wordt die balk doorzichtig. In een live duel blijven de dingen op
+dezelfde plek als bij je vriend (beide telefoons zien hetzelfde).
+
+**3. Lange teksten passen in hun balk.** Wat er misging: de uitleg van Honingpot ("Alles staat stil en de klontjes drijven naar je
+toe.") liep op een smalle telefoon buiten zijn balk. Nu gaat een te lange tekst naar een tweede regel en wordt de balk iets hoger, voor
+elke balk (bonussen, je keuken, minigames), in het Nederlands en het Engels, op smalle en brede telefoons. Teksten die al pasten,
+blijven precies zoals ze waren.
+
+**4. De Android-knoppen op een eigen strook.** Wat er misging: de drie Android-knoppen lagen over de onderkant van het speelveld, en
+spelers raakten ze per ongeluk als ze onderaan sap of een bonus pakten. Nu:
+- In de app eindigt het speelveld **boven** de Android-knoppen en begint het **onder** de klok bovenaan. Die twee stroken zijn effen
+  donker, in de kleur van de rand van het spel.
+- Het fruit, de klontjes, de bonussen, de dingen van een minigame en de veilige plekken komen er nooit in.
+- Vlak boven de onderste strook zweeft het fruit iets minder hoog boven je vinger (45 in plaats van 75), zodat je de laagste klontjes
+  haalt zonder de knoppen te raken. Het fruit blijft altijd boven je vinger.
+- De klok, de batterij en de Android-knoppen zijn licht op de donkere stroken, ook als je telefoon in de lichte modus staat.
+- Ook in de menu's staan boven en onder zulke effen stroken, en de vensters die van onderen komen (zoals het tandwiel) stoppen boven de
+  onderste strook.
+- Op een computer en in de browser van een Android-telefoon verandert niets. Speel je de webversie op een iPhone, dan krijg je daar ook
+  een donkere strook onderaan.
+
+**De reclameteller (jouw "ja" van 29 november).** Tijdens de gesloten test toont de app de testreclame van Google, en die telt AdMob
+niet. Daarom telt de app nu zelf hoeveel reclame ze echt toonde. Op je pagina stats.html zie je een vakje **Reclame** (vandaag:
+filmpjes, hoeveel daarvan volledig bekeken, tussenreclames en hoe vaak er geen reclame klaarstond), een grafiek van 30 dagen, twee
+kolommen in de tabel Per dag en een tabel **Reclame per plek (30 dagen)** met gewone namen zoals "Extra hartje bij 0 hartjes". De
+server telt alleen totalen per dag, nooit per speler. De webversie telt niet mee (die toont geen echte reclame), en wie Reclamevrij of
+Plus heeft, krijgt geen reclame. De app stuurt de aantallen hoogstens om de paar minuten. Meer uitleg: `STAPPEN-telling.md`, "Reclame
+(vanaf v0.33.3)".
+
+**Tablets en computers.** Play Console waarschuwde dat de app door het staande scherm niet op tablets en computers te zien is. Met één
+regel in `AndroidManifest.xml` mag het toch; het spel blijft staand, in het midden van een breed scherm. `npm run sync` zegt nu of de
+regel er staat: `large screens (screen.portrait optional): ON`. De stappen staan in `UITROL-STAPPEN.md` en `native/README.md`
+("Tablets en computers").
+
+**Gegevensveiligheid.** In je formulier ontbrak de rij **Zoekgeschiedenis in de app** (zoeken op spelersnaam bij Vrienden). De stappen
+om ze toe te voegen staan in `UITROL-STAPPEN.md` (deel 5 van v0.33.3) en `PLAY-FORMULIEREN.md` (deel 8.3). De reclameteller verandert
+niets aan het formulier.
+
+**Privacy.** Het privacybeleid (Nederlands en Engels) zegt in punt 11 in één zin dat de app hoeveel reclame ze toonde naar onze server
+stuurt, die er alleen dagtotalen van maakt. Bovenaan staat "Laatst bijgewerkt: 30 november 2026 (spelversie 0.33.3, Android-app op
+Google Play)". De link naar het privacybeleid blijft dezelfde.
+
+**Kleine verbeteringen na de controles.** Controleurs keken alles na en speelden het spel zoals een tester; wat zeker fout was, is
+hersteld en opnieuw getest. Een handpalm aan de rand neemt het fruit nooit over terwijl je duim stuurt (ook niet als je duim helemaal
+links of onderaan stuurt); "Jij bent het mes" werkt weer zoals in v0.33.2; de effen stroken staan nu ook in de menu's; de vensters die
+van onderen komen, stoppen boven de onderste strook. Een paar controles in de automatische test hingen af van de datum van vandaag; dat is
+hersteld (de test zelf controleert nog precies hetzelfde).
+
+**Wat je al beslist hebt (zo gebouwd):** de reclameteller in v0.33.3 (29 november); alle vier de fouten van je testers hersteld; de
+Android-knoppen op een eigen strook; v0.33.3 komt eerst in de gesloten test, de grotere v0.36 bouwt daar later op verder.
+
+**Kan nog aangepast worden na jouw test** (zo staat het nu; zeg het als je iets anders wilt):
+
+- Een tweede vinger neemt het fruit pas over als hij zelf een stuk beweegt terwijl de eerste vinger even stil ligt. Kan sneller of
+  trager.
+- Een duim die aan de rand neerkomt terwijl een lagere of al bewogen vinger stuurt, wacht tot die vinger loslaat. Kan anders.
+- Zonder sturende vinger stuurt de eerste aanraking, ook een handpalm (anders kan je niet "opnieuw neerzetten" met je duim). Kan anders.
+- Een balk waar je fruit onder zit, wordt doorzichtig. Kan ook: kleinere balken, of balken aan de zijkant.
+- Een klontje of een ster bovenop een balk kan een stukje van de tekst bedekken. Kan anders.
+- Onder de grote balk "LEVEL ..." en de baasbalk worden klontjes niet bovenop getekend (zoals in v0.33.2). Kan anders.
+- Vlak boven de onderste strook zweeft het fruit 45 in plaats van 75 boven je vinger. Kan ook overal 75, met de laagste klontjes iets
+  hoger.
+- De app mag op tablets en Chromebooks (staand, in het midden). Kan ook alleen op telefoons.
+- Een speler zonder spelersnaam stuurt geen reclameaantallen tot hij een naam kiest (zoals alles wat met de server praat).
+- De aantallen tellen op de dag dat de server ze krijgt (meestal een paar minuten na de reclame).
+- "Getoond in de app" telt een reclame die Google begon te tonen, ook als die daarna misliep (zelden). Kan ook "gestart" heten.
+
+Oude spellen laden gewoon: die van v0.32.16, v0.33.0, v0.33.1 en v0.33.2. Er is niets nieuws in je bewaarde spel; de reclameteller
+bewaart zijn aantallen apart op de telefoon (niet in je spel) en wist ze zodra de server ze kreeg. Open je een spel van 0.33.3 op een
+telefoon met 0.33.2, dan blijft alles bewaard.
+
 ## Nieuw in v0.33.2: Duels onder Spelen, de bonusrun telt alleen voor het toernooi, geen reclame op Ander fruit bij 0 hartjes, de Weekkeuring, alle meldingen en het live duel na "Nog een keer"
 
 Deze keer is er **één server-update**: één keer `firebase deploy` in de map `native\tourney` (de server, de regel voor het proeven,

@@ -53,5 +53,33 @@ nergens een link naar.
 - Aankopen: de server telt alleen wat de app zelf meldt: vanaf v0.32.9 meldt de app elke aankoop via Google Play één keer
   (alleen welk product, geen bedrag), samen met de online opslag. Een speler zonder spelersnaam meldt niets, en een
   terugbetaling wordt niet afgetrokken. De echte verkoop zie je in de Google Play Console (en in RevenueCat).
-- Het dagmes en filmpjes voor beloningen gebeuren alleen op het toestel; die telt de server niet.
+- Het dagmes gebeurt alleen op het toestel; dat telt de server niet. Reclame telt de server vanaf v0.33.3 wel: zie "Reclame (vanaf v0.33.3)" hieronder.
 - De privacyverklaring (punt 11) zegt nu precies dit: geen analysediensten, alleen dagtotalen.
+
+## Reclame (vanaf v0.33.3)
+
+Tijdens de gesloten test toont de app de testreclame van Google. Die telt AdMob niet. Daarom telt de app vanaf v0.33.3 zelf hoeveel
+reclame ze toonde, en de server telt dat op per dag. Nooit per speler: alleen aantallen.
+
+Wat jij doet: niets extra. De server moet wel bijgewerkt zijn. Dat staat in `UITROL-STAPPEN.md` bij v0.33.3
+(`firebase deploy --only functions` in de map `native/tourney`). Zonder die update bewaart de app de aantallen en stuurt ze later.
+
+Wat je daarna op de pagina ziet:
+
+- **Reclame** (bij "Vandaag tot nu toe"): het grote getal is alle reclame die vandaag getoond werd (filmpjes en tussenreclames samen).
+  Daaronder: hoeveel filmpjes, hoeveel daarvan volledig bekeken (tot de beloning), hoeveel tussenreclames, en hoe vaak er geen
+  reclame beschikbaar was.
+- **Reclame (getoond in de app)**: de grafiek van de laatste 30 dagen. Tik op een staaf voor de cijfers van die dag.
+- In de tabel **Per dag** twee kolommen: **Reclame** (getoond: filmpjes / tussenreclames) en **Niet beschikbaar**.
+- **Reclame per plek (30 dagen)**: waar in het spel de reclame kwam: Verder na een snee, Extra hartje bij 0 hartjes, Sap verdubbelen,
+  Rad van de dag (tweede draai), Onbeperkte hartjes, Extra schimduel, en de tussenreclame na 2 verloren hartjes.
+
+Goed om te weten:
+
+- "Niet beschikbaar" betekent: het spel vroeg een reclame, maar die kwam er niet. Bijvoorbeeld: Google had er geen klaar (of niet
+  op tijd), of de speler gaf geen toestemming voor advertenties. Dan speelt de speler gewoon verder (een beloning volgt dan niet).
+- Alleen de app telt. De webversie toont geen echte reclame en telt niet mee.
+- Wie Reclamevrij of Plus heeft, krijgt geen reclame; dat telt dus ook niet.
+- De app stuurt de aantallen ongeveer om de 3 minuten (zolang de app open is), en alleen met een spelersnaam. Ze tellen op de dag dat de server ze ontvangt
+  (normaal enkele minuten na de reclame).
+- De echte inkomsten zie je later in AdMob, na de productie-release met echte reclame.

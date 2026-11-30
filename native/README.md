@@ -64,6 +64,28 @@ in de app. Haal die zo weg:
 4. Bewaar het bestand.
 5. Doe `npm run sync`. Daar moet nu `exact alarms (SCHEDULE_EXACT_ALARM): removed` staan.
 
+## Tablets en computers: staand scherm niet verplicht (v0.33.3, één keer)
+
+Play Console waarschuwt: omdat het spel staand is (`android:screenOrientation="portrait"`), denkt Google dat de app een
+staand scherm nodig heeft (`android.hardware.screen.portrait`). Tablets en computers (zoals Chromebooks) krijgen de app dan
+niet te zien in Google Play. Met één regel mag het toch. Het spel blijft staand waar het kan.
+
+1. Open `android/app/src/main/AndroidManifest.xml` in Kladblok.
+2. Zet vlak boven de laatste regel (`</manifest>`) deze regel:
+
+```xml
+<uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+```
+
+3. Bewaar het bestand.
+4. Doe `npm run sync`. Daar moet nu `large screens (screen.portrait optional): ON` staan.
+5. Staat er `OFF`? Kijk dan of de regel er precies zo staat, met `android:required="false"`. De sync stopt hier nooit door.
+6. De waarschuwing in Play Console verdwijnt pas met de volgende versie die je uploadt.
+
+Ook nieuw in v0.33.3 (je hoeft er niets voor te doen): in `capacitor.config.json` staat bij `SystemBars` nu `"style": "DARK"`.
+Dan zijn de klok, de batterij en de drie Android-knoppen licht op de donkere stroken boven en onder het speelveld, ook als je
+telefoon in de lichte modus staat. `npm run sync` neemt dat vanzelf mee.
+
 ## AdMob-codes van Pieter (aangemaakt op 5 november 2026, ingevuld op 10 november 2026)
 
 Deze codes zijn geen geheimen: ze staan ook in de app zelf.

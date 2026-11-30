@@ -170,7 +170,7 @@ privacybeleid noemt nu eerst die knop en daarna de mail. Een verzoek per mail vo
 | Persoonlijke info > **Gebruikers-ID's** | Ja | Nee | Verplicht | App-functionaliteit, Accountbeheer, Fraudepreventie | Anoniem Firebase-id, vriendencode, anoniem aankoop-id van RevenueCat |
 | Locatie > **Geschatte locatie** | Ja | Ja (Google AdMob) | Verplicht | Advertenties of marketing, Analyse, Fraudepreventie | AdMob leidt een ruwe locatie af uit het IP-adres. Onze eigen server bewaart geen IP-adres (alleen een onomkeerbare code ervan, tegen misbruik). |
 | Financiële info > **Aankoopgeschiedenis** | Ja | Nee | Verplicht (zo raadt RevenueCat het aan: de software verzamelt het altijd) | App-functionaliteit, Analyse | Google Play en RevenueCat (aankopen herstellen, Plus). Sinds v0.32.9 meldt de app ook welk product je kocht aan onze eigen server, die het alleen optelt in dagtotalen (niet per speler bewaard); voor dat deel mag "tijdelijk verwerkt" aan |
-| App-activiteit > **App-interacties** | Ja | Ja (Google AdMob: interacties met advertenties) | Verplicht | App-functionaliteit, Advertenties of marketing, Analyse, Fraudepreventie | Je voortgang en profiel (level, record, fruit, keuken, dagreeks, divisie, scores), duels en schimmen, live-duelposities (sinds v0.32.10 ook ongeveer 15 keer per seconde via de Firebase Realtime Database in België, gewist na het duel; sinds v0.32.11 ook een lijst met wat je in het duel deed: aanraken van klontjes en bonussen, mikpunten, schil/spoor/wolk/ster, pauzes, gewist met het live beeld; de tellingen bij de uitslag gaan mee met de uitslag), online-bolletje; sinds v0.32.9 ook meldingen van namen (wie meldde wie, met welke reden: een keuze, geen vrije tekst) en je lijst met geblokkeerde spelers; bij AdMob: welke advertentie je zag of aantikte |
+| App-activiteit > **App-interacties** | Ja | Ja (Google AdMob: interacties met advertenties) | Verplicht | App-functionaliteit, Advertenties of marketing, Analyse, Fraudepreventie | Je voortgang en profiel (level, record, fruit, keuken, dagreeks, divisie, scores), duels en schimmen, live-duelposities (sinds v0.32.10 ook ongeveer 15 keer per seconde via de Firebase Realtime Database in België, gewist na het duel; sinds v0.32.11 ook een lijst met wat je in het duel deed: aanraken van klontjes en bonussen, mikpunten, schil/spoor/wolk/ster, pauzes, gewist met het live beeld; de tellingen bij de uitslag gaan mee met de uitslag), online-bolletje; sinds v0.32.9 ook meldingen van namen (wie meldde wie, met welke reden: een keuze, geen vrije tekst) en je lijst met geblokkeerde spelers; bij AdMob: welke advertentie je zag of aantikte; sinds v0.33.3 ook hoeveel advertenties de app toonde, alleen opgeteld in dagtotalen (niet per speler bewaard) |
 | App-activiteit > **Zoekgeschiedenis in de app** | Ja | Nee | Optioneel | App-functionaliteit | Zoeken op spelersnaam bij Vrienden. Bij "tijdelijk verwerkt": **Ja** (de server zoekt met de zoekterm en bewaart hem niet) |
 | App-activiteit > **Andere door gebruikers gemaakte content** | Nee | | | | (niet aanvinken: er is geen chat of vrije tekst behalve de naam, die staat al bij Naam) |
 | App-info en prestaties > **Crashlogs** | Ja | Ja (Google AdMob) | Verplicht | Advertenties of marketing, Analyse, Fraudepreventie | De AdMob-software (Google noemt crashlogs bij de diagnostische gegevens van de Mobile Ads SDK) |
@@ -180,6 +180,12 @@ privacybeleid noemt nu eerst die knop en daarna de mail. Een verzoek per mail vo
 Niet aanvinken (het spel doet dit niet): e-mailadres, adres, telefoonnummer, nauwkeurige locatie, betaalgegevens
 (Google regelt het betalen), contacten, berichten, foto's, video's, audio, bestanden, agenda, gezondheid,
 webgeschiedenis, geïnstalleerde apps.
+
+v0.33.3 (de reclameteller) verandert niets aan de vinkjes. De app meldt aan onze eigen server hoeveel reclame ze toonde: hoeveel
+filmpjes, hoeveel daarvan tot de beloning bekeken werden, hoeveel tussenreclames, op welke plek in het spel en hoe vaak er geen
+klaarstond. De server telt dat alleen op in dagtotalen: nooit per speler, geen naam, geen id. Dat hoort bij App-interacties, dat al
+aangevinkt staat met het doel Analyse. Niets gedeeld. Het privacybeleid (punt 11) zegt het; de link blijft dezelfde. Je hoeft in
+Play Console dus niets te veranderen.
 
 v0.33.2 (meldingen, keuze 1A 2A 3A 4A 5A 6A 7B) verandert niets aan de vinkjes: de rij "Apparaat- of andere ID's" stond al op
 "verzameld" (voor het advertentie-ID) en App-functionaliteit staat er al bij; alleen de uitleg in die rij verandert (zie hierboven). De
@@ -226,6 +232,29 @@ Bronnen (opgezocht op 10 november 2026, alleen via zoekresultaten: de pagina's z
   doelen App-functionaliteit en Analyse; geen crashlogs of diagnostiek.
 Controleer zelf nog die twee pagina's (zoek op die titels) vlak voor je indient. Staat daar een type dat hier
 ontbreekt, voeg het toe en laat het me weten.
+
+### 8.3 Zoekgeschiedenis in de app (v0.33.3: ontbrak in je formulier, één keer)
+
+Bij de gesloten test bleek dat de rij **Zoekgeschiedenis in de app** uit 8.2 niet in je formulier staat. Het spel zoekt bij
+Vrienden op spelersnaam: de server zoekt met wat je typt en bewaart het niet. Zo zet je de rij erbij:
+
+1. Open de pagina **App-content** (de link staat bovenaan).
+2. Klik bij **Gegevensveiligheid** op **Beheren**.
+3. Klik **Volgende** tot je de lijst met soorten gegevens ziet (de categorieën zoals Persoonlijke info en App-activiteit).
+4. Open **App-activiteit**.
+5. Vink **Zoekgeschiedenis in de app** aan. Laat de andere vinkjes zoals ze zijn.
+6. Klik **Volgende**. Je ziet een lijst met alle aangevinkte soorten gegevens.
+7. Klik op **Zoekgeschiedenis in de app**.
+8. Verzameld of gedeeld: vink alleen **Verzameld** aan.
+9. Tijdelijk verwerkt: kies **Ja**.
+10. Verplicht of optioneel: kies **Gebruikers kunnen kiezen of deze gegevens worden verzameld** (optioneel).
+11. Waarom verzameld: vink alleen **App-functionaliteit** aan.
+12. Klik **Opslaan**.
+13. Klik **Volgende** tot **Opslaan** en klik **Opslaan**.
+14. Open het **Publicatieoverzicht** en klik **Wijzigingen ter beoordeling sturen**. (Bij v0.33.3 doe je dat samen met de nieuwe
+    versie, in één keer: zie UITROL-STAPPEN.md, "Wat jij moet doen bij v0.33.3", deel 5 en 6.)
+
+De andere rijen veranderen niet. De link naar het privacybeleid blijft dezelfde.
 
 ## 9. Handelaarsstatus (EU: Digital Services Act): GEDAAN
 

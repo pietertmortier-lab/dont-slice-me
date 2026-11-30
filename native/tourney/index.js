@@ -39,7 +39,7 @@ const bandOf = level => Math.floor(Math.max(1, Number(level) || 1) / 15);
 // FRIEND_SAP is paid once per pair.
 const crypto = require('crypto');
 const SAVE_HISTORY_DAYS = 7; // v0.32.2: one copy of the save per day, the last 7 days (saves/{uid}/history/{YYYY-MM-DD})
-const SERVER_V = 35 /* v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
+const SERVER_V = 36 /* v0.33.3 adcount333 (35: v0.33.2 push332) */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
 const CHALLENGE_MS = 24 * HOUR_MS, CHALLENGE_GRACE_MS = 20000, CHALLENGE_PLAY_MS = 3 * 60000, DUEL_T_MAX = 95000;
 const FIND_MAX = 20, FIND_IP_MAX = 60, FIND_WINDOW_MS = 10 * 60000, REQ_IN_MAX = 20, REQ_OUT_DAY = 20, REQ_TTL_MS = 14 * 86400000, REFUSED_MS = 7 * 86400000, MAX_JOIN_REWARDS = 10, SEED_RX = /^[A-Za-z0-9.\-]{4,40}$/;
 const ghostBand = level => Math.floor(Math.max(1, Number(level) || 1) / 10);
@@ -217,7 +217,7 @@ const clientIp = req => { const xff = String((req.get && req.get('x-forwarded-fo
 // Google account (firestore.rules, stats.html). A stats document holds counters only, never a uid, name, address or device. Per player
 // only profiles/{uid}.lastStatDay (the UTC day the player was last counted as active, so each player counts once a day). pf: 'app' or
 // 'web' from v0.32.8 clients, anything else 'unk'. At most one extra write per call; a stats error (or a write slower than STAT_MS) is
-// logged and never fails or blocks the action. The daily knife and ad rewards never reach the server: not counted.
+// logged and never fails or blocks the action. The daily knife and ad rewards never reach the server: not counted (v0.33.3: how many ads the app showed is counted: adcnt, ADCOUNT333 SERVER BLOCK).
 const STAT_MS = 1500, STAT_RUNS_MAX = 300, STAT_LVL_MAX = 50, STAT_BUY_MAX = 5;
 const STAT_SKUS = ['sap_3000', 'sap_10000', 'hearts_5', 'doubler_1h', 'coins_5', 'shield', 'pass', 'noads', 'plus_month', 'plus_year', 'tickets_5', 'tickets_15', 'weekpass']; // the client's Google Play product ids (PRODUCTS), and bundle_*
 const statDay = t => new Date(t).toISOString().slice(0, 10), statRef = t => db.doc(`stats/d_${statDay(t).replace(/-/g, '')}`);
@@ -244,6 +244,44 @@ async function statActive(uid, pf) { // the player's first counted call of the U
       tx.set(statRef(now), statFields(inc, now), { merge: true }); tx.set(pref, { lastStatDay: day }, { merge: true }); return true; }));
   } catch (e) { console.error('stats', (e && e.message) || e); return false; }
 }
+// v0.33.3 ADCOUNT333 SERVER BLOCK: the ad counter (Pieter, 29 Nov 2026: "ja, voeg de reclameteller toe in v0.33.3"). The app reports how many
+// ads it showed: adcnt { id, c } -> today's stats document (stats/d_YYYYMMDD, the UTC day the call arrives) through statRef/statFields, the
+// same counters as every daily total. Fields: adR (a reward video started), adRok (watched to the reward), adI (an interstitial started),
+// adMiss (an ad the game asked for that did not show) and per placement adR_<k> / adI_<k> / adMiss_<k> (ADC_R / ADC_I; the client maps
+// anything unknown to 'other'). A stats document still holds counters only. Abuse limits WITHOUT per-player storage (nothing is written per
+// player, no limits/ document): a verified Firebase token (the handler's auth before any action), only the fields of ADC_FIELDS, every value a
+// positive whole number capped at ADC_MAX per call (the rest is dropped and listed in drop, so the client stops sending it), one counted
+// batch per device (the raw uid) per ADC_GAP_MS and the ids of counted batches for ADC_SEEN_MS: both only in this instance's memory (never
+// stored, gone when the instance stops), so a retry whose answer was lost is confirmed again with the same took but counted once. Both are
+// RESERVED before the write is awaited (review fix ADC-R1): calls of one device that arrive at the same time cannot all pass the checks; a
+// copy of a batch whose write is still running waits for it and answers again: true (or error 'stats' when it failed). The write
+// is awaited without statQuiet's 1.5 s race: ok means it landed (a slow cold-start write that lands after a timeout would otherwise be sent
+// again and counted twice); a failed write answers { ok: false, error: 'stats' } and the client keeps its batch. Cost: one write per counted
+// call (a device sends about every 3 minutes, and only after ads).
+CAPS.push('adcnt'); // hello: this server counts ads; an older server does not list it, so the game keeps its counts
+const ADC_R = ['cont', 'heart', 'double', 'wheel', 'unl', 'duel', 'other'], ADC_I = ['over', 'other'], ADC_MAX = 20, ADC_GAP_MS = 60000, ADC_SEEN_MS = 20 * 60000, ADC_MEM = 5000, ADC_KEYS_MAX = 64;
+const ADC_FIELDS = new Set(['adR', 'adRok', 'adI', 'adMiss'].concat(ADC_R.map(k => 'adR_' + k), ADC_I.map(k => 'adI_' + k), [...new Set(ADC_R.concat(ADC_I))].map(k => 'adMiss_' + k)));
+const adcSeen = new Map(), adcLast = new Map(); // device|batch id -> { at, took, drop } (while its write runs: { at, p }); device -> the time of its last counted batch (both in memory only)
+function adcPrune(m, now, ms) { for (const [k, v] of m) { const at = typeof v === 'number' ? v : (v && v.at) || 0; if (m.size >= ADC_MEM || !(now - at < ms)) m.delete(k); else break; } } // oldest first (insertion order); room for the one added next
+async function adcCount(dev, body) { // -> { status?, out }: { ok, id, took, drop, again? } | { ok: false, error: 'slow' | 'stats' } | 400 { error: 'id' }
+  const now = Date.now(), id = String(body.id || '');
+  if (!/^[a-z0-9]{8,40}$/.test(id)) return { status: 400, out: { error: 'id' } };
+  adcPrune(adcSeen, now, ADC_SEEN_MS); adcPrune(adcLast, now, ADC_GAP_MS);
+  const sid = dev + '|' + id, seen = adcSeen.get(sid);
+  if (seen) { const s = seen.p ? await seen.p : seen; return s ? { out: { ok: true, id, took: s.took, drop: s.drop, again: true } } : { out: { ok: false, error: 'stats' } }; } // this device's batch was counted already (or its write still runs: wait for it): confirm again, never count twice
+  if (adcLast.has(dev) && now - adcLast.get(dev) < ADC_GAP_MS) return { out: { ok: false, error: 'slow' } };
+  const c = body.c && typeof body.c === 'object' && !Array.isArray(body.c) ? body.c : {}, took = {}, drop = [];
+  for (const k of Object.keys(c).slice(0, ADC_KEYS_MAX)) { const v = c[k], n = typeof v === 'number' && isFinite(v) ? Math.floor(v) : 0; if (ADC_FIELDS.has(k) && n > 0) took[k] = Math.min(ADC_MAX, n); else drop.push(String(k).slice(0, 40)); }
+  let done = null; const ent = { at: now, p: new Promise(z => { done = z; }) }; // review fix ADC-R1: reserve the brake and the batch id BEFORE the await (no await between the checks above and these two lines)
+  adcLast.delete(dev); adcLast.set(dev, now); adcSeen.set(sid, ent);
+  if (Object.keys(took).length) { try { await statRef(now).set(statFields(took, now), { merge: true }); } catch (e) {
+    console.error('stats adcnt', (e && e.message) || e); // nothing counted: release both (a previous brake entry of this device was older than ADC_GAP_MS, or the check above had answered slow, so deleting it is the same as restoring it)
+    if (adcSeen.get(sid) === ent) adcSeen.delete(sid); if (adcLast.get(dev) === now) adcLast.delete(dev); done(null); return { out: { ok: false, error: 'stats' } }; } }
+  ent.took = took; ent.drop = drop; delete ent.p; done({ took, drop });
+  return { out: { ok: true, id, took, drop } };
+}
+Object.defineProperty(exports, '_adc', { value: { adcSeen, adcLast, ADC_FIELDS, ADC_MAX, ADC_GAP_MS, ADC_SEEN_MS, ADC_MEM }, enumerable: false }); // for the server checks; not enumerable, so a deploy sees only the functions
+// v0.33.3 ADCOUNT333 SERVER BLOCK END
 async function rateOk(key, max, windowMs) { // a fixed window per key in limits/{key}
   const ref = db.doc(`limits/${key}`);
   return db.runTransaction(async tx => { const d = (await tx.get(ref)).data() || {}, now = Date.now(); let start = d.start || 0, n = d.n || 0; if (!(now >= start && now - start < windowMs)) { start = now; n = 0; } if (n >= max) return false; tx.set(ref, { start, n: n + 1 }); return true; });
@@ -1040,6 +1078,7 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
     if (action === 'deleteMe') { // v0.32.9: the account and all its data; only the caller's own identity (a uid in the body is ignored)
       const c = await deleteAccount(uid, { rawUid }); console.log('deleteMe', JSON.stringify({ docs: c.docs, fields: c.fields, auth: c.auth, batches: c.batches, kinds: c.kinds })); res.json({ ok: true, n: c.docs }); return;
     }
+    if (action === 'adcnt') { const a = await adcCount(rawUid, body); res.status(a.status || 200).json(a.out); return; } // v0.33.3 adcount333: { id, c } -> { ok, id, took, drop } (rawUid: the device, for the brake)
     if (action === 'hello') { // v0.32: what this server can do, and what waits for me (friend requests, friend duels); v0.32.3: and how many notes and rewards wait (friends hands them out)
       const [rin, cin, mine] = await Promise.all([freshRequests(uid), db.collection('challenges').where('to', '==', uid).where('status', '==', 'open').limit(10).get(), db.doc(`profiles/${uid}`).get()]);
       const now = Date.now(), p = mine.data() || {}, notes = (Array.isArray(p.notes) ? p.notes.length : 0) + (Array.isArray(p.pending) ? p.pending.length : 0);

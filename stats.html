@@ -241,7 +241,7 @@ function render() {
   adTable(); // v0.33.3 adcount333
 }
 // v0.33.3 adcount333: the ads per place in the game over the 30 days (the keys of index.html ADQ_PL; Anders only when it has a count)
-const AD_PL = [['cont', 'Verder na een snee (filmpje)'], ['heart', 'Extra hartje bij 0 hartjes (filmpje)'], ['double', 'Sap verdubbelen (filmpje)'], ['wheel', 'Rad van de dag: tweede draai (filmpje)'], ['unl', 'Onbeperkte hartjes (filmpje)'], ['duel', 'Extra schimduel (filmpje)'], ['over', 'Na 2 verloren hartjes (tussen­reclame)'], ['other', 'Anders']];
+const AD_PL = [['cont', 'Verder na een snee (filmpje)'], ['heart', 'Extra hartje bij 0 hartjes (filmpje)'], ['double', 'Sap verdubbelen (filmpje)'], ['wheel', 'Rad van de dag: tweede draai (filmpje)'], ['unl', 'Onbeperkte hartjes (filmpje)'], ['duel', 'Extra schimduel (filmpje)'], ['over', 'Na 2 verloren hartjes of na de 3 gratis pogingen (tussen­reclame)'], ['other', 'Na een keukengang (tussen­reclame) en anders']]; /* v0.36 reclame */
 function adTable() {
   const sum = f => rows.reduce((s, d) => s + v(d, f), 0), list = AD_PL.map(([k, label]) => ({ k, label, shown: sum('adR_' + k) + sum('adI_' + k), miss: sum('adMiss_' + k) })).filter(r => r.k !== 'other' || r.shown || r.miss);
   const td = n => `<td${n ? '' : ' class="z"'}>${fmt(n)}</td>`, tot = list.reduce((s, r) => ({ shown: s.shown + r.shown, miss: s.miss + r.miss }), { shown: 0, miss: 0 });

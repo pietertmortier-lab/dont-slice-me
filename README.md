@@ -58,6 +58,131 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## Nieuw in v0.36.0: keukengangen, uitleg met filmpjes, een keuken die meegroeit, sterren in de tussenspellen, willekeurige duels met een trofee, uitdagingen tijdens het spelen en nieuwe reclameregels
+
+Dit is de grote update die je op 29 november koos (en met je antwoorden van 30 november en 1 december). Deze keer is er **één
+server-update, en die doe je eerst**: één keer `firebase deploy --only functions,firestore,database` in de map `native\tourney`.
+Daarmee gaan ook de regels en de indexen mee (de opruimregels die er al waren, blijven, en er komt er één bij voor de wachtrij van
+het willekeurig duel). Pas daarna de app: de nieuwe app heeft de nieuwe server nodig, de apps 0.33.x van je testers blijven werken.
+`npm install` is niet nodig en er komt niets in `AndroidManifest.xml`. De app wordt **versionCode 14** (je laatst geüploade getal
+plus 1: 14 als je v0.33.3 als 13 uploadde), versionName **0.36.0**. v0.36 bevat alles van v0.33.3 en ouder: je uploadt alleen deze
+versie, eerst in de interne test en dan in de gesloten test. Werk **allebei je telefoons** (S26+ en OnePlus 5) bij naar 0.36.0.
+Alle stappen staan in `UITROL-STAPPEN.md` ("Wat jij moet doen bij v0.36"), jouw lange test in `TESTLIJST-v0.36.md`.
+
+Eerlijk over wat wanneer werkt:
+- **Meteen in de app:** keukengangen, uitleg, rustigere schermen, de keuken, het Rad, de tussenspellen, de reclameregels en de
+  goudklontjes.
+- **Pas na de `firebase deploy`:** het willekeurig duel tegen echte spelers (zonder nieuwe server speel je een oefenduel tegen een
+  bot), de beloningen die de server telt, de trofeeën, uitdagingen tijdens het spelen en vriendschapsverzoeken die meteen komen.
+- **Niet door Claude getest:** hoe het voelt met je vinger, hoe vlot het loopt op je eigen telefoons en of de tekeningen mooi
+  zijn. Dat staat als eerste in je testlijst.
+
+**1. Keukengangen.** Elke 5 levels is een **keukengang** (Eerste keukengang = level 1 tot 5, Keukengang 38 = level 186 tot 190).
+- Aan het einde krijg je **20 keer het level in sap** (100 na level 5, 3.800 na level 190), één keer per keukengang.
+- Er komt een kaartje met wat je krijgt en wat er nieuw is, zoals een nieuw fruit en wat het beter doet dan jouw fruit.
+- Je kiest **Speel door** of **Stop hier · je hartje komt terug**.
+- In de 3 gratis pogingen komt er alleen een korte melding, zonder stop.
+- Stoppen via de pauze of het huisje heet nu **Gestopt** en betaalt je bonussen, zoals na een snee.
+- "Keukenbonus" heet nu **blijvende bonus**. Bij Spelen staat een kaartje met je keukengang, 5 bolletjes en je volgend doel.
+- Het fruitscherm toont je fruit in groepen (Jouw fruit, Te koop, Volgend fruit); fruit van later is een schaduw met zijn level.
+- De messen zijn sneller van level 4 tot 59 en het eerste gevaar komt na 8 seconden. Wie op zijn hoogste level 3 keer na elkaar binnen
+  15 seconden gesneden wordt, krijgt stil rustigere pogingen, tot een poging weer 30 seconden duurt.
+
+**2. Uitleg.**
+- Een **rondleiding** langs de tabbladen (de Winkel licht nooit op). Nieuwe spelers krijgen ze aangeboden na poging 1 en 3,
+  bestaande spelers één keer met het kaartje "Wat is er nieuw?". Altijd terug te vinden achter het tandwiel.
+- De eerste keer dat je level 10, 20 ... 140 haalt, pauzeert het spel voor een **kaartje met een filmpje** in 3 stukjes: wat het
+  gevaar doet, hoe je het ontwijkt en hoe het je snijdt (met je eigen fruit). Daarna komt dat gevaar met een langere waarschuwing.
+- Achter het tandwiel staan alle 14 **Keukengevaren** met hun filmpje.
+- Na poging 1 tot 15 een tip, en altijd een rij **"Kost geen hartje"** met wat gratis kan.
+
+**3. Rustigere schermen.** Lijstjes in plaats van lappen tekst. Het eindscherm heeft één grote knop ("Nieuwe poging op level N")
+en een kassabonnetje "Deze poging". Op een kleine telefoon staat de grote knop meteen in beeld. De **Kandijklontjes** heten nu
+**Goudklontjes** en zien er goud uit; de bonus heet **Goudoog**, de storm **Goudregen**.
+
+**4. Je keuken groeit mee.**
+- Een volle keuken maakt op level 1 evenveel sap als vroeger en op level 100 en hoger het dubbele (666 in plaats van 333 per uur).
+  Ze bewaart tot 3 uur langer. De **Eetzaal** blijft zoals hij was.
+- Nieuwe spelers krijgen de keuken stap voor stap: na level 5 een gratis Snijplank, na 10 de oven, na 20 de koelkast, na 30 de
+  vitrine en de Gereedschapskist. Wie al level 5 had of een toestel kocht, houdt alles open.
+- Elk toestel doet iets voor je pogingen: de **oven** bakt startboosts, de **koelkast** geeft vanaf niveau 3 elke dag een hartje,
+  de **vitrine** laat je elke week (op niveau 5 elke dag) gratis een fruit van jouw level proberen.
+- Soms ligt er een **cadeautje** op een toestel: sap of een hartje. Hoe meer toestellen, hoe vaker.
+- De keuken is een bewegend tafereel geworden (lampen, stoom, een sapkan die vol loopt).
+- Het sap van het **Rad** groeit mee in dezelfde stappen als de prijs van een hartje (vanaf level 151: 1.700 tot 8.300).
+
+**5. Tussenspellen.** Sterren voor alle zes: 1 ster bij het doel, 2 bij anderhalf keer, 3 bij het dubbele. Een ster op je
+hoogste level geeft altijd 15% van je levelbalk. Elk spel onthoudt je record. Vanaf level 61 en 121 worden de spellen sneller of
+korter. Kersen plukken is nu **Rijpe kersen** (met de merel), de Spiegelkeuken is nu **Pannenkoeken**. Elk nieuw spel begint met
+een kaartje met een filmpje; het spel staat stil tot je tikt. Bewaarde Spiegelkeuken-lampionnen worden Pannenkoeken-lampionnen.
+
+**6. Duels.**
+- Geen schimduels en geen 5/5 meer. Duelleren mag **onbeperkt**.
+- **Willekeurig duel**: Spelen > Duels > **Zoek een tegenstander**. Je speelt tegen iemand die op hetzelfde moment wil duelleren.
+  Vindt het spel na 3 minuten niemand (of tik je **Speel nu tegen een bot**), dan speel je een oefenduel tegen een bot.
+- De eerste **5 beloningen per dag** geven sap volgens jouw level (winst 4 keer het sap van een level, minstens 250; tegen een bot
+  2,5 keer, minstens 150). Je eerste echte winst van de dag geeft ook een hartje. Duels met vrienden geven geen sap.
+- **Extra rondje!** na een live duel, met wat de ander doet.
+- **Rivalentrofee**: win 5 live duels tegen dezelfde speler en je krijgt zijn trofee. Trofeeën geven **Trofeesleutels**: elke
+  sleutel is je volgende blijvende bonus meteen (sleutel 1 vanaf level 10, sleutel 2 vanaf level 20, enzovoort).
+- Je **dueltickets** worden één keer sap (per ticket het sap van een level, minstens 150), en je ziet dat op een kaartje. Een vol
+  album geeft voortaan 1.500 sap.
+- **Een vriend daagt je uit terwijl je speelt** (jouw keuze 1A): je gewone poging pauzeert en je krijgt de vraag met **Ga naar
+  duel**, **Nee, nu niet** en **Negeer vandaag**. Na het duel tik je **Terug naar je spel**: je speelt verder waar je was, zonder
+  een hartje te verliezen. In het Mes van de dag, De Chef, het toernooi en het weekendspel komt de vraag na je ronde.
+
+**7. Vrienden.** Bovenaan Vrienden staat de **Vriendenstand** (jij en je vrienden op level), bij Spelen een regel over je plaats.
+Haal je een vriend in, dan krijg je "Je haalde ... in!" en die vriend "... haalde je in!". Een **vriendschapsverzoek komt meteen**,
+waar je ook bent; tijdens een poging pas na het eindscherm. In de Eetzaal: pluimen van de keuring van Chef Ada, applaus en vanaf
+level 120 een vliegende pluim.
+
+**8. Hartjes en reclame.**
+- De eerste **3 pogingen** van een nieuwe speler zijn gratis en zonder reclame. De eerste korte reclame komt na poging 3.
+- Daarna een korte reclame na **elke 2 verloren hartjes** (jouw keuze van 1 december; één getal in de code, terug naar 1 kan
+  altijd) en na een keukengang, met **minstens 3 minuten** ertussen (ook na een filmpje dat je zelf koos). Het eindscherm zegt het
+  vooraf.
+- In de testversie komt de reclame van een keukengang als je het kaartje verlaat (zoals je koos). In de productieversie komt ze
+  aan het einde van de poging (jouw antwoord B op vraag 3).
+- Nooit reclame met Plus of Reclamevrij, in duels, het toernooi, het Mes van de dag, De Chef, het weekendspel, de bonusrun, of na
+  een Pech-hartje.
+- **Pech-hartje**: gesneden binnen 8 seconden op je hoogste level? Je hartje komt terug, hoogstens 3 keer per dag.
+- **Filmpjes**: 3 per dag voor een hartje en 2 per dag voor Verder, elk met een eigen teller.
+- **Voorraad**: gewonnen hartjes boven 2 keer je maximum worden sap, zoveel als een hartje kost in je prijsronde. Met **Plus** en
+  van de **betaalde Fruitpas** blijven het altijd hartjes. Gekochte hartjes blijven altijd hartjes.
+
+**Server en privacy.** De server (SERVER_V 37) koppelt spelers die tegelijk een willekeurig duel zoeken, telt de 5 beloningen per
+dag zelf, deelt de trofeeën uit en stuurt een seintje zonder inhoud als een vriend je uitdaagt of een vriendschapsverzoek stuurt.
+"Nee, nu niet" en "Negeer vandaag" werken ook op de server. Het privacybeleid (NL en EN) kreeg punt **6d** (willekeurig duel) en
+een paar zinnen over trofeeën, het seintje en de reclame; de datum bovenaan zegt spelversie 0.36.0. De link blijft dezelfde. In de
+gegevensveiligheid komt niets nieuws (`PLAY-FORMULIEREN.md`, deel 8.4). Op stats.html telt de reclame van een keukengang bij
+"Na een keukengang (tussenreclame) en anders".
+
+**Wat Claude testte.** De automatische test van het spel heeft 1369 controles. Op precies de versie die je uploadt, liep de grote
+test op 1 december in één keer door: alle 1369 geslaagd, zonder fouten op de pagina. De server slaagde voor al zijn testen
+op een testserver (niet op jouw project), ook die van de oude apps. Oude spellen van v0.32.16, v0.33.0, v0.33.1, v0.33.2 en v0.33.3
+laden, en spellen op level 1, 45 en 190 krijgen wat ze moeten krijgen. Twee browsers speelden samen een willekeurig duel. Bots
+speelden het spel, en het liep op de computer even vlot als v0.33.3.
+
+**Wat je al beslist hebt (zo gebouwd):** alles van 29 november (T1 tot T14 met je extra's, de 5 korte keuzes: Keukengang, hartje
+terug ja, 20 keer het level, altijd 15%, rondleiding aanbieden ja); de reclame (1B: hartjesfilmpje 3 per dag en Verder 2 per dag
+apart; geen reclame in de eerste 3 pogingen; minstens 3 minuten ertussen); de duels zonder 5/5 en zonder schimduels, de
+duelbeloningen volgens je level en de Rivalentrofee; uitdagingen tijdens het spelen en vriendschapsverzoeken die meteen komen; de
+namen Keukengang en Goudklontjes; je 31 antwoorden van 30 november (alles zoals voorgesteld, behalve 31B: de voorraad van hartjes);
+met Plus en de betaalde Fruitpas blijven het hartjes; een reclame per 2 verloren hartjes (1 december).
+
+**Kan nog aangepast worden na jouw test** (zo staat het nu; zeg het als je iets anders wilt):
+- De keukengangprijs (20 keer het level) verdubbelt ongeveer het sap dat je tot level 70 met spelen verdient. Kan kleiner.
+- Een reclame per 2 verloren hartjes. Kan terug naar 1.
+- De sterren van Suikerstorm en Goudkoorts: een bot die gewoon heen en weer zwaait, haalde soms een ster. Kan moeilijker.
+- Hoogstens één kaartje na een poging. Kan 2 of alles na elkaar.
+- De duelbeloningen op hoog level (oefenduels tegen een bot zijn de grootste bron). Kan kleiner.
+- De keuken boven level 100 blijft op 666 sap per uur. Kan elk level iets meer.
+
+Oude spellen laden gewoon. Er gaat niets verloren: je level, balk, sap, hartjes (ook boven je maximum), fruit, bonussen, sleutels,
+stempels en album blijven. Het enige dat verandert: je dueltickets worden één keer sap. Je krijgt geen prijs voor keukengangen die
+je al voorbij was. Keukengevaren tot jouw level tellen als gezien. Open je een spel van 0.36 op een telefoon met 0.33.3, dan blijft
+bijna alles bewaard: de oude app kent de nieuwe dingen niet, en een Pannenkoeken-lampion kan er verdwijnen.
+
 ## Nieuw in v0.33.3: de vier fouten van je testers en de reclameteller
 
 Deze keer is er **één server-update**: één keer `firebase deploy --only functions` in de map `native\tourney` (alleen voor de

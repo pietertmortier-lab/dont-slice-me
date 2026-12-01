@@ -2,7 +2,7 @@
 
 ## Promovideo (30 s, staand 1080 x 1920, NL en EN)
 
-Laatst gerenderd met v0.27.0 (23 oktober 2026, nieuwe gezichten); de schermafbeeldingen in `screens/` en de feature graphics zijn van dezelfde versie.
+Laatst gerenderd met v0.36.0 (1 december 2026); de schermafbeeldingen `screens/v0.36-<nummer>-<taal>.png` en de feature graphics zijn van dezelfde versie.
 
 Bestanden: `dont-slice-me-promo-30s-nl.mp4` en `dont-slice-me-promo-30s-en.mp4`, gerenderd uit het spel zelf
 (beeld voor beeld, 30 per seconde) met de menumuziek eronder. Gebruik per winkelvermelding de taalversie:
@@ -12,15 +12,15 @@ laat per taal een eigen YouTube-link, feature graphic en schermafbeeldingen toe.
 | Seconde | Beeld | Tekst NL | Tekst EN |
 |--------:|-------|----------|----------|
 | 0 - 3 | titelkaart: appel, logo | Jij bent het fruit. | You are the fruit. |
-| 3 - 8 | gameplay level 14, rode lijnen | Ontwijk het mes. | Dodge the knife. |
-| 8 - 13 | gameplay, klontjes | Pak sap. Klim de levels op. | Grab juice. Climb the levels. |
-| 13 - 16 | de snee in slow motion | Net niet... | Close call... |
-| 16 - 24 | kersen, drakenvrucht, citroen | 24 fruitsoorten, elk met een truc | 24 fruits, each with a trick |
-| 24 - 27 | Mes van de dag, donkere keuken | Mes van de dag: hetzelfde mes voor iedereen | Knife of the day: the same knife for everyone |
-| 27 - 30 | eindkaart met knop | Gratis in de Play Store | Free on the Play Store |
+| 3 - 10 | een poging op level 8 (Marmeren blad), de appel ontwijkt messen | Ontwijk het mes. / Pak sap. Klim de levels op. | Dodge the knife. / Grab juice. Climb the levels. |
+| 10 - 14 | het einde van keukengang 2 en het kaartje (+200 sap) | Elke 5 levels een keukengang | A kitchen course every 5 levels |
+| 14 - 18,5 | Rijpe kersen: het einde van een ronde, dan 3 sterren | Tussenspellen met sterren | Mini games with stars |
+| 18,5 - 22,5 | de keuken op level 45, het cadeautje op de koelkast gaat open | Je keuken maakt sap, ook als je weg bent | Your kitchen makes juice, even while you are away |
+| 22,5 - 26,5 | Spelen > Duels: het willekeurige duel en het zoeken naar een tegenstander | Duel tegen andere spelers | Duel other players |
+| 26,5 - 30 | eindkaart met knop | Gratis in de Play Store | Free on the Play Store |
 
-Opnieuw renderen na een spelupdate: `node promo-capture.cjs <map> nl` en daarna het ffmpeg-commando uit de
-sessie (staan in de Land-Of-Mortar-repository bij de prototypes).
+Opnieuw renderen na een spelupdate: `tools/v036/media/make-media36.sh <map met het spel> <uitvoermap>` (staat in de
+Land-Of-Mortar-repository bij het prototype).
 
 ## Vijf advertentievarianten (15 s, staand, voor TikTok, Reels, Shorts en Google App Campaigns)
 

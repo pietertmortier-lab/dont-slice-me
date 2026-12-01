@@ -170,7 +170,7 @@ privacybeleid noemt nu eerst die knop en daarna de mail. Een verzoek per mail vo
 | Persoonlijke info > **Gebruikers-ID's** | Ja | Nee | Verplicht | App-functionaliteit, Accountbeheer, Fraudepreventie | Anoniem Firebase-id, vriendencode, anoniem aankoop-id van RevenueCat |
 | Locatie > **Geschatte locatie** | Ja | Ja (Google AdMob) | Verplicht | Advertenties of marketing, Analyse, Fraudepreventie | AdMob leidt een ruwe locatie af uit het IP-adres. Onze eigen server bewaart geen IP-adres (alleen een onomkeerbare code ervan, tegen misbruik). |
 | Financiële info > **Aankoopgeschiedenis** | Ja | Nee | Verplicht (zo raadt RevenueCat het aan: de software verzamelt het altijd) | App-functionaliteit, Analyse | Google Play en RevenueCat (aankopen herstellen, Plus). Sinds v0.32.9 meldt de app ook welk product je kocht aan onze eigen server, die het alleen optelt in dagtotalen (niet per speler bewaard); voor dat deel mag "tijdelijk verwerkt" aan |
-| App-activiteit > **App-interacties** | Ja | Ja (Google AdMob: interacties met advertenties) | Verplicht | App-functionaliteit, Advertenties of marketing, Analyse, Fraudepreventie | Je voortgang en profiel (level, record, fruit, keuken, dagreeks, divisie, scores), duels en schimmen, live-duelposities (sinds v0.32.10 ook ongeveer 15 keer per seconde via de Firebase Realtime Database in België, gewist na het duel; sinds v0.32.11 ook een lijst met wat je in het duel deed: aanraken van klontjes en bonussen, mikpunten, schil/spoor/wolk/ster, pauzes, gewist met het live beeld; de tellingen bij de uitslag gaan mee met de uitslag), online-bolletje; sinds v0.32.9 ook meldingen van namen (wie meldde wie, met welke reden: een keuze, geen vrije tekst) en je lijst met geblokkeerde spelers; bij AdMob: welke advertentie je zag of aantikte; sinds v0.33.3 ook hoeveel advertenties de app toonde, alleen opgeteld in dagtotalen (niet per speler bewaard) |
+| App-activiteit > **App-interacties** | Ja | Ja (Google AdMob: interacties met advertenties) | Verplicht | App-functionaliteit, Advertenties of marketing, Analyse, Fraudepreventie | Je voortgang en profiel (level, record, fruit, keuken, dagreeks, divisie, scores), duels en schimmen, live-duelposities (sinds v0.32.10 ook ongeveer 15 keer per seconde via de Firebase Realtime Database in België, gewist na het duel; sinds v0.32.11 ook een lijst met wat je in het duel deed: aanraken van klontjes en bonussen, mikpunten, schil/spoor/wolk/ster, pauzes, gewist met het live beeld; de tellingen bij de uitslag gaan mee met de uitslag), online-bolletje; sinds v0.32.9 ook meldingen van namen (wie meldde wie, met welke reden: een keuze, geen vrije tekst) en je lijst met geblokkeerde spelers; bij AdMob: welke advertentie je zag of aantikte; sinds v0.33.3 ook hoeveel advertenties de app toonde, alleen opgeteld in dagtotalen (niet per speler bewaard); sinds v0.36 ook je plek in de wachtrij van het willekeurig duel (naam, level, fruit, spelversie en de anonieme code van je toestel; weg zodra je een tegenstander hebt of stopt, anders binnen ongeveer een dag), je trofeeën van duels, "Negeer vandaag" tot middernacht en een seintje zonder inhoud in de Realtime Database als een vriend je uitdaagt of een vriendschapsverzoek stuurt (zie 8.4) |
 | App-activiteit > **Zoekgeschiedenis in de app** | Ja | Nee | Optioneel | App-functionaliteit | Zoeken op spelersnaam bij Vrienden. Bij "tijdelijk verwerkt": **Ja** (de server zoekt met de zoekterm en bewaart hem niet) |
 | App-activiteit > **Andere door gebruikers gemaakte content** | Nee | | | | (niet aanvinken: er is geen chat of vrije tekst behalve de naam, die staat al bij Naam) |
 | App-info en prestaties > **Crashlogs** | Ja | Ja (Google AdMob) | Verplicht | Advertenties of marketing, Analyse, Fraudepreventie | De AdMob-software (Google noemt crashlogs bij de diagnostische gegevens van de Mobile Ads SDK) |
@@ -255,6 +255,49 @@ Vrienden op spelersnaam: de server zoekt met wat je typt en bewaart het niet. Zo
     versie, in één keer: zie UITROL-STAPPEN.md, "Wat jij moet doen bij v0.33.3", deel 5 en 6.)
 
 De andere rijen veranderen niet. De link naar het privacybeleid blijft dezelfde.
+
+### 8.4 v0.36: niets nieuws aan te vinken (één keer nakijken)
+
+v0.36 brengt het willekeurig duel, de Rivalentrofee, uitdagingen tijdens het spelen, vriendschapsverzoeken die meteen komen en
+nieuwe reclameregels. **Er komt geen nieuw soort gegevens bij.** Je hoeft in de formulieren niets te veranderen. Wat er nieuw is
+en waar het al onder valt:
+
+- **Willekeurig duel**: als je een tegenstander zoekt, zet de server je even in een wachtrij met je spelersnaam, je level, je
+  fruit, je spelversie en de anonieme code van je toestel. Je plek verdwijnt zodra je een tegenstander hebt of stopt met zoeken,
+  en anders binnen ongeveer een dag. Je tegenstander ziet je spelersnaam, je fruit en je score; zijn app krijgt ook je anonieme
+  spelers-id (de game toont dat nergens). Jullie worden geen vrienden. Dat valt onder **Naam**, **Gebruikers-ID's** en
+  **App-interacties**, die al aangevinkt staan. Wat andere spelers in het spel zien, telt niet als "delen" met een derde partij.
+- **Trofeeën**: bij jou bewaren we de naam, het fruit en de hoed van de speler van wie je de trofee won. Dat is spelactiviteit:
+  **App-interacties**.
+- **Het seintje**: als een vriend je uitdaagt of een vriendschapsverzoek stuurt, schrijft de server een seintje zonder inhoud
+  in de Firebase Realtime Database (België), zodat je het meteen ziet. Ook **App-interacties**; Firebase werkt in onze opdracht
+  (geen delen).
+- **"Negeer vandaag"**: de server onthoudt tot middernacht dat je die vriend vandaag niet wil. Ook **App-interacties**.
+- **Reclame**: AdMob blijft hetzelfde. Alleen hoe vaak er een korte reclame komt, verandert (na elke 2 verloren hartjes en na
+  een keukengang, minstens 3 minuten ertussen). Het formulier **Advertenties** blijft **Ja**; het formulier **Advertentie-ID**
+  blijft zoals het is.
+- **Doelgroep**: blijft **13-15, 16-17 en 18 en ouder**. De **contentclassificatie** (IARC) blijft ook: "gebruikers kunnen met
+  elkaar interageren" stond al op **Ja**, en er is nog altijd geen chat.
+- Het privacybeleid zegt het in punt 6d (nieuw: willekeurig duel) en in een paar zinnen over trofeeën en het seintje. De link
+  blijft dezelfde.
+
+Zo kijk je het één keer na (je verandert niets, tenzij er iets anders staat):
+
+1. Open de pagina **App-content** (de link staat bovenaan).
+2. Klik bij **Gegevensveiligheid** op **Beheren**.
+3. Klik **Volgende** tot je de lijst met soorten gegevens ziet.
+4. Kijk of deze vinkjes er staan: **Persoonlijke info** > **Naam** en **Gebruikers-ID's**, **App-activiteit** > **App-interacties**
+   en **Zoekgeschiedenis in de app**. Zet er geen nieuwe bij.
+5. Klik **Volgende**. Klik in de lijst op **App-interacties**. Kijk of het staat zoals in de tabel van 8.2 (verzameld, gedeeld met
+   Google AdMob, verplicht, doelen App-functionaliteit, Advertenties of marketing, Analyse en Fraudepreventie).
+6. Staat alles zo? Klik dan rechtsboven het kruisje of **Terug** zonder op te slaan. Je verstuurt niets.
+7. Staat er iets anders? Zet het zoals in de tabel, klik **Opslaan**, en verstuur het in het **Publicatieoverzicht** samen met de
+   release van v0.36 (UITROL-STAPPEN.md, "Wat jij moet doen bij v0.36", deel 5).
+8. Vraagt Play Console je ooit om de gegevensveiligheid te **bevestigen** (een melding op het dashboard)? Doe dan stap 1 tot 5 en
+   klik op het einde **Opslaan**.
+
+Voor de **productieversie** verandert hier ook niets: alleen de testreclame gaat uit en de zin over testadvertenties verdwijnt uit
+het privacybeleid (UITROL-STAPPEN.md, "Wat jij moet doen bij v0.36", stap 30).
 
 ## 9. Handelaarsstatus (EU: Digital Services Act): GEDAAN
 

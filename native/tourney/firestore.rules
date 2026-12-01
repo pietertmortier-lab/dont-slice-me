@@ -32,6 +32,9 @@ service cloud.firestore {
     match /ldpush/{uid} { allow read, write: if false; }
     match /h2h/{id} { allow read, write: if false; }
     match /duelstats/{uid} { allow read, write: if false; }
+    // v0.36 net: the random-duel waiting list and the Rivalentrofeeen: only through the function.
+    match /rqwait/{uid} { allow read, write: if false; }
+    match /trophies/{uid} { allow read, write: if false; }
     // v0.32.9 player names: reports, report totals and block lists: only through the function.
     match /reports/{id} { allow read, write: if false; }
     match /repsum/{uid} { allow read, write: if false; }

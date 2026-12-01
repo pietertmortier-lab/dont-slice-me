@@ -2,6 +2,9 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "in": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": false }
+    },
     "ld": {
       ".indexOn": ["c"],
       "$room": {

@@ -39,7 +39,7 @@ const bandOf = level => Math.floor(Math.max(1, Number(level) || 1) / 15);
 // FRIEND_SAP is paid once per pair.
 const crypto = require('crypto');
 const SAVE_HISTORY_DAYS = 7; // v0.32.2: one copy of the save per day, the last 7 days (saves/{uid}/history/{YYYY-MM-DD})
-const SERVER_V = 36 /* v0.33.3 adcount333 (35: v0.33.2 push332) */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
+const SERVER_V = 37 /* v0.36 */ /* 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
 const CHALLENGE_MS = 24 * HOUR_MS, CHALLENGE_GRACE_MS = 20000, CHALLENGE_PLAY_MS = 3 * 60000, DUEL_T_MAX = 95000;
 const FIND_MAX = 20, FIND_IP_MAX = 60, FIND_WINDOW_MS = 10 * 60000, REQ_IN_MAX = 20, REQ_OUT_DAY = 20, REQ_TTL_MS = 14 * 86400000, REFUSED_MS = 7 * 86400000, MAX_JOIN_REWARDS = 10, SEED_RX = /^[A-Za-z0-9.\-]{4,40}$/;
 const ghostBand = level => Math.floor(Math.max(1, Number(level) || 1) / 10);
@@ -295,7 +295,8 @@ async function byRef(ref) { const r = cleanRef(ref); if (r.length !== 10) return
 async function makeFriends(uid, other, mp, op) { // both ways; FRIEND_SAP once per pair, at most MAX_INVITE_REWARDS (other) and MAX_JOIN_REWARDS (uid) times
   const pairRef = db.doc(`pairs/${[uid, other].sort().join('_')}`), paid = (await pairRef.get()).exists, now = admin.firestore.FieldValue.serverTimestamp(), batch = db.batch();
   const otherOk = !paid && (op.inviteRewards || 0) < MAX_INVITE_REWARDS, meOk = !paid && (mp.joinRewards || 0) < MAX_JOIN_REWARDS;
-  batch.set(db.doc(`friends/${uid}/of/${other}`), { since: now }); batch.set(db.doc(`friends/${other}/of/${uid}`), { since: now });
+  const h36 = (await db.doc(`h2h/${ldPair(uid, other)}`).get()).data() || {}, f36 = [uid, other].sort()[0] === uid, tu36 = clampInt(f36 ? h36.ta : h36.tb, 0, 999), to36 = clampInt(f36 ? h36.tb : h36.ta, 0, 999); // v0.36 net D25: trophy wins as strangers (h2h ta/tb) continue on the friend card (review NET-R7)
+  batch.set(db.doc(`friends/${uid}/of/${other}`), Object.assign({ since: now }, tu36 ? { tw: tu36 } : {})); batch.set(db.doc(`friends/${other}/of/${uid}`), Object.assign({ since: now }, to36 ? { tw: to36 } : {}));
   if (otherOk) batch.set(db.doc(`profiles/${other}`), { inviteRewards: admin.firestore.FieldValue.increment(1), pending: admin.firestore.FieldValue.arrayUnion({ from: String(mp.name || 'Een vriend').slice(0, 16), sap: FRIEND_SAP }) }, { merge: true });
   if (meOk) batch.set(db.doc(`profiles/${uid}`), { joinRewards: admin.firestore.FieldValue.increment(1) }, { merge: true });
   if (!paid) batch.set(pairRef, { at: Date.now() });
@@ -550,7 +551,7 @@ function ldSeat(l, s, now) { // in, since when it is away, and whether the 2-min
   const isIn = !s.left && !!s.joined && now - (s.seen || 0) <= LD_IN_MS;
   const pushed = s.pushAt && (l.pn || {})[s.uid] !== 0 ? s.pushAt : 0; // a push that went out (or is going out: pn not written yet); 0 when no device took it
   const from = s.left ? (s.leftAt || now) : Math.max(s.joined ? (s.seen || 0) + LD_IN_MS : (l.created || 0), pushed); // never joined (the inviter): from the lobby's creation; a push that went out later restarts the 2 minutes, so "Je hebt 2 minuten" is always true
-  return { isIn, from, gone: s.left ? 'left' : !isIn && now - from >= LD_RETURN_MS ? 'late' : '' };
+  return { isIn, from, gone: s.left ? 'left' : !isIn && now - from >= ldRetOf(l) /* v0.36 net */ ? 'late' : '' };
 }
 function ldEval(l, now, ro) { // mutates l; returns true when it changed. ro (read-only callers): only the removals and the closing, never a countdown or a start
   if (l.res || !['wait', 'count'].includes(l.state)) return false; let ch = false;
@@ -677,22 +678,149 @@ async function pnWeekRun(now) { // the scheduled tournament push for web subscri
   let sent = 0; for (let i = 0; i < want.length; i += PN_WEEK_PAR) await Promise.all(want.slice(i, i + PN_WEEK_PAR).map(u => pnSend(u, { k }).then(x => { sent += x; }, e => console.error('pn week', (e && e.message) || e))));
   console.log('pnWeek', JSON.stringify({ k, players: all.length, web: want.length, sent })); return sent; }
 // v0.33.2 PUSH332 SERVER BLOCK END
+// v0.36 NET36 SERVER BLOCK BEGIN: (SPEC 10 + 10.1 S1-S12, duels.md 5, VOORSTEL A5, vrienden 5.1) the random-duel waiting list (rqwait with
+// rqjoin / rqpoll / rqleave and the pairing transaction), the rnd lobby (30 s return window, no pushes), its rewards with the server cap
+// (duelstats.rq), the Rivalentrofee (trophies/{uid}, h2h ta/tb), the content-free realtime ping in/{uid}/{k} (also for linked devices), the D21
+// answers (later / mute until the challenged player's midnight), and the privacy gates of the reviews (rivals and passed only for served rivals or
+// friends). Caps rq, ld2, tr; SERVER_V is set by the version script. Every new transaction reads first; RTDB is never touched inside one.
+const RQ_STALE_MS = 15000, RQ_SEEN_WRITE_MS = 6000, RQ_CANDS = 10, RQ_JOIN_HOUR = 40, RQ_TTL_MS = 600000, RQ_PAY_DAY = 5, LD_RQ_RETURN_MS = 30000, RQ_TRIES = 3;
+const RQ_LEVEL_BAND = 0; // QUESTIONS DU4 default A: anyone can meet anyone, the closest level first (a number > 0 = only players within that many levels)
+const TR_WINS = [5, 15, 30], TR_STEP_WEEK = 3, TR_MIN_LEVEL = 10, TR_LOSER_PCT = 0.4, TR_KEYS_AT = [1, 2, 4, 7, 10], TR_EXTRA_WEEK = 2, TR_WEEK_MS = 7 * 86400000;
+const PASSED_DAY = 10, RIV_SRV_MAX = 10, IN_DEVS_MAX = 5, IN_LISTEN_MS = 14 * 86400000, LD_MUTE_MAX_MS = 86400000, FRQ_LOB_MS = HOUR_MS;
+CAPS.push('rq', 'ld2', 'tr');
+const ldRetOf = l => (l && l.kind === 'rnd' ? LD_RQ_RETURN_MS : LD_RETURN_MS); // a stranger waits 30 s in the lobby, a friend 2 minutes
+const ldHeldNow = (l, id, uid, now) => ldHeldTx({ get: r => r.get() }, l, id, uid, now); // ldHeldTx outside a transaction (plain reads)
+async function inPing(uid, k, p) { // in/{uid}/{k} = a time, nothing else (no name, no id); the same for the account's linked devices (S7, profile.devs, max 5)
+  const d = ldRt(); if (!d || !uid || String(uid).includes('/') || !/^[a-z]{1,4}$/.test(String(k))) return 0; let devs = [];
+  const at = Date.now(); try { const q = p || (await db.doc(`profiles/${uid}`).get()).data() || {}; if (!((q.inAt || 0) > at - IN_LISTEN_MS) && !((q.lv || 0) >= 2)) return 0; // only an account with a listening v0.36 app (hello { in: 1 } or ldpoll { d21: 1 }): no write for older apps
+    devs = (Array.isArray(q.devs) ? q.devs : []).filter(x => typeof x === 'string' && x && x !== uid && !x.includes('/')).slice(-IN_DEVS_MAX); } catch (e) { return 0; }
+  const ids = [uid].concat(devs);
+  try { await ldRtT(Promise.all(ids.map(id => d.ref('in/' + id + '/' + k).set(at)))); return ids.length; } catch (e) { console.error('inping', (e && e.message) || e); return 0; }
+}
+async function netHelloIn(uid, rawUid, body, mine, p, now) { // hello { in: 1 }: the ping gate (inAt, at most once a day) and S7's device cache (review NET-R1: back-filled here
+  // for a device linked before v0.36, a 6th device or a failed write at link time); -> 1 when in/<this device> will be pinged (the app's inOn() needs it)
+  if (body.in !== 1 || !mine.exists) return 0; const up = {}, daily = !((p.inAt || 0) > now - 86400000); if (daily) up.inAt = now;
+  let devs = (Array.isArray(p.devs) ? p.devs : []).filter(x => typeof x === 'string' && x && x !== uid), ok = rawUid === uid || devs.includes(rawUid);
+  if (!ok && rawUid && !String(rawUid).includes('/') && (devs.length < IN_DEVS_MAX || daily)) { // a full cache rotates at most once a day (no ping-pong between 6 devices)
+    try { const ds = devs.length ? await db.getAll(...devs.map(x => db.doc(`devices/${x}`))) : []; devs = devs.filter((x, i) => { const v = ds[i] && ds[i].data(); return !!v && !v.gone && v.primary === uid; }); } catch (e) {} // drop devices that were relinked or deleted
+    up.devs = devs.concat(rawUid).slice(-IN_DEVS_MAX); ok = true; }
+  if (Object.keys(up).length) { try { await db.doc(`profiles/${uid}`).set(up, { merge: true }); } catch (e) { console.error('hello in', (e && e.message) || e); if (up.devs) ok = false; } }
+  return ok ? 1 : 0;
+}
+async function inDel(ids) { const d = ldRt(); if (!d) return; await Promise.all(ids.map(async id => { try { await ldRtT(d.ref('in/' + id).remove()); } catch (e) { console.error('in del', (e && e.message) || e); } })); } // S2: deleteMe, 3 s each, errors swallowed
+const trStep = n => (n >= TR_WINS[2] ? 3 : n >= TR_WINS[1] ? 2 : n >= TR_WINS[0] ? 1 : 0);
+const trNeed = n => TR_WINS.find(w => w > n) || 0;
+const trList = d => Object.keys(d || {}).filter(k => k !== 'at' && d[k] && typeof d[k] === 'object').map(u => ({ u, n: nmShow(d[u].name), f: String(d[u].fruit || 'appel').slice(0, 24), h: String(d[u].hat || 'none').slice(0, 24), t: clampInt(d[u].t, 1, 3), at: d[u].at || 0 }));
+const trPoints = d => trList(d).reduce((s, x) => s + x.t, 0);
+const trKeys = pts => TR_KEYS_AT.filter(k => pts >= k).length;
+const keepWeek = (a, now) => (Array.isArray(a) ? a : []).filter(t => typeof t === 'number' && now - t < TR_WEEK_MS && t <= now);
+// -- ldRecordTx part (after its 7 reads): the rnd pay per seat (duels 5.5) and the trophy branch (VOORSTEL A3-A5); one more read, then writes
+async function netRec(tx, x) {
+  const { a, b, fa, fb, kind, now, abOk, win, P, SA, SB, PA, PB, first } = x, day = ldDay(now), out = {}, h2h = {}, ma = {}, mb = {}, up = { [a]: {}, [b]: {} };
+  for (const k of ['ta', 'tb', 'td']) if (P[k] !== undefined) h2h[k] = P[k]; // h2h is written whole (tx.set without merge): what exists stays
+  if (kind === 'rnd') { const gone = f => !!(f.quit || f.cut || f.forfeit), real = f => !gone(f) && (f.t || 0) >= LD_MIN_T && (f.s || 0) >= LD_MIN_SCORE, W = win === 0 ? a : win === 1 ? b : '';
+    const stay = f => !gone(f) && (f.t || 0) >= LD_MIN_T; // review NET-R2: the draw tier (a draw, or a win over an opponent who was not "real") only for a seat that did not stop and played >= 30 s, like the no-show draw (S10)
+    for (const [me, f, o, S, key] of [[a, fa, fb, SA, 'pa'], [b, fb, fa, SB, 'pb']]) {
+      const r0 = S.rq && S.rq.day === day ? S.rq : { day, n: 0, fw: 0 }; let k = win === -1 || (W === me && !real(o)) ? (stay(f) ? 'draw' : '') : W === me ? 'win' : (gone(f) ? '' : 'loss'), h = 0, why = k ? '' : gone(f) ? 'quit' : 'short';
+      if (k && (r0.n || 0) >= RQ_PAY_DAY) { k = ''; why = 'cap'; } const rq = { day, n: (r0.n || 0) + (k ? 1 : 0), fw: r0.fw ? 1 : 0 }; if (k === 'win' && !rq.fw) { h = 1; rq.fw = 1; }
+      up[me].rq = rq; out[key] = Object.assign({ k, h, day }, why ? { why } : {}); } } // why (only when k is ''): 'cap' (5 paid today), 'quit' (this seat stopped), 'short' (under 30 s)
+  if (kind === 'rnd' || (kind === 'live' && abOk)) { // trophy wins exist only in server-checked live duels (a duel without the Stap B check shows no progress: an older app)
+    const W = win === 0 ? a : win === 1 ? b : '', L = W ? (W === a ? b : a) : '', kOf = u => ((u === a) === first ? 'ta' : 'tb'), cnt = u => clampInt(P[kOf(u)], 0, 999);
+    let why = '', wait = false, cW = W ? cnt(W) : 0;
+    if (W) { const fw = W === a ? fa : fb, fl = W === a ? fb : fa, pl = W === a ? PB : PA, SW = W === a ? SA : SB, fr = x.fr, since = x.since;
+      const pairT = P.td && P.td.day === day ? P.td.n || 0 : 0, winT = SW.trD && SW.trD.day === day ? SW.trD.n || 0 : 0;
+      why = !abOk ? 'ver' : fl.forfeit ? 'forfeit' : fl.quit || fl.cut ? 'quit' : (fl.t || 0) < LD_MIN_T ? 'short' : (fl.s || 0) < LD_MIN_SCORE ? 'low' : (fl.s || 0) < TR_LOSER_PCT * (fw.s || 0) ? 'pct'
+        : kind !== 'rnd' && (!fr.exists || now - since < LD_FRIEND_MS) ? 'fresh' : !(pl.firstMs > 0) || now - pl.firstMs < LD_NEW_MS ? 'new' : (pl.level || 1) < TR_MIN_LEVEL ? 'level'
+        : ldActive(pl, now) < ldActNeed(pl, now) ? 'idle' : pairT >= LD_PAIR_DAY ? 'pair' : winT >= LD_WIN_DAY ? 'day' : cW >= TR_WINS[2] ? 'max' : '';
+      if (!why) { const c1 = cW + 1, at = TR_WINS.indexOf(c1), stW = keepWeek(SW.trSt, now);
+        if (at >= 0 && stW.length >= TR_STEP_WEEK) { wait = true; why = 'week'; } // the counter freezes at 4/5, 14/15, 29/30 until a weekly step is free (never expires)
+        else { const TD = (await tx.get(db.doc(`trophies/${W}`))).data() || {}; cW = c1; h2h[kOf(W)] = c1; h2h.td = { day, n: pairT + 1 }; up[W].trD = { day, n: winT + 1 };
+          if (W === a) ma.tw = c1; else mb.tw = c1;
+          if (at >= 0) { const pts0 = trPoints(TD), t = at + 1; up[W].trSt = stW.concat(now); out.notes = [{ to: L, note: { type: 'trofee', by: playerName((W === a ? PA : PB).name), t } }];
+            tx.set(db.doc(`trophies/${W}`), { [L]: { t, at: now, name: playerName(pl.name), fruit: String(pl.fruit || 'appel').slice(0, 24), hat: String(pl.hat || 'none').slice(0, 24) }, at: now }, { merge: true });
+            const xW = keepWeek(SW.trX, now); if (pts0 >= TR_KEYS_AT[TR_KEYS_AT.length - 1] && xW.length < TR_EXTRA_WEEK) { up[W].trX = xW.concat(now); out.notes.push({ to: W, note: { type: 'trofee-extra', heart: 1, shield: 1, t } }); } } } } }
+    const view = u => { const n = u === W ? cW : cnt(u); return Object.assign({ prog: n, need: trNeed(n), t: trStep(n), wait: u === W && wait }, u === W && why ? { why } : {}); };
+    out.tr = { a: view(a), b: view(b) }; }
+  out.h2h = h2h; out.ma = ma; out.mb = mb;
+  out.st = (S, me) => { const o = {}; for (const k of ['rq', 'trSt', 'trX', 'trD']) if (S[k] !== undefined) o[k] = S[k]; return Object.assign(o, up[me] || {}); }; // duelstats is written whole too (the stat() trap, duels 5.5)
+  return out;
+}
+async function netNoShow(tx, l, A, B, a, b, who, now) { // ldSettle, a rnd lobby where a seat never played (S3, S10): no 24 h challenge; the seat that played gets the draw reward
+  const day = ldDay(now), ra = db.doc(`duelstats/${A.uid}`), rb = db.doc(`duelstats/${B.uid}`), SA = (await tx.get(ra)).data() || {}, SB = (await tx.get(rb)).data() || {}; // both read before any write
+  const out = { pa: { k: '', h: 0, day, why: 'noshow' }, pb: { k: '', h: 0, day, why: 'noshow' } }; // why: see netRec ('noshow' = this seat never played, or nobody did)
+  if (who >= 0) { const Pl = who === 0 ? B : A, N = who === 0 ? A : B, xp = who === 0 ? b : a, S = who === 0 ? SB : SA, ref = who === 0 ? rb : ra, key = who === 0 ? 'pb' : 'pa';
+    out[key] = { k: '', h: 0, day, why: !(xp && xp.fin) || xp.fin.quit ? 'quit' : (xp.fin.t || 0) < LD_MIN_T ? 'short' : 'noshow' };
+    if (xp && xp.fin && !xp.fin.quit && (xp.fin.t || 0) >= LD_MIN_T && N.joined) { const r0 = S.rq && S.rq.day === day ? S.rq : { day, n: 0, fw: 0 };
+      if ((r0.n || 0) < RQ_PAY_DAY) { out[key] = { k: 'draw', h: 0, day }; tx.set(ref, { rq: { day, n: (r0.n || 0) + 1, fw: r0.fw ? 1 : 0 } }, { merge: true }); } else out[key].why = 'cap'; } }
+  return out;
+}
+// -- the random-duel waiting list (duels 5.1)
+async function rqPair(uid, me, now) { // -> the lobby view for uid, or null (keep waiting)
+  const q = await db.collection('rqwait').where('seen', '>', now - RQ_STALE_MS).orderBy('seen').limit(RQ_CANDS).get();
+  const cands = q.docs.map(d => Object.assign({}, d.data(), { id: d.id })).filter(c => c.id !== uid && (c.dev || c.id) !== me.dev && (!RQ_LEVEL_BAND || Math.abs((c.level || 1) - (me.level || 1)) <= RQ_LEVEL_BAND));
+  if (!cands.length) return null; // S9: alone on the list: no block list, no transaction
+  const mine = new Set((await nmBlocks(uid)).map(e => e.u)); cands.sort((x, y) => Math.abs((x.level || 1) - (me.level || 1)) - Math.abs((y.level || 1) - (me.level || 1)) || (x.at || 0) - (y.at || 0));
+  let tries = 0;
+  for (const c of cands) { if (tries >= RQ_TRIES) break; if (mine.has(c.id) || (await nmBlocks(c.id)).some(e => e.u === uid)) continue; tries++; // blocked either way: never paired
+    const lid = ldId(), ra = db.doc(`rqwait/${uid}`), rb = db.doc(`rqwait/${c.id}`), pa = db.doc(`profiles/${uid}`), pb = db.doc(`profiles/${c.id}`);
+    const L = await db.runTransaction(async tx => {
+      const EA = (await tx.get(ra)).data(), EB = (await tx.get(rb)).data(), PA = (await tx.get(pa)).data() || {}, PB = (await tx.get(pb)).data() || {};
+      if (!EA || !EB || !((EA.seen || 0) > now - RQ_STALE_MS) || !((EB.seen || 0) > now - RQ_STALE_MS)) return null; // gone or stale meanwhile
+      const lob = {}; for (const [P, u] of [[PA, uid], [PB, c.id]]) { if (!P.ldLobby) continue; const id = ldClean(P.ldLobby), l = (await tx.get(db.doc(`ldlobby/${id}`))).data() || null; lob[u] = l; if (l && ldAlive(ldRo(l, now), now) && await ldHeldTx(tx, l, id, u, now)) return null; } // a player in a lobby is busy
+      const hostA = (EA.at || 0) <= (EB.at || 0), H = hostA ? [uid, EA, PA] : [c.id, EB, PB], G2 = hostA ? [c.id, EB, PB] : [uid, EA, PA]; // the earlier waiter hosts
+      const seat = ([u, e, p], role) => ({ uid: u, name: playerName(p.name || e.name), fruit: ldFruit(e.fruit), role, joined: u === uid, seen: u === uid ? now : 0, left: false, leftAt: 0, dev: e.dev || u, v: clampInt(e.v, 0, 99), aw: ldAwOf(e.aw), pw: [], pushAt: 0, chk: now });
+      const N = { kind: 'rnd', cap: 2, min: 2, host: H[0], guest: G2[0], inv: '', created: now, state: 'wait', opts: { powers: false, fruit: 'any', level: 10, ms: LD_RUN_MS }, countEnd: 0, startAt: 0, seed: '', res: null, kicked: [], closedWhy: '', closedAt: 0, doneAt: 0, pn: {}, expireAt: new Date(now + LD_KEEP_MS),
+        m: [seat(H, 'host'), seat(G2, 'guest')] };
+      tx.delete(ra); tx.delete(rb); tx.set(db.doc(`ldlobby/${lid}`), N);
+      tx.set(pa, Object.assign({ ldLobby: lid }, ldPrevOf(lob[uid] || null, PA.ldLobby, PA, uid)), { merge: true }); tx.set(pb, Object.assign({ ldLobby: lid }, ldPrevOf(lob[c.id] || null, PB.ldLobby, PB, c.id)), { merge: true });
+      return Object.assign({}, N, { id: lid });
+    });
+    if (!L) continue;
+    if (LD_RTDB_URL && L.m.every(s => (s.v || 0) >= 3)) { const ok = await ldRtRoom(lid, L.host, L.guest, now); L.rt = ok ? 1 : 0; L.rtTry = now; try { await db.doc(`ldlobby/${lid}`).update(ok ? { rt: 1, rtTry: now } : { rtTry: now }); } catch (e) {} } // the live view's room (outside the transaction)
+    await inPing(c.id, 'rq'); await statBump({ rqPair: 1 });
+    return ldView(L, uid, now, false);
+  }
+  return null;
+}
+async function rqAction(action, uid, body, res, rawUid) { // { fruit, level, v, aw } -> { ok, wait } | { ok, lobby } | { ok, gone } | { ok: false, error: 'name' | 'inlobby' | 'slow', lobby? }; every reply carries now
+  if (!['rqjoin', 'rqpoll', 'rqleave'].includes(action)) return false;
+  const now = Date.now(), J = o => { res.json(Object.assign({ now }, o)); return true; }, pref = db.doc(`profiles/${uid}`), eref = db.doc(`rqwait/${uid}`), p = (await pref.get()).data() || {};
+  const myLob = async () => { if (!p.ldLobby) return null; const id = ldClean(p.ldLobby), l = (await db.doc(`ldlobby/${id}`).get()).data(); if (!l || l.kind !== 'rnd' || !(l.m || []).some(s => s.uid === uid)) return null; const c = ldRo(l, now); c.id = id; return ldAlive(c, now) ? ldView(c, uid, now, false) : null; }; // paired by the partner
+  if (action === 'rqleave') { await eref.delete(); const lv = await myLob(); return J(Object.assign({ ok: true }, lv ? { lobby: lv } : {})); }
+  if (action === 'rqjoin') {
+    if (!String(p.name || '').trim()) return J({ ok: false, error: 'name' });
+    if (p.ldLobby) { const id = ldClean(p.ldLobby), l = (await db.doc(`ldlobby/${id}`).get()).data(); if (l && ldAlive(ldRo(l, now), now) && await ldHeldNow(l, id, uid, now)) return J({ ok: false, error: 'inlobby', lobby: id }); }
+    if (!(await rateOk('rq_' + uid, RQ_JOIN_HOUR, HOUR_MS))) return J({ ok: false, error: 'slow' });
+    const me = { uid, name: playerName(p.name), fruit: ldFruit(body.fruit), level: clampInt(body.level || p.level, 1, 500), v: clampInt(body.v, 0, 99), aw: ldAwOf(body.aw), dev: rawUid || uid, at: now, seen: now, expireAt: new Date(now + RQ_TTL_MS) }; // no lang (S5): never a push to a stranger
+    await eref.set(me); const lv = await rqPair(uid, me, now); return J(lv ? { ok: true, lobby: lv } : { ok: true, wait: true });
+  }
+  const e = (await eref.get()).data(); // rqpoll
+  if (!e) { const lv = await myLob(); return J(lv ? { ok: true, lobby: lv } : { ok: true, gone: true }); } // S9: my entry is gone (paired, or expired): the answer comes from my profile's lobby, no candidates
+  if (now - (e.seen || 0) >= RQ_SEEN_WRITE_MS) { e.seen = now; await eref.set({ seen: now, expireAt: new Date(now + RQ_TTL_MS) }, { merge: true }); } // at most every 6 s
+  const lv = await rqPair(uid, e, now); return J(lv ? { ok: true, lobby: lv } : { ok: true, wait: true });
+}
+// -- S1: rivals and passed only for this week's served rivals or friends
+const rivWkOk = wk => !!wk && (wk === isoWeek(new Date()) || wk === isoWeek(new Date(Date.now() - 7 * 86400000))); // review NET-R3: this server week or the last one (the game's week turns at LOCAL Monday midnight, before the server's Monday 07:00)
+async function rivOk(uid, other, p) { const P = p || (await db.doc(`profiles/${uid}`).get()).data() || {}; if (rivWkOk(P.rivWk) && Array.isArray(P.rivSrv) && P.rivSrv.includes(other)) return true; return (await db.doc(`friends/${uid}/of/${other}`).get()).exists; }
+async function netLobPeer(uid, lob) { const l = (await db.doc(`ldlobby/${lob}`).get()).data(), now = Date.now(); if (!l || l.kind !== 'rnd' || !l.res || !(now - (l.doneAt || 0) < FRQ_LOB_MS) || !(l.m || []).some(s => s.uid === uid)) return null; const o = l.m.find(s => s.uid !== uid); if (!o) return null; const d = await db.doc(`profiles/${o.uid}`).get(); return d.exists ? d : null; } // S11: friendreq { lob }
+async function netTrMine(uid) { const d = (await db.doc(`trophies/${uid}`).get()).data() || {}, pts = trPoints(d); return { at: d.at || 0, cups: trList(d), pts, keys: trKeys(pts) }; } // D25: my trophies (keys derived, never stored)
+// v0.36 NET36 SERVER BLOCK END
 function ldView(l, uid, now, started) { // what a member sees of the lobby: seats by name (the other one's uid only because you are friends), never a uid of anyone else
   const meI = (l.m || []).findIndex(s => s.uid === uid), kicked = (l.kicked || []).find(k => k.uid === uid), pn = l.pn || {}, go = ['go', 'done'].includes(l.state) || !!l.res, duo = (l.cap || 2) <= 2; // duo: a 1-on-1 lobby exists only between friends; a later pool sends no uid until it checks the friendship per seat
-  return { v: 4, hold: ldHoldView(l, now) /* v0.33.2 ld332 S2 */, rt: l.rt === 1 && LD_RTDB_URL && (l.m || []).every(s => s.joined && (s.v || 0) >= 3) ? 1 : 0, ar: l.ar === 1 ? 1 : 0, ab: l.ab === 1 && l.ar === 1 ? 1 : 0, /* v0.32.11 WP5: Stap B (fixed at go) */ /* v0.32.10: the RTDB room exists and both seats joined on v >= 3 (a v0.32.9 host: the guest's phone never opens the room); the shared arena (fixed at go) */ id: l.id || '', state: l.res ? 'done' : l.state, host: l.host === uid, me: meI, cap: l.cap || 2, min: l.min || 2, opts: Object.assign({ powers: false, fruit: 'any', level: 10, ms: LD_RUN_MS }, l.opts || {}), countEnd: l.countEnd || 0, startAt: l.startAt || 0, seed: go ? l.seed || '' : '',
+  return { v: 4, kind: l.kind || 'duel' /* v0.36 net */, hold: ldHoldView(l, now) /* v0.33.2 ld332 S2 */, rt: l.rt === 1 && LD_RTDB_URL && (l.m || []).every(s => s.joined && (s.v || 0) >= 3) ? 1 : 0, ar: l.ar === 1 ? 1 : 0, ab: l.ab === 1 && l.ar === 1 ? 1 : 0, /* v0.32.11 WP5: Stap B (fixed at go) */ /* v0.32.10: the RTDB room exists and both seats joined on v >= 3 (a v0.32.9 host: the guest's phone never opens the room); the shared arena (fixed at go) */ id: l.id || '', state: l.res ? 'done' : l.state, host: l.host === uid, me: meI, cap: l.cap || 2, min: l.min || 2, opts: Object.assign({ powers: false, fruit: 'any', level: 10, ms: LD_RUN_MS }, l.opts || {}), countEnd: l.countEnd || 0, startAt: l.startAt || 0, seed: go ? l.seed || '' : '',
     why: l.closedWhy || '', kickedMe: kicked ? kicked.why : '', gone: (l.kicked || []).filter(k => k.uid !== uid).map(k => ({ name: k.name, why: k.why, fid: duo ? k.uid : '' })), started: !!started,
-    m: (l.m || []).map((s, i) => { const st = ldSeat(l, s, now); return { name: s.name, fruit: s.fruit || '', role: s.role, me: i === meI, fid: i === meI || !duo ? '' : s.uid, in: st.isIn, away: st.isIn ? 0 : st.from + LD_RETURN_MS, joined: !!s.joined, left: !!s.left, pushed: (pn[s.uid] || 0) > 0, nopush: !!s.pushAt && pn[s.uid] === 0, rd: (s.rd || 0) > 0, v: s.v || 0, aw: s.aw || '' /* v0.32.11 WP5 */ }; }), // v0.32.8: rd = tapped Klaar; v = the seat's client protocol (2: has Klaar)
+    m: (l.m || []).map((s, i) => { const st = ldSeat(l, s, now); return { name: s.name, fruit: s.fruit || '', role: s.role, me: i === meI, fid: i === meI || !duo ? '' : s.uid, in: st.isIn, away: st.isIn ? 0 : st.from + ldRetOf(l) /* v0.36 net */, joined: !!s.joined, left: !!s.left, pushed: (pn[s.uid] || 0) > 0, nopush: !!s.pushAt && pn[s.uid] === 0, rd: (s.rd || 0) > 0, v: s.v || 0, aw: s.aw || '' /* v0.32.11 WP5 */ }; }), // v0.32.8: rd = tapped Klaar; v = the seat's client protocol (2: has Klaar)
     res: l.res ? ldResView(l.res, meI) : null };
 }
 const ldStatOf = S => ({ won: S.won || 0, wins: S.wins || 0, losses: S.losses || 0, draws: S.draws || 0, played: S.played || 0, distinct: S.distinct || 0 });
 function ldResView(r, meI) { // the result for one member: me / them, my verdict, the record from my side, whether my win counted, my stats after it
-  if (r.kind === 'noshow') return { r: 'noshow', who: r.who === -1 ? 'both' : r.who === meI ? 'me' : 'them', chal: !!r.chal };
+  if (r.kind === 'noshow') return { r: 'noshow', who: r.who === -1 ? 'both' : r.who === meI ? 'me' : 'them', chal: !!r.chal, ...(r.pa ? { pay: meI === 1 ? r.pb : r.pa } : {}) /* v0.36 net */ };
   const me = meI === 1 ? r.b : r.a, them = meI === 1 ? r.a : r.b, win = r.win === -1 ? 'draw' : r.win === meI ? 'win' : 'loss', st = ldStatOf((meI === 1 ? r.stB : r.stA) || {});
-  return { r: win, me, them, counted: win === 'win' && !!r.counted, why: win === 'win' ? r.why || '' : '', rec: meI === 1 ? { w: r.rec.bw, l: r.rec.aw, d: r.rec.d } : { w: r.rec.aw, l: r.rec.bw, d: r.rec.d }, won: st.won, st, ...(r.ver ? { ver: r.ver } : {}) }; // v0.32.11 WP5: ver (debug overlay only)
+  return { r: win, me, them, counted: win === 'win' && !!r.counted, why: win === 'win' ? r.why || '' : '', rec: meI === 1 ? { w: r.rec.bw, l: r.rec.aw, d: r.rec.d } : { w: r.rec.aw, l: r.rec.bw, d: r.rec.d }, won: st.won, st, ...(r.ver ? { ver: r.ver } : {}), ...(r.pa ? { pay: meI === 1 ? r.pb : r.pa } : {}), ...(r.tr ? { tr: meI === 1 ? r.tr.b : r.tr.a } : {}) /* v0.36 net: rnd pay, trophy progress */ }; // v0.32.11 WP5: ver (debug overlay only)
 }
 const ldStatView = d => ldStatOf((d && d.data && d.data()) || {});
 // -- record and counted wins, for every friend duel (live and the 24 h challenge); inside a transaction: 7 reads first, then the writes
-async function ldRecordTx(tx, a, b, fa, fb, kind, now) { // f = { s, t, quit?, cut?, forfeit? }
+async function ldRecordTx(tx, a, b, fa, fb, kind, now, abOk) { // f = { s, t, quit?, cut?, forfeit? }; v0.36 net: kind 'rnd' (random duel pay), abOk (the Stap B check passed: trophies)
   const refs = [db.doc(`h2h/${ldPair(a, b)}`), db.doc(`duelstats/${a}`), db.doc(`duelstats/${b}`), db.doc(`profiles/${a}`), db.doc(`profiles/${b}`), db.doc(`friends/${a}/of/${b}`), db.doc(`friends/${b}/of/${a}`)], docs = [];
   for (const r of refs) docs.push(await tx.get(r));
   const P = docs[0].data() || {}, SA = docs[1].data() || {}, SB = docs[2].data() || {}, PA = docs[3].data() || {}, PB = docs[4].data() || {}, first = [a, b].sort()[0] === a, sa = fa.s || 0, sb = fb.s || 0;
@@ -701,16 +829,16 @@ async function ldRecordTx(tx, a, b, fa, fb, kind, now) { // f = { s, t, quit?, c
   const why = win === -1 ? 'draw' : fl.forfeit ? 'forfeit' : fl.quit || fl.cut ? 'quit' : (fl.t || 0) < LD_MIN_T ? 'short' : (fl.s || 0) < LD_MIN_SCORE ? 'low'
     : !fr.exists || now - since < LD_FRIEND_MS ? 'fresh' : !(pl.firstMs > 0) || now - pl.firstMs < LD_NEW_MS ? 'new' : (pl.level || 1) < LD_MIN_LEVEL ? 'level'
     : ldActive(pl, now) < ldActNeed(pl, now) ? 'idle' : pairN >= LD_PAIR_DAY ? 'pair' : winN >= LD_WIN_DAY ? 'day' : '';
-  const counted = win !== -1 && !why;
+  const counted = win !== -1 && !why; const N36 = await netRec(tx, { a, b, fa, fb, kind, now, abOk: !!abOk, win, P, SA, SB, PA, PB, first, fr, since }); /* v0.36 net: one more read, then the writes */
   const aw = (first ? P.aw : P.bw) || 0, bw = (first ? P.bw : P.aw) || 0, ac = (first ? P.ac : P.bc) || 0, bc = (first ? P.bc : P.ac) || 0; // the stored pair is ordered by uid; a/b are the caller's order
   const rec = { aw: aw + (win === 0 ? 1 : 0), bw: bw + (win === 1 ? 1 : 0), d: (P.d || 0) + (win === -1 ? 1 : 0) }, acN = ac + (counted && win === 0 ? 1 : 0), bcN = bc + (counted && win === 1 ? 1 : 0);
-  tx.set(refs[0], Object.assign({ a: first ? a : b, b: first ? b : a, d: rec.d, day, dayN: pairN + (counted ? 1 : 0), last: { at: now, kind, sa: first ? sa : sb, sb: first ? sb : sa } }, first ? { aw: rec.aw, bw: rec.bw, ac: acN, bc: bcN } : { aw: rec.bw, bw: rec.aw, ac: bcN, bc: acN }));
+  tx.set(refs[0], Object.assign(N36.h2h /* v0.36 net: ta/tb/td kept */, { a: first ? a : b, b: first ? b : a, d: rec.d, day, dayN: pairN + (counted ? 1 : 0), last: { at: now, kind, sa: first ? sa : sb, sb: first ? sb : sa } }, first ? { aw: rec.aw, bw: rec.bw, ac: acN, bc: bcN } : { aw: rec.bw, bw: rec.aw, ac: bcN, bc: acN }));
   const stat = (S, me, mine) => ({ won: (S.won || 0) + (counted && W === me ? 1 : 0), wins: (S.wins || 0) + (W === me ? 1 : 0), losses: (S.losses || 0) + (W && W !== me ? 1 : 0), draws: (S.draws || 0) + (win === -1 ? 1 : 0), played: (S.played || 0) + 1,
     distinct: (S.distinct || 0) + (counted && W === me && mine === 0 ? 1 : 0), day, dayN: (S.day === day ? S.dayN || 0 : 0) + (counted && W === me ? 1 : 0) }); // distinct: a first counted win against this friend
-  const stA = stat(SA, a, ac), stB = stat(SB, b, bc); tx.set(refs[1], stA); tx.set(refs[2], stB);
-  if (docs[5].exists) tx.set(refs[5], { w: rec.aw, l: rec.bw, d: rec.d }, { merge: true }); // the mirror on the friendship (never creates one)
-  if (docs[6].exists) tx.set(refs[6], { w: rec.bw, l: rec.aw, d: rec.d }, { merge: true });
-  return { win, counted, why, rec, stA: ldStatOf(stA), stB: ldStatOf(stB) };
+  const stA = Object.assign(stat(SA, a, ac), N36.st(SA, a)), stB = Object.assign(stat(SB, b, bc), N36.st(SB, b)); /* v0.36 net: rq/trSt kept (the stat() trap) */ tx.set(refs[1], stA); tx.set(refs[2], stB);
+  if (docs[5].exists) tx.set(refs[5], Object.assign({ w: rec.aw, l: rec.bw, d: rec.d }, N36.ma), { merge: true }); // the mirror on the friendship (never creates one)
+  if (docs[6].exists) tx.set(refs[6], Object.assign({ w: rec.bw, l: rec.aw, d: rec.d }, N36.mb), { merge: true });
+  return Object.assign({ win, counted, why, rec, stA: ldStatOf(stA), stB: ldStatOf(stB) }, N36.pa ? { pa: N36.pa, pb: N36.pb } : {}, N36.tr ? { tr: N36.tr } : {}, N36.notes ? { notes: N36.notes } : {}); /* v0.36 net */
 }
 // -- the run: when a seat is decided, and the settle (exactly once)
 function ldSeatEnd(l, s, x, now) { // 'fin' | 'dead' (its last beat counts) | 'none' (never started) | 'wait' (may still start) | 'play'
@@ -726,22 +854,23 @@ async function ldSettle(id, now, lh) { // lh (v0.32.11 WP5): the caller's copy o
     if (l.state !== 'go' || (l.m || []).length !== 2) return null;
     const [A, B] = l.m, a = (await tx.get(db.doc(`ldlobby/${id}/live/${A.uid}`))).data() || null, b = (await tx.get(db.doc(`ldlobby/${id}/live/${B.uid}`))).data() || null;
     const ea = ldSeatEnd(l, A, a, now), eb = ldSeatEnd(l, B, b, now); if (['wait', 'play'].includes(ea) || ['wait', 'play'].includes(eb)) return null; // somebody can still start or is still playing
-    let res, note = null;
+    let res, note = null, trn = null; /* v0.36 net: trophy notes */
     if (ea === 'none' || eb === 'none') { // the approved rule: the one who played gets his run sent as an ordinary 24 h challenge
       const who = ea === 'none' && eb === 'none' ? -1 : ea === 'none' ? 0 : 1; let chal = '';
-      if (who >= 0) { const P = who === 0 ? B : A, N = who === 0 ? A : B, x = who === 0 ? b : a;
+      if (who >= 0 && l.kind !== 'rnd' /* v0.36 net S3: never a 24 h challenge from a random duel */) { const P = who === 0 ? B : A, N = who === 0 ? A : B, x = who === 0 ? b : a;
         if (x && x.fin && !x.fin.quit && x.gh) { const cid = `${P.uid}-${N.uid}`, cref = db.doc(`challenges/${cid}`), cur = (await tx.get(cref)).data(), fd = await tx.get(db.doc(`friends/${P.uid}/of/${N.uid}`));
           if (fd.exists && !(cur && chalLive(cur, now))) { tx.set(cref, { from: P.uid, to: N.uid, fromName: P.name, toName: N.name, seed: l.seed, ghost: x.gh, t: x.gt || x.fin.t, fromScore: x.fin.s, fromFruit: P.fruit, level: 10, status: 'open', created: now, expires: now + CHALLENGE_MS, live: 1, lobby: id }); chal = cid; note = { to: N.uid, by: P.name, id: cid }; } } }
-      res = { kind: 'noshow', who, chal: !!chal };
+      res = Object.assign({ kind: 'noshow', who, chal: !!chal }, l.kind === 'rnd' ? await netNoShow(tx, l, A, B, a, b, who, now) : {}); /* v0.36 net S3/S10 */
     } else {
-      const fin = x => x.fin ? { s: x.fin.s, t: x.fin.t, quit: !!x.fin.quit, died: !!x.fin.died } : { s: x.s || 0, t: x.t || 0, cut: true }, fa = fin(a), fb = fin(b), ver = ldVerApply(V, A, B, a, b, fa, fb) /* v0.32.11 WP5: may lower fa.s / fb.s */, r = await ldRecordTx(tx, A.uid, B.uid, fa, fb, 'live', now);
-      res = Object.assign({ kind: 'live', a: Object.assign({ name: A.name }, fa), b: Object.assign({ name: B.name }, fb), win: r.win, counted: r.counted, why: r.why, rec: r.rec, stA: r.stA, stB: r.stB }, ver ? { ver } : {});
+      const fin = x => x.fin ? { s: x.fin.s, t: x.fin.t, quit: !!x.fin.quit, died: !!x.fin.died } : { s: x.s || 0, t: x.t || 0, cut: true }, fa = fin(a), fb = fin(b), ver = ldVerApply(V, A, B, a, b, fa, fb) /* v0.32.11 WP5: may lower fa.s / fb.s */, r = await ldRecordTx(tx, A.uid, B.uid, fa, fb, l.kind === 'rnd' ? 'rnd' : 'live', now, !!(ver && ver.ok === 1)); trn = r.notes || null; /* v0.36 net */
+      res = Object.assign({ kind: 'live', a: Object.assign({ name: A.name }, fa), b: Object.assign({ name: B.name }, fb), win: r.win, counted: r.counted, why: r.why, rec: r.rec, stA: r.stA, stB: r.stB }, ver ? { ver } : {}, r.pa ? { pa: r.pa, pb: r.pb } : {}, r.tr ? { tr: r.tr } : {}); /* v0.36 net */
     }
-    tx.update(lref, { res, state: 'done', doneAt: now }); return { l: Object.assign({}, l, { res, state: 'done', doneAt: now }), note, fresh: res.kind };
+    tx.update(lref, { res, state: 'done', doneAt: now }); return { l: Object.assign({}, l, { res, state: 'done', doneAt: now }), note, fresh: res.kind, trn };
   });
   if (out && out.fresh) await statBump(out.fresh === 'live' ? { ldFin: 1 } : { ldNo: 1 }); // v0.32.8 stats: only the call that wrote the result counts
   if (out && out.fresh && out.l && out.l.rt === 1) await ldRtDel(id); // v0.32.10: the live view's room goes with the result
-  if (out && out.note) { try { await noteTo(out.note.to, { type: 'challenge', v: 2, by: out.note.by, id: out.note.id }); } catch (e) {} } // the friend's existing challenge card (v0.32.3)
+  if (out && out.note) { try { await noteTo(out.note.to, { type: 'challenge', v: 2, by: out.note.by, id: out.note.id }); } catch (e) {} }
+  if (out && out.trn) for (const n of out.trn) { try { await noteTo(n.to, Object.assign({ nid: 'tr_' + id + '_' + n.to }, n.note)); } catch (e) {} } // v0.36 net S4: the trophy notes after the transaction, each once with its id // the friend's existing challenge card (v0.32.3)
   return out ? out.l : null;
 }
 function ldPts(p) { const a = (Array.isArray(p) ? p : []).slice(0, LD_PTS * 3).map(v => Math.round(Number(v) || 0)); for (let i = 0; i < a.length; i += 3) { a[i] = Math.max(-50, Math.min(410, a[i])); a[i + 1] = Math.max(-50, Math.min(1050, a[i + 1])); a[i + 2] = Math.max(0, Math.min(1e6, a[i + 2] || 0)); } return a.slice(0, a.length - a.length % 3); }
@@ -763,10 +892,10 @@ async function ldAction(action, uid, body, req, res, rawUid) { // every live-due
   if (action === 'ldpoll') { // { busy, lang, hide } -> { inv, out, lobby }: presence (written at most every LD_SEEN_WRITE_MS), my invite inbox, my invite, my lobby
     const pref = db.doc(`profiles/${uid}`), p = (await pref.get()).data() || {}, busy = !!body.busy, hide = !!body.hide, upd = {};
     if (!((p.ldSeen || 0) > now - LD_SEEN_WRITE_MS) || !!p.ldBusy !== busy || !!p.ldHide !== hide) Object.assign(upd, { ldSeen: now, ldBusy: busy, ldHide: hide });
-    if ((p.lv || 0) < 1) upd.lv = 1;
+    { const lv36 = body.d21 === 1 || body.d21 === true ? 2 : 1; if ((p.lv || 0) < lv36) upd.lv = lv36; } /* v0.36 net: lv 2 = this app pauses a run for a live invite (D21) */
     let inv = null, out = null, lobby = null;
-    if (p.ldIn && p.ldIn.id) { if ((p.ldIn.exp || 0) > now) inv = { id: p.ldIn.id, name: playerName(p.ldIn.name), exp: p.ldIn.exp, again: !!p.ldIn.again, fid: p.ldIn.from || '' }; else upd.ldIn = null; }
-    if (p.ldOut) { const x = (await db.doc(`ldinv/${p.ldOut}`).get()).data(); if (!x) upd.ldOut = ''; else { const st = x.state === 'open' && (x.exp || 0) <= now ? 'gone' : x.state; out = { id: p.ldOut, name: playerName(x.toName), fid: x.to, state: st, exp: x.exp || 0, lobby: x.lobby || '' }; if (st !== 'open') upd.ldOut = ''; } }
+    if (p.ldIn && p.ldIn.id) { if ((p.ldIn.exp || 0) > now) inv = { id: p.ldIn.id, name: playerName(p.ldIn.name), exp: p.ldIn.exp, again: !!p.ldIn.again, fid: p.ldIn.from || '', rnd: !!p.ldIn.rnd, lob: p.ldIn.lob || '' /* v0.36 net */ }; else upd.ldIn = null; }
+    if (p.ldOut) { const x = (await db.doc(`ldinv/${p.ldOut}`).get()).data(); if (!x) upd.ldOut = ''; else { const st = x.state === 'open' && (x.exp || 0) <= now ? 'gone' : x.state; out = { id: p.ldOut, name: playerName(x.toName), fid: x.to, state: st, exp: x.exp || 0, lobby: x.lobby || '', lob: x.rnd || '', why: x.why || '' /* v0.36 net */ }; if (st !== 'open') upd.ldOut = ''; } }
     if (p.ldLobby) { const id = p.ldLobby; let l = (await db.doc(`ldlobby/${id}`).get()).data();
       if (l && l.state === 'go' && !l.res && (l.m || []).some(s => s.uid === uid) && now >= (l.startAt || 0) + LD_SETTLE_POLL_MS) { const s2 = await ldSettle(id, now, l); if (s2) l = s2; } // a duel nobody reports any more is settled by a member's poll
       if (l) { const c = ldRo(l, now); c.id = id; let started = false; if (c.state === 'go' && !c.res && c.m.some(s => s.uid === uid)) started = (await db.doc(`ldlobby/${id}/live/${uid}`).get()).exists;
@@ -779,18 +908,20 @@ async function ldAction(action, uid, body, req, res, rawUid) { // every live-due
   }
   if (action === 'ldfriends') { // -> { on: [{ uid, lv, on, busy, pu }] }: the green dots while Vrienden is open (friends only)
     const list = await db.collection(`friends/${uid}/of`).get(), docs = list.docs.length ? await db.getAll(...list.docs.map(d => db.doc(`profiles/${d.id}`))) : [];
-    return J({ ok: true, on: docs.filter(d => d.exists).map(d => { const p = d.data(); return { uid: d.id, lv: (p.lv || 0) >= 1, on: ldOnline(p, now), busy: !!p.ldBusy && ldOnline(p, now), pu: ldPushable(p, now) }; }) });
+    return J({ ok: true, on: docs.filter(d => d.exists).map(d => { const p = d.data(); return { uid: d.id, lv: (p.lv || 0) >= 1, d21: (p.lv || 0) >= 2 /* v0.36 net */, on: ldOnline(p, now), busy: !!p.ldBusy && ldOnline(p, now), pu: ldPushable(p, now) }; }) });
   }
   if (action === 'ldinvite') { // { to, again } -> { id, exp, here, pushed } | { ok: false, error, ... }; one transaction, so crossing or simultaneous invites can never both pass
     const to = String(body.to || '').slice(0, 128); if (!to || to === uid || to.includes('/')) { res.status(400).json({ error: 'uid', now }); return true; }
     const mref = db.doc(`profiles/${uid}`), oref = db.doc(`profiles/${to}`), lim = db.doc(`limits/ldinv_${uid}`);
+    const lob36 = body.again && body.lob ? ldClean(body.lob) : ''; if (lob36 && await nmBlocked(uid, to)) return J({ ok: false, error: 'notfriend' }); // v0.36 net: the rematch of a random duel (duels 5.3)
     const out = await db.runTransaction(async tx => {
+      const LB36 = lob36 ? (await tx.get(db.doc(`ldlobby/${lob36}`))).data() : null, rndOk = !!LB36 && LB36.kind === 'rnd' && !!LB36.res && LB36.res.kind === 'live' && (LB36.m || []).some(s => s.uid === uid) && (LB36.m || []).some(s => s.uid === to) && now - (LB36.doneAt || 0) < LD_AGAIN_MS; /* v0.36 net: read first */
       const fd = await tx.get(db.doc(`friends/${uid}/of/${to}`)), md = await tx.get(mref), od = await tx.get(oref), L = (await tx.get(lim)).data() || {}, mp = md.data() || {}, op = od.data() || {};
       const xo = mp.ldOut ? (await tx.get(db.doc(`ldinv/${mp.ldOut}`))).data() : null, lm = mp.ldLobby ? (await tx.get(db.doc(`ldlobby/${mp.ldLobby}`))).data() : null, lo = op.ldLobby ? (await tx.get(db.doc(`ldlobby/${op.ldLobby}`))).data() : null;
       const ms = (mp.ldMiss || {})[to] || null, px = ms && ms.id ? (await tx.get(db.doc(`ldinv/${ms.id}`))).data() : null; // my previous invite to this friend
       const missN = !ms ? 0 : !px ? 0 : px.state === 'open' && (px.exp || 0) <= now ? (ms.n || 0) + 1 : px.state === 'cancel' ? (ms.n || 0) : 0; // unanswered invites in a row (Niet nu or no reaction); an accept or a refusal ends the row, a cancel leaves it
       const myLobby = !!lm && ldAlive(ldRo(lm, now), now), day = ldDay(now), no = (mp.ldNo || {})[to];
-      if (!fd.exists) return { error: 'notfriend' };
+      if (!fd.exists && !rndOk) return { error: 'notfriend' }; /* v0.36 net */
       if (!((op.lv || 0) >= 1)) return { error: 'oldapp' };
       if (mp.ldIn && mp.ldIn.from === to && (mp.ldIn.exp || 0) > now) return { error: 'theyasked', id: mp.ldIn.id }; // both tapped Live duel: the client accepts the friend's invite
       if (myLobby && await ldHeldTx(tx, lm, mp.ldLobby, uid, now)) return { error: 'inlobby', lobby: mp.ldLobby }; // v0.33.2 ld332 S3: not for a go lobby whose seat of mine ended (the pointer stays for the result)
@@ -799,22 +930,23 @@ async function ldAction(action, uid, body, req, res, rawUid) { // every live-due
       if (inLobby && !op.ldHide) return { error: 'busy', same: op.ldLobby === mp.ldLobby ? (hi.play ? 2 : 1) : 0 }; // a friend in a lobby is busy, never "offline" (a hidden friend keeps the order below); v0.33.2 ld332 fix1: same = her seat in our own interrupted duel (fix2 RR1-2: 2 it still beats, 1 it does not)
       if (!ldOnline(op, now) && !ldPushable(op, now)) return { error: 'offline' };
       if ((op.ldIn && op.ldIn.id && (op.ldIn.exp || 0) > now) || inLobby) return { error: 'busy', same: inLobby && op.ldLobby === mp.ldLobby ? (hi.play ? 2 : 1) : 0 }; // v0.33.2 ld332 fix1 (fix2 RR1-2)
-      if (no && no.day === day && (no.n || 0) >= LD_NO_DAY) return { error: 'noday' };
-      if (no && now - (no.at || 0) < LD_NO_MS) return { error: 'soon', why: 'no', wait: Math.ceil((no.at + LD_NO_MS - now) / 1000) };
+      if (no && (no.until ? now < no.until : no.day === day && (no.n || 0) >= LD_NO_DAY)) return { error: 'noday' }; /* v0.36 net S12: Negeer vandaag lasts until the friend's midnight */
+      if (no && !no.until && now - (no.at || 0) < LD_NO_MS) return { error: 'soon', why: 'no', wait: Math.ceil((no.at + LD_NO_MS - now) / 1000) };
       const again = !!body.again && !!mp.ldDone && mp.ldDone.with === to && now - (mp.ldDone.at || 0) < LD_AGAIN_MS;
       if (!again && !ldDoneWith(mp, lm, to, now) && mp.ldLast && mp.ldLast.to === to && now - (mp.ldLast.at || 0) < LD_SAME_MS) return { error: 'soon', why: 'same', wait: Math.ceil((mp.ldLast.at + LD_SAME_MS - now) / 1000) }; // v0.33.2 ld332 fix1: not right after our duel ended (that wait was for its invite)
       if (missN >= LD_MISS_MAX && now - (ms.at || 0) < LD_MISS_MS) return { error: 'soon', why: 'miss', wait: Math.ceil((ms.at + LD_MISS_MS - now) / 1000) }; // two invites in a row without an answer: the next one 30 minutes after the last (the friend can still invite me)
       let start = L.start || 0, n = L.n || 0; if (!(now >= start && now - start < HOUR_MS)) { start = now; n = 0; } if (n >= LD_INV_HOUR) return { error: 'slow' }; // 10 an hour; an accepted invite gives its count back (ldanswer), so rematches are unlimited
       const id = ldId(), exp = now + LD_INV_MS, fromName = playerName(mp.name), toName = playerName(op.name);
       tx.set(lim, { start, n: n + 1 });
-      tx.set(db.doc(`ldinv/${id}`), { from: uid, to, fromName, toName, created: now, exp, state: 'open', lobby: '', again, answered: 0, expireAt: new Date(exp + LD_KEEP_MS) });
-      tx.set(oref, { ldIn: { id, from: uid, name: fromName, exp, again } }, { merge: true });
+      tx.set(db.doc(`ldinv/${id}`), { from: uid, to, fromName, toName, created: now, exp, state: 'open', lobby: '', again, answered: 0, ...(rndOk ? { rnd: lob36 } : {}) /* v0.36 net */, expireAt: new Date(exp + LD_KEEP_MS) });
+      tx.set(oref, { ldIn: Object.assign({ id, from: uid, name: fromName, exp, again }, rndOk ? { rnd: 1, lob: lob36 } : {}) /* v0.36 net */ }, { merge: true });
       tx.set(mref, Object.assign({ ldOut: id, ldLast: { to, at: now }, ldMiss: Object.assign({}, mp.ldMiss || {}, { [to]: { id, n: missN, at: now } }) }, lm && !myLobby ? Object.assign({ ldLobby: '' }, ldPrevOf(lm, mp.ldLobby, mp, uid)) /* v0.33.2 ld332 fix2 RR1-1: a started duel no poll reported yet stays in ldPrev */ : {}), { merge: true });
-      return { id, exp, fromName, here: ldHere(op, now), hid: !!op.ldHide, mu: pnMuted(op, uid) }; // v0.33.2 mu: she muted me
+      return { id, exp, fromName, here: ldHere(op, now), hid: !!op.ldHide, mu: pnMuted(op, uid), rnd: rndOk, op /* v0.36 net */ }; // v0.33.2 mu: she muted me
     });
     if (out.error) return J(Object.assign({ ok: false }, out));
     await statBump({ ldInv: 1 }); // v0.32.8 stats
-    const pushed = out.here || out.mu ? 0 : await ldPushTo(to, { k: 'ldinv', n: out.fromName, id: out.id, exp: out.exp }); // push only when the friend's app is not open
+    await inPing(to, 'ld', out.op); // v0.36 net: the invited friend's open game knows at once (D21)
+    const pushed = out.here || out.mu || out.rnd /* v0.36 net: never a push to a stranger */ ? 0 : await ldPushTo(to, { k: 'ldinv', n: out.fromName, id: out.id, exp: out.exp }); // push only when the friend's app is not open
     await ldRtSweep(now); // v0.32.10: old RTDB rooms (throttled: once per 10 min per instance)
     return J({ ok: true, id: out.id, exp: out.exp, here: out.here && !out.hid, pushed: out.hid && out.here ? 1 : pushed }); // a friend who hides her online status: the reply is the same whether her game is open (the card) or closed (the push)
   }
@@ -834,16 +966,18 @@ async function ldAction(action, uid, body, req, res, rawUid) { // every live-due
       const li = ip.ldLobby ? (await tx.get(db.doc(`ldlobby/${ip.ldLobby}`))).data() : null, lm = mp.ldLobby ? (await tx.get(db.doc(`ldlobby/${mp.ldLobby}`))).data() : null;
       const limRef = db.doc(`limits/ldinv_${x.from}`), LM = body.yes ? (await tx.get(limRef)).data() : null;
       if (x.state !== 'open' || (x.exp || 0) <= now) { if (mp.ldIn && mp.ldIn.id === id) tx.set(mref, { ldIn: null }, { merge: true }); return { error: x.state === 'cancel' ? 'cancel' : 'gone' }; }
-      if (!body.yes) { const old = (ip.ldNo || {})[uid] || {}, day = ldDay(now); tx.update(iref, { state: 'no', answered: now }); tx.set(mref, { ldIn: null }, { merge: true });
-        tx.update(ipref, { ['ldNo.' + uid]: { at: now, day, n: (old.day === day ? old.n || 0 : 0) + 1 } }); return { refused: true }; }
+      if (!body.yes) { const old = (ip.ldNo || {})[uid] || {}, day = ldDay(now), later = body.later === true, mute = body.mute === 'day', ut = Math.floor(Number(body.until) || 0); /* v0.36 net D21: Nee, nu niet (later) and Negeer vandaag (mute) */
+        tx.update(iref, Object.assign({ state: 'no', answered: now }, later ? { why: 'later' } : mute ? { why: 'mute' } : {})); tx.set(mref, { ldIn: null }, { merge: true });
+        if (mute) tx.update(ipref, { ['ldNo.' + uid]: Object.assign({ at: now, day, n: LD_NO_DAY }, ut > 0 ? { until: Math.max(now, Math.min(now + LD_MUTE_MAX_MS, ut)) } : {}) }); /* S12: until the challenged player's local midnight, clamped to 24 h */
+        else if (!later) tx.update(ipref, { ['ldNo.' + uid]: { at: now, day, n: (old.day === day ? old.n || 0 : 0) + 1 } }); return { refused: true }; }
       if (li && ldAlive(ldRo(li, now), now) && await ldHeldTx(tx, li, ip.ldLobby, x.from, now)) return { error: 'busy' }; // the inviter is in another lobby meanwhile (v0.33.2 ld332 S3: not one whose seat of the inviter ended)
       if (lm && ldAlive(ldRo(lm, now), now) && await ldHeldTx(tx, lm, mp.ldLobby, uid, now)) return { error: 'inlobby', lobby: mp.ldLobby }; // v0.33.2 ld332 S3
-      const here = ldHere(ip, now), L = { kind: 'duel', cap: 2, min: 2, host: x.from, inv: id, created: now, state: 'wait', opts: { powers: false, fruit: 'any', level: 10, ms: LD_RUN_MS }, countEnd: 0, startAt: 0, seed: '', res: null, kicked: [], closedWhy: '', closedAt: 0, doneAt: 0, pn: {}, expireAt: new Date(now + LD_KEEP_MS),
-        m: [{ uid: x.from, name: playerName(x.fromName), fruit: ldFruit(ip.fruit), role: 'host', joined: false, seen: 0, left: false, leftAt: 0, dev: '', v: 0, pw: [], pushAt: here ? 0 : now, chk: now },
+      const here = ldHere(ip, now), L = { kind: x.rnd ? 'rnd' : 'duel', ...(x.rnd ? { guest: uid } : {}) /* v0.36 net: a rnd rematch */, cap: 2, min: 2, host: x.from, inv: id, created: now, state: 'wait', opts: { powers: false, fruit: 'any', level: 10, ms: LD_RUN_MS }, countEnd: 0, startAt: 0, seed: '', res: null, kicked: [], closedWhy: '', closedAt: 0, doneAt: 0, pn: {}, expireAt: new Date(now + LD_KEEP_MS),
+        m: [{ uid: x.from, name: playerName(x.fromName), fruit: ldFruit(ip.fruit), role: 'host', joined: false, seen: 0, left: false, leftAt: 0, dev: '', v: 0, pw: [], pushAt: here || x.rnd ? 0 : now, chk: now },
           { uid, name: playerName(mp.name || x.toName), fruit: ldFruit(body.fruit), role: 'guest', joined: true, seen: now, left: false, leftAt: 0, dev: rawUid || uid, v: clampInt(body.v, 0, 99), aw: ldAwOf(body.aw) /* v0.32.11 WP5 */, pw: ldPw(body.pw), pushAt: 0, chk: now }] };
       if (LM && (LM.n || 0) > 0 && now - (LM.start || 0) < HOUR_MS) tx.set(limRef, { start: LM.start, n: LM.n - 1 }); // Pieter: friend duels are unlimited; only invites nobody accepted count toward the 10 an hour
       tx.update(iref, { state: 'yes', answered: now, lobby: lid }); tx.set(db.doc(`ldlobby/${lid}`), L); tx.set(mref, Object.assign({ ldIn: null, ldLobby: lid }, ldPrevOf(lm, mp.ldLobby, mp, uid)), { merge: true }); tx.set(ipref, Object.assign({ ldLobby: lid }, ldPrevOf(li, ip.ldLobby, ip, x.from)), { merge: true }); /* v0.33.2 ld332 fix1: ldPrev (fix2 RR1-1: also a settled duel no poll reported yet) */ // the inviter's ldOut stays: his next ldpoll reports 'yes' once and clears it
-      return { l: Object.assign({}, L, { id: lid }), push: here ? null : { uid: x.from, n: L.m[1].name } };
+      return { l: Object.assign({}, L, { id: lid }), push: here || x.rnd ? null : { uid: x.from, n: L.m[1].name } }; /* v0.36 net: never a push to a stranger */
     });
     if (out.error) return NO(out.error, out.lobby ? { lobby: out.lobby } : null);
     if (out.refused) return J({ ok: true, refused: true });
@@ -872,7 +1006,7 @@ async function ldAction(action, uid, body, req, res, rawUid) { // every live-due
           if (body.start && l.host === uid && ['wait', 'count'].includes(l.state) && !body.leave && me.joined && !me.rd) { me.rd = now; ch = true; } // v0.32.8: Start nu of an older host (v0.32.5-0.32.7) = the host is Klaar; it never ends the guest's 90 s
           { const st0 = l.state; if (ldEval(l, now)) ch = true; if (st0 !== 'go' && l.state === 'go') went = true; } me = l.m.find(s => s.uid === uid); // v0.32.8 stats: went = this call fixed the start
           if (['wait', 'count'].includes(l.state)) for (const s of l.m) { // the push decision: one push per seat that is away while another is in
-            const st = ldSeat(l, s, now), w = l.m.find(o => o !== s && ldSeat(l, o, now).isIn); if (st.isIn || s.pushAt || !w || s.left) continue;
+            if (l.kind === 'rnd') continue; /* v0.36 net: never a push in a random lobby */ const st = ldSeat(l, s, now), w = l.m.find(o => o !== s && ldSeat(l, o, now).isIn); if (st.isIn || s.pushAt || !w || s.left) continue;
             if (s.joined) { if (now - st.from < LD_PUSH_AFTER_MS) continue; }
             else { if (now - (s.chk || 0) < LD_CHK_MS) continue; s.chk = now; ch = true; const sp = (await tx.get(db.doc(`profiles/${s.uid}`))).data() || {}; if (ldHere(sp, now)) continue; } // a never-joined seat: only when its app is not open
             s.pushAt = now; ch = true; pushes.push({ uid: s.uid, n: w.name, exp: now + LD_RETURN_MS }); } // the seat's 2 minutes count from this push (ldSeat)
@@ -995,7 +1129,7 @@ async function deleteAccount(uid, opt) { // opt { rawUid, dryRun } -> { docs, fi
   if (!uid || String(uid).includes('/')) throw new Error('uid');
   const ids = await delAuthIds(uid, opt.rawUid), mine = new Set(ids), holds = s => typeof s === 'string' && s.split(/[-_]/).some(p => mine.has(p));
   if (!dry) await delCommit(ids.map(id => ['set', db.doc(`devices/${id}`), { gone: true, done: false, of: uid, at: now, expireAt: new Date(now + DEL_TOMB_MS) }])); // first: no other call of this account writes any more
-  const ops = { early: [], late: [], final: [] }, seen = new Map(), partners = new Set(), invIds = new Set(), lobIds = new Set(), rtLobs = []; // v0.32.10 rtLobs: lobbies with an RTDB room
+  let inAny36 = false; /* v0.36 net */ const ops = { early: [], late: [], final: [] }, seen = new Map(), partners = new Set(), invIds = new Set(), lobIds = new Set(), rtLobs = []; // v0.32.10 rtLobs: lobbies with an RTDB room
   const kill = (ref, kind, where, sure) => { if (seen.has(ref.path)) return; seen.set(ref.path, { ref, kind, where: where || 'early', sure: !!sure }); };
   const other = p => { if (typeof p === 'string' && p && !p.includes('/') && !mine.has(p)) partners.add(p); };
   // scanned once for every id: the days of the old day duel, the tournament groups, the paid pairs (ids only) and the refusals
@@ -1020,17 +1154,17 @@ async function deleteAccount(uid, opt) { // opt { rawUid, dryRun } -> { docs, fi
     { const [taf, tat] = await Promise.all([q('tastes', 'from'), q('tastes', 'to')]); for (const d of taf.docs.concat(tat.docs)) { const t = d.data() || {}; other(t.from); other(t.to); kill(d.ref, 'friends', 'early', true); } } // v0.33.2 proeven (the partners' proef notes go with their id)
     for (const d of links.docs) kill(d.ref, 'devices', 'early', true);
     for (const d of ivf.docs.concat(ivt.docs)) { const v = d.data() || {}; other(v.from); other(v.to); invIds.add(d.id); if (v.lobby) lobIds.add(ldClean(v.lobby)); kill(d.ref, 'live', 'late', true); } // an invite is the anchor of its lobby
-    for (const d of lobH.docs) lobIds.add(d.id); if (p && p.ldLobby) lobIds.add(ldClean(p.ldLobby));
+    for (const d of lobH.docs) lobIds.add(d.id); for (const d of (await q('ldlobby', 'guest')).docs) lobIds.add(d.id); /* v0.36 net: a random lobby where X was the guest */ if (p && p.ldLobby) lobIds.add(ldClean(p.ldLobby));
     for (const d of hist.docs) kill(d.ref, 'save', 'early', true);
-    for (const [c, kind] of [['saves', 'save'], ['duelwin', 'duels'], ['duelsum', 'duels'], ['duelstats', 'duels'], ['ldpush', 'push'], ['results', 'tourney'], ['players', 'tourney']]) kill(db.doc(`${c}/${X}`), kind);
-    for (const k of ['find', 'req', 'ldinv', 'ldpushin']) kill(db.doc(`limits/${k}_${X}`), 'limits');
+    for (const [c, kind] of [['saves', 'save'], ['duelwin', 'duels'], ['duelsum', 'duels'], ['duelstats', 'duels'], ['ldpush', 'push'], ['results', 'tourney'], ['players', 'tourney'], ['rqwait', 'live'], ['trophies', 'duels'] /* v0.36 net */]) kill(db.doc(`${c}/${X}`), kind);
+    for (const k of ['find', 'req', 'ldinv', 'ldpushin', 'rq', 'passed' /* v0.36 net */]) kill(db.doc(`limits/${k}_${X}`), 'limits');
     { const [rpa, rpb] = await Promise.all([q('reports', 'reportedUid'), q('reports', 'byUid')]); // v0.32.9 integration (names data in the deletion): reports about and by this account, its report summary, block list and report limit
       for (const d of rpa.docs.concat(rpb.docs)) kill(d.ref, 'reports', 'early', true); kill(db.doc(`repsum/${X}`), 'reports'); kill(db.doc(`blocks/${X}`), 'blocks'); kill(db.doc(`limits/rep_${X}`), 'limits'); }
     for (const g of groups.docs) kill(db.doc(`groups/${g.id}/scores/${X}`), 'tourney');
     for (let i = 0; i < days.length; i += 20) { const part = days.slice(i, i + 20); for (const day of part) kill(db.doc(`duels/${day.id}/entries/${X}`), 'duels'); // the old day duel (older clients)
       const qs = await Promise.all(part.flatMap(day => ['from', 'to'].map(f => db.collection(`duels/${day.id}/challenges`).where(f, '==', X).get())));
       for (const s of qs) for (const d of s.docs) { const c = d.data() || {}; other(c.from); other(c.to); kill(d.ref, 'duels', 'early', true); } }
-    if (p) kill(pref, 'profile', 'final', true);
+    if (p && ((p.inAt || 0) > 0 || (p.lv || 0) >= 2)) inAny36 = true; /* v0.36 net */ if (p) kill(pref, 'profile', 'final', true);
   }
   { const ls = [...lobIds].filter(Boolean), docs = ls.length ? await db.getAll(...ls.map(id => db.doc(`ldlobby/${id}`))) : []; // the lobbies: every seat's live document, then the lobby
     for (const s of docs) { if (!s.exists) continue; const l = s.data() || {}; if (l.rt === 1) rtLobs.push(s.id); for (const m of (l.m || []).concat(l.kicked || [])) other(m && m.uid);
@@ -1050,10 +1184,13 @@ async function deleteAccount(uid, opt) { // opt { rawUid, dryRun } -> { docs, fi
   { const hs = new Set(ids.map(x => pnHash(x))), ps = [...partners]; // v0.33.2 push332: this account's code leaves its friends' day counters (ldpush/{friend}.cnt.by)
     for (let i = 0; i < ps.length; i += DEL_READ) for (const s of await db.getAll(...ps.slice(i, i + DEL_READ).map(id => db.doc(`ldpush/${id}`)))) { if (!s.exists || seen.has(s.ref.path)) continue;
       const by = (((s.data() || {}).cnt || {}).by) || {}, u = {}; for (const k of Object.keys(by)) if (hs.has(k)) u['cnt.by.' + k] = FV.delete(); if (Object.keys(u).length) { upd.push(['upd', s.ref, u]); cnt.fields += Object.keys(u).length; } } }
+  { const ps = [...partners]; // v0.36 net: X leaves the partners' trophy documents and the served-rivals lists (S1) of everybody
+    for (let i = 0; i < ps.length; i += DEL_READ) for (const s of await db.getAll(...ps.slice(i, i + DEL_READ).map(id => db.doc(`trophies/${id}`)))) { if (!s.exists || seen.has(s.ref.path)) continue; const t = s.data() || {}, u = {}; for (const X of ids) if (t[X] !== undefined) u[X] = FV.delete(); if (Object.keys(u).length) { upd.push(['upd', s.ref, u]); cnt.fields += Object.keys(u).length; } }
+    for (const X of ids) for (const d of (await db.collection('profiles').where('rivSrv', 'array-contains', X).get()).docs) { if (seen.has(d.ref.path)) continue; upd.push(['upd', d.ref, { rivSrv: ((d.data() || {}).rivSrv || []).filter(u => !mine.has(u)) }]); cnt.fields++; } }
   if (dry) { cnt.auth = ids.length; return cnt; }
   await delCommit(upd.concat(ops.early, ops.late, ops.final), cnt);
   for (const id of ids) { try { await admin.auth().deleteUser(id); cnt.auth++; } catch (e) { const c = e && (e.code || (e.errorInfo && e.errorInfo.code)); if (c !== 'auth/user-not-found') throw e; } } // a missing user is deleted already
-  await Promise.all(rtLobs.map(ldRtDel)); // v0.32.10: the live view's rooms, after the auth deletion, in parallel, 3 s at most (errors ignored, not counted in the report)
+  await Promise.all(rtLobs.map(ldRtDel)); if (inAny36) await inDel(ids); /* v0.36 net S2: the realtime ping node of every id (only an account that ever listened has one) */ // v0.32.10: the live view's rooms, after the auth deletion, in parallel, 3 s at most (errors ignored, not counted in the report)
   await delCommit(ids.map(id => ['set', db.doc(`devices/${id}`), { gone: true, done: true, at: now, expireAt: new Date(now + DEL_TOMB_MS) }])); // done: no uid any more, only the flag
   return cnt;
 }
@@ -1073,6 +1210,7 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
   const body = req.body || {}, action = body.action, week = isoWeek(new Date());
   { const pv = String(body.prevUid || ''); if (pv && pv !== rawUid && /^[A-Za-z0-9_\-]{1,128}$/.test(pv)) { let gone = false; try { const pd = (await db.doc(`devices/${pv}`).get()).data(); gone = !!(pd && pd.gone); } catch (e) {} if (gone) { res.status(401).json({ error: 'gone' }); return; } } } // v0.32.9 fixer (review of the integration): the device's last uid belongs to a deleted account (its Firebase user is gone, the save is not)
   try {
+    if (/^rq[a-z]+$/.test(String(action || '')) && await rqAction(action, uid, body, res, rawUid)) return; /* v0.36 net: the random-duel waiting list */
     if (/^ld[a-z]+$/.test(String(action || '')) && await ldAction(action, uid, body, req, res, rawUid)) return;
     if (/^nm[a-z]+$/.test(String(action || '')) && await nmAction(action, uid, body, res, req)) return; // v0.32.9 names: report, block // v0.32.5 live duels (rawUid: the device, for the seat binding)
     if (action === 'deleteMe') { // v0.32.9: the account and all its data; only the caller's own identity (a uid in the body is ignored)
@@ -1082,20 +1220,20 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
     if (action === 'hello') { // v0.32: what this server can do, and what waits for me (friend requests, friend duels); v0.32.3: and how many notes and rewards wait (friends hands them out)
       const [rin, cin, mine] = await Promise.all([freshRequests(uid), db.collection('challenges').where('to', '==', uid).where('status', '==', 'open').limit(10).get(), db.doc(`profiles/${uid}`).get()]);
       const now = Date.now(), p = mine.data() || {}, notes = (Array.isArray(p.notes) ? p.notes.length : 0) + (Array.isArray(p.pending) ? p.pending.length : 0);
-      if (p.code && !p.firstMs) { const f = await ldFirstMs(uid, now); if (f) await db.doc(`profiles/${uid}`).set({ firstMs: f }, { merge: true }); } // v0.32.5: the account's age from Firebase Auth, once
+      const in36 = await netHelloIn(uid, rawUid, body, mine, p, now); /* v0.36 net: inAt at most once a day, the linked-device cache (S7, review NET-R1) */ if (p.code && !p.firstMs) { const f = await ldFirstMs(uid, now); if (f) await db.doc(`profiles/${uid}`).set({ firstMs: f }, { merge: true }); } // v0.32.5: the account's age from Firebase Auth, once
       if (p.lastStatDay !== statDay(now)) await statActive(uid, body.pf); // v0.32.8 stats: active today (pf app / web)
       await ldRtSweep(now); // v0.32.10: old RTDB rooms (throttled: once per 10 min per instance, 3 s at most)
-      const vk = ldVapid(), wp = !!(vk && ldWebPush); res.json({ ok: true, v: SERVER_V, caps: CAPS.concat(['live'], wp ? ['push'] : [], LD_POWERS.length ? ['ldpow'] : []), vapid: wp ? vk.publicKey : '', ...nmFlagOf(p), inbox: { req: rin.length, duel: cin.docs.filter(d => (d.data().expires || 0) > now).length, notes } });
+      const vk = ldVapid(), wp = !!(vk && ldWebPush); res.json({ ok: true, v: SERVER_V, caps: CAPS.concat(['live'], wp ? ['push'] : [], LD_POWERS.length ? ['ldpow'] : []), vapid: wp ? vk.publicKey : '', ...nmFlagOf(p), ...(in36 ? { inOk: 1 } : {}) /* v0.36 net */, inbox: { req: rin.length, duel: cin.docs.filter(d => (d.data().expires || 0) > now).length, notes } });
     } else if (action === 'submit') { // { ev, score, seconds, level, division, name }
       const ev = String(body.ev); if (!EVENTS.includes(ev) || ev !== eventOfWeek(week)) { res.status(400).json({ error: 'event' }); return; } await ldMark(uid); // v0.32.5: a played day (counted friend-duel wins need an active loser)
       const score = Math.max(0, Math.floor(Number(body.score) || 0)), seconds = Math.max(1, Number(body.seconds) || 1);
       if (score > seconds * MAX_PER_SEC[ev] + 50) { res.status(400).json({ error: 'implausible' }); return; }
-      const { group, div } = await groupFor(week, uid, Number(body.level) || 1, body.division);
+      const { group, div } = await groupFor(week, uid, clampInt(body.level, 1, 500), DIVISIONS.includes(body.division) ? body.division : ''); /* v0.36 net F6: level and division clamped like the puzzle branch (submit) */
       const ref = db.doc(`groups/${group}/scores/${uid}`), cur = (await ref.get()).data();
-      if (!cur || score > cur.score) await ref.set({ score, name: String(body.name || 'Fruit').slice(0, 20), level: Number(body.level) || 1, updated: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      if (!cur || score > cur.score) await ref.set({ score, name: String(body.name || 'Fruit').slice(0, 20), level: clampInt(body.level, 1, 500) /* v0.36 net F6 */, updated: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
       await statBump({ tr: 1 }); res.json({ ok: true, group, division: div, week }); // v0.32.8 stats
     } else if (action === 'ladder') { // the player's group, sorted; the client shows top 10 + neighbours
-      const { group, div } = await groupFor(week, uid, Number(body.level) || 1, body.division);
+      const { group, div } = await groupFor(week, uid, clampInt(body.level, 1, 500), DIVISIONS.includes(body.division) ? body.division : ''); /* v0.36 net F6: level and division clamped like the puzzle branch (ladder) */
       const snap = await db.collection(`groups/${group}/scores`).orderBy('score', 'desc').limit(DIV_SIZE).get();
       const rows = snap.docs.map(d => ({ id: d.id, name: nmShow(d.data().name), score: d.data().score, me: d.id === uid }));
       res.json({ ok: true, week, division: div, event: eventOfWeek(week), rows, rank: rows.findIndex(r => r.me) + 1 || null });
@@ -1147,7 +1285,8 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
         if (status === 'open' || status === 'playing' || nowMs - (c.created || 0) < 2 * 86400000) duels2.push({ id: d.id, mine, other: mine === 'from' ? c.to : c.from, otherName: mine === 'from' ? c.toName || '' : c.fromName || '', score: c.fromScore || 0, theirs: c.toScore || 0, status, expires: c.expires || 0, created: c.created || 0 }); }
       duels2.sort((a, b) => (b.created || 0) - (a.created || 0)); duels2.splice(40);
       const s = sum.data(); if (s && s.n > 0 && dayOk(body.day) && s.day !== body.day) { notes.push({ type: 'ghostsum', n: s.n, won: s.won || 0, day: s.day }); await sum.ref.set({ day: body.day, n: 0, won: 0 }); }
-      const ld = ldStatView(await db.doc(`duelstats/${uid}`).get()); res.json({ ok: true, code: me.code || '', friends, rewards, notes, challenges, requests, duels2, ld }); // v0.32.5: my counted wins
+      const ld = ldStatView(await db.doc(`duelstats/${uid}`).get()); const tr36 = await netTrMine(uid); for (const f of friends) { const r = recOf.get(f.uid) || {}; if ((r.tw || 0) > 0) f.tr = { w: r.tw || 0, t: trStep(r.tw || 0) }; } /* v0.36 net D25 */
+      res.json({ ok: true, code: me.code || '', friends, rewards, notes, challenges, requests, duels2, ld, tr: tr36 }); // v0.32.5: my counted wins
     } else if (action === 'duelfind' && body.v === 2) { // v0.32 { v: 2, day, level, seen: [seed], challenge? } -> { opp: { id, seed, name, fruit, level, score, t, ghost } } or null
       const now = Date.now(), cid = String(body.challenge || '').slice(0, 300);
       if (cid) { const cref = db.doc(`challenges/${cid}`); // the first fetch starts the friend duel (playing); only a second tap within CHALLENGE_GRACE_MS gets it again, so nobody replays known knives
@@ -1218,11 +1357,14 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
       const c = { from: uid, to: other, fromName, toName }; const settled = await settleChallenge(body.day, c, ref); await statBump({ fdSent: 1 }); res.json({ ok: true, settled }); // v0.32.8 stats
     } else if (action === 'rivals') { // { level, keep: [uid] } -> two players just above me (fresh views of the kept ones while the week lasts)
       const keep = (Array.isArray(body.keep) ? body.keep : []).map(String).slice(0, 2).filter(u => u && u !== uid);
+      const rp36 = (await db.doc(`profiles/${uid}`).get()).data() || {}, wk36 = isoWeek(new Date()), srv0 = rp36.rivWk === wk36 && Array.isArray(rp36.rivSrv) ? rp36.rivSrv : []; { const ok36 = []; for (const u of keep) if (await rivOk(uid, u, rp36)) ok36.push(u); keep.splice(0, keep.length, ...ok36); } // v0.36 net S1: only this week's served rivals or friends
       let rows = [];
       if (keep.length) { const docs = await db.getAll(...keep.map(u => db.doc(`profiles/${u}`))); rows = docs.filter(d => d.exists).map(d => profileView(d.id, d.data())); }
       if (rows.length < 2) { const lvl = clampInt(body.level, 1, 500); const snap = await db.collection('profiles').where('level', '>', lvl).orderBy('level', 'asc').limit(8).get();
         for (const d of snap.docs) { if (rows.length >= 2) break; if (d.id === uid || rows.some(r => r.uid === d.id)) continue; rows.push(profileView(d.id, d.data())); } }
-      { const nbR = await nmMine(uid); res.json({ ok: true, rivals: rows.filter(r => !nbR.has(r.uid)).slice(0, 2).map(zaalHide) }); } // v0.33.2: no Eetzaal for non-friends // v0.32.9: no blocked rival
+      { const nbR = await nmMine(uid), out36 = []; for (const r of rows) { if (out36.length >= 2) break; if (nbR.has(r.uid) || (await nmBlocks(r.uid)).some(e => e.u === uid)) continue; out36.push(r); } /* v0.36 net S1: blocked either way */
+        const srv36 = srv0.filter(u => !out36.some(r => r.uid === u)).concat(out36.map(r => r.uid)).slice(-RIV_SRV_MAX); if (rp36.rivWk !== wk36 || srv36.join() !== srv0.join()) await db.doc(`profiles/${uid}`).set({ rivSrv: srv36, rivWk: wk36 }, { merge: true }); /* the rivals served this week (S1) */
+        res.json({ ok: true, rivals: out36.map(zaalHide) }); } // v0.33.2: no Eetzaal for non-friends // v0.32.9: no blocked rival
     } else if (action === 'tip') { // { uid, day }: a tip for a friend's kitchen, once per friend per day; the receiver gets TIP_SAP by note
       const other = String(body.uid || '').slice(0, 128); if (!other || other === uid || !dayOk(body.day)) { res.status(400).json({ error: 'uid' }); return; }
       const [isFriend, mp] = await Promise.all([db.doc(`friends/${uid}/of/${other}`).get(), db.doc(`profiles/${uid}`).get()]); if (!isFriend.exists) { res.json({ ok: false, error: 'notfriend' }); return; }
@@ -1232,7 +1374,7 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
     } else if (action === 'proef') { await proefAction(uid, body, res); // v0.33.2 Weekkeuring
     } else if (action === 'passed') { // { uid }: tell a rival I passed them
       const other = String(body.uid || '').slice(0, 128); if (!other || other === uid) { res.status(400).json({ error: 'uid' }); return; }
-      if (await nmBlocked(uid, other)) { res.json({ ok: true }); return; } /* v0.32.9: no note between blocked players */ const mp = (await db.doc(`profiles/${uid}`).get()).data() || {}; await noteTo(other, { type: 'passed', by: String(mp.name || 'Een speler').slice(0, 16), level: mp.level || 1 }); res.json({ ok: true });
+      if (await nmBlocked(uid, other)) { res.json({ ok: true }); return; } /* v0.32.9: no note between blocked players */ if (!(await rivOk(uid, other)) || !(await rateOk(`passed_${uid}`, PASSED_DAY, 86400000))) { res.json({ ok: true }); return; } /* v0.36 net S1: only to a served rival or a friend, 10 a day */ const mp = (await db.doc(`profiles/${uid}`).get()).data() || {}; await noteTo(other, { type: 'passed', by: String(mp.name || 'Een speler').slice(0, 16), level: mp.level || 1 }); res.json({ ok: true });
     } else if (action === 'findplayer') { // v0.32 { q } -> up to 8 findable players: { ref, name, level, fruit, tag, friend }; nothing private
       const q = nameKeyOf(body.q); if (q.length < 2) { res.json({ ok: false, error: 'short' }); return; }
       if (!(await rateOk(`find_${uid}`, FIND_MAX, FIND_WINDOW_MS))) { res.json({ ok: false, error: 'slow' }); return; }
@@ -1243,28 +1385,28 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
       const nb = await nmHideSet(uid, docs.map(d => d.id)), players = docs.filter(d => d.id !== uid && !nb.has(d.id) && d.data().findable === true && d.data().ref).slice(0, 8).map(d => Object.assign(reqView(d.data()), { friend: mine.has(d.id) }));
       res.json({ ok: true, players });
     } else if (action === 'friendreq') { // v0.32 { ref }: ask a player found by name; if they asked me already, we are friends at once
-      const other = await byRef(body.ref); if (!other || other.data().findable !== true) { res.json({ ok: false, error: 'unknown' }); return; }
+      const lob36 = body.lob && !body.ref ? ldClean(body.lob) : '', other = lob36 ? await netLobPeer(uid, lob36) : await byRef(body.ref); if (!other || (!lob36 && other.data().findable !== true)) { res.json({ ok: false, error: 'unknown' }); return; } // v0.36 net S11: { lob } = the other seat of a settled random duel (no findable needed)
       const oid = other.id; if (oid === uid) { res.json({ ok: false, error: 'self' }); return; }
       if (await nmBlocked(uid, oid)) { res.json({ ok: false, error: 'unknown' }); return; } // v0.32.9: blocked (either way): no request
       const [isFriend, mpd, theirReq, myReq, refused, mine, theirs] = await Promise.all([db.doc(`friends/${uid}/of/${oid}`).get(), db.doc(`profiles/${uid}`).get(), db.doc(`requests/${uid}/in/${oid}`).get(), db.doc(`requests/${oid}/in/${uid}`).get(), db.doc(`requests/${uid}/refused/${oid}`).get(), db.collection(`friends/${uid}/of`).get(), db.collection(`friends/${oid}/of`).get()]);
       if (isFriend.exists) { res.json({ ok: true, already: true }); return; }
       const mp = mpd.data() || {}, op = other.data();
       if (mine.size >= MAX_FRIENDS || theirs.size >= MAX_FRIENDS) { res.json({ ok: false, error: 'friends' }); return; }
-      if (theirReq.exists) { const made = await makeFriends(uid, oid, mp, op); await noteTo(oid, { type: 'accepted', by: playerName(mp.name) }); res.json({ ok: true, friend: made.friend, reward: made.reward, mutual: true }); return; }
+      if (theirReq.exists) { const made = await makeFriends(uid, oid, mp, op); await noteTo(oid, { type: 'accepted', by: playerName(mp.name) }); await inPing(oid, 'fr', op); /* v0.36 net D22 */ res.json({ ok: true, friend: made.friend, reward: made.reward, mutual: true }); return; }
       if (refused.exists && (refused.data().at || 0) > Date.now() - REFUSED_MS) { res.json({ ok: false, error: 'unknown' }); return; } // refused: no new request (and no new note) for a week
       if (myReq.exists && reqFresh(myReq)) { res.json({ ok: true, sent: true }); return; } // asked already: no second note
       if ((await freshRequests(oid)).length >= REQ_IN_MAX) { res.json({ ok: false, error: 'full' }); return; } // only requests of the last two weeks fill the inbox
       if (!(await rateOk(`req_${uid}`, REQ_OUT_DAY, 86400000))) { res.json({ ok: false, error: 'slow' }); return; }
       const myRef = mp.ref || await ensureRef(uid), at = Date.now();
-      await Promise.all([db.doc(`requests/${oid}/in/${uid}`).set({ ref: myRef, name: playerName(mp.name), level: mp.level || 1, fruit: mp.fruit || 'appel', at }), db.doc(`requests/${uid}/out/${oid}`).set({ ref: op.ref, name: playerName(op.name), level: op.level || 1, fruit: op.fruit || 'appel', at })]);
-      await noteTo(oid, { type: 'request', by: playerName(mp.name) }); await pnPing(oid, { k: 'freq', n: playerName(mp.name), id: ldId() }, op); /* v0.33.2 */ res.json({ ok: true, sent: true });
+      await Promise.all([db.doc(`requests/${oid}/in/${uid}`).set({ ref: myRef, name: playerName(mp.name), level: mp.level || 1, fruit: mp.fruit || 'appel', at }), db.doc(`requests/${uid}/out/${oid}`).set({ ref: op.ref || (lob36 ? await ensureRef(oid) : op.ref) /* v0.36 net */, name: playerName(op.name), level: op.level || 1, fruit: op.fruit || 'appel', at })]);
+      await noteTo(oid, { type: 'request', by: playerName(mp.name) }); await pnPing(oid, { k: 'freq', n: playerName(mp.name), id: ldId() }, op); /* v0.33.2 */ await inPing(oid, 'fr', op); /* v0.36 net D22 */ res.json({ ok: true, sent: true });
     } else if (action === 'friendans') { // v0.32 { ref, yes }: accept or refuse a request; a refusal keeps the same player from asking again for a week
       const other = await byRef(body.ref); if (!other) { res.json({ ok: false, error: 'gone' }); return; }
       const oid = other.id, req = await db.doc(`requests/${uid}/in/${oid}`).get(); if (!req.exists) { res.json({ ok: false, error: 'gone' }); return; }
       if (!body.yes) { const b = db.batch(); b.delete(req.ref); b.delete(db.doc(`requests/${oid}/out/${uid}`)); b.set(db.doc(`requests/${oid}/refused/${uid}`), { at: Date.now() }); await b.commit(); res.json({ ok: true, refused: true }); return; }
       const [mpd, mine, theirs] = await Promise.all([db.doc(`profiles/${uid}`).get(), db.collection(`friends/${uid}/of`).get(), db.collection(`friends/${oid}/of`).get()]);
       if (mine.size >= MAX_FRIENDS || theirs.size >= MAX_FRIENDS) { res.json({ ok: false, error: 'full' }); return; }
-      const mp = mpd.data() || {}, made = await makeFriends(uid, oid, mp, other.data()); await noteTo(oid, { type: 'accepted', by: playerName(mp.name) }); res.json({ ok: true, friend: made.friend, reward: made.reward });
+      const mp = mpd.data() || {}, made = await makeFriends(uid, oid, mp, other.data()); await noteTo(oid, { type: 'accepted', by: playerName(mp.name) }); await inPing(oid, 'fr', other.data()); /* v0.36 net D22 */ res.json({ ok: true, friend: made.friend, reward: made.reward });
     } else if (action === 'pnmute') { res.json(await pnMuteAct(uid, body)); // v0.33.2 { to, on } -> { ok, n }: "Geen meldingen over X"
     } else if (action === 'unfriend') { // { uid }
       const other = String(body.uid || '').slice(0, 128); if (!other) { res.status(400).json({ error: 'uid' }); return; }
@@ -1295,6 +1437,8 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
       const ref = db.doc(`links/${code}`), l = (await ref.get()).data(); if (!l || !(l.exp > Date.now())) { res.json({ ok: false, error: 'unknown' }); return; }
       if (l.uid === uid) { res.json({ ok: false, error: 'self' }); return; }
       await db.doc(`devices/${rawUid}`).set({ primary: l.uid, linkedMs: Date.now() }); await ref.delete();
+      if (uid !== rawUid) try { const po36 = (await db.doc(`profiles/${uid}`).get()).data() || {}; if (Array.isArray(po36.devs) && po36.devs.includes(rawUid)) await db.doc(`profiles/${uid}`).set({ devs: po36.devs.filter(x => x !== rawUid) }, { merge: true }); } catch (e) {} // v0.36 net (review NET-R1): a relinked device leaves the cache of its previous account
+      try { const ps36 = await db.doc(`profiles/${l.uid}`).get(); if (ps36.exists) { const dv = (Array.isArray(ps36.data().devs) ? ps36.data().devs : []).filter(x => x !== rawUid).concat(rawUid).slice(-IN_DEVS_MAX); await db.doc(`profiles/${l.uid}`).set({ devs: dv }, { merge: true }); } } catch (e) {} // v0.36 net S7: the realtime ping reaches this device too
       const cur = (await db.doc(`saves/${l.uid}`).get()).data(); res.json({ ok: true, data: cur ? cur.data : null });
     } else if (action === 'invitepeek') { // v0.32.9 { code } -> { name }: who invited this new app player (Google Play referrer f=CODE); works before a name exists; never the uid
       const code = cleanCode(body.code); if (code.length !== 6) { res.status(400).json({ error: 'code' }); return; }

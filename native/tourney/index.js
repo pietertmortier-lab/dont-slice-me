@@ -11,11 +11,24 @@ const LIVEDUEL_VAPID = defineSecret('LIVEDUEL_VAPID'); // v0.32.5: the Web Push 
 admin.initializeApp();
 const db = admin.firestore();
 
-const EVENTS = ['sapstorm', 'nacht', 'estafette', 'jacht'];
+// v0.37 puzzel PZCUT BEGIN: the rotation cutover, the identical text in index.html and native/tourney/index.js (SPEC P27; VERSIE37 sets PZ_CUT in both)
+let PZ_CUT = '2026-W49'; const EV4 = ['sapstorm', 'nacht', 'estafette', 'jacht'], EV5 = ['fruitpuzzel', 'sapstorm', 'nacht', 'estafette', 'jacht']; // PZ_CUT: set at release
+const wkAbs = key => { const [y, w] = String(key).split('-W').map(Number), j4 = Date.UTC(y, 0, 4), d = (new Date(j4).getUTCDay() + 6) % 7; return Math.round((j4 - d * 86400000) / 604800000) + w - 1; }; // Mondays since 1970: no year-wrap repeat
+const eventOfWeek4 = key => EV4[parseInt(String(key).split('-W')[1], 10) % 4];
+const eventOfWeek = key => wkAbs(key) < wkAbs(PZ_CUT) ? eventOfWeek4(key) : EV5[(wkAbs(key) - wkAbs(PZ_CUT)) % 5];
+// v0.37 puzzel PZCUT END
+const EVENTS = EV5.slice(); /* v0.37 puzzel: every event this server knows (submit, profile.weekEv); the week's event comes from eventOfWeek */
 const DIVISIONS = ['hout', 'koper', 'zilver', 'goud', 'diamant'];
 const DIV_SIZE = 50;
 // plausibility: the most a round can score per second of play, per event (generous, catches only forged numbers)
 const MAX_PER_SEC = { sapstorm: 12, nacht: 3, estafette: 10, jacht: 2 };
+MAX_PER_SEC.fruitpuzzel = 1000; /* v0.37 puzzel: a safety net (a missing key would compute NaN and accept every score) */
+// v0.37 puzzel: De Grote Redding (fruitpuzzel). A puzzle submit carries week (the CLIENT's week: the board seed), n (the round index), mv (20 moves,
+// 2 base36 characters each) and pzv (the rules version); the server replays the moves with puzzle-core.js (the same bytes as the game's PZCORE
+// block, loaded lazily like arena-world.js) and stores its own score. Old apps (cv < 37) keep their 4-cycle event for PZ_OLD_WEEKS after PZ_CUT.
+const PZ_N_MAX = 200, PZ_MIN_S = 10, PZ_SCORE_MAX = 45000, PZ_OLD_WEEKS = 12, PZ_TZ_WEST_H = 12, PZ_TZ_EAST_H = 14; /* v0.37 puzzel: PZ_SCORE_MAX = 4 x the highest round of the P3 re-run (11,015, wave 2), rounded up to 5,000; PZ_TZ_*: the UTC offsets a phone can have (UTC-12 .. UTC+14) */
+let pzMod; /* v0.37 puzzel */
+const pzCore = () => { if (pzMod === undefined) { try { const P = require('./puzzle-core.js'); pzMod = P && /^P[0-9]+$/.test(String(P.PZV)) && /^[0-9a-f]{8}$/.test(String(P.HASH)) && typeof P.replay === 'function' && typeof P.decode === 'function' ? P : null; } catch (e) { console.error('pzcore', (e && e.message) || e); pzMod = null; } } return pzMod; }; /* v0.37 puzzel: null = puzzle submits answer 503 pzoff on this instance; only the module's shape is checked here, the rules version per submit (pzver), so a later core needs no edit here (review D4) */
 // Friends: every player has a short code; opening an invite link (or typing the code) makes two players friends at once.
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', MAX_FRIENDS = 50, FRIEND_SAP = 300, MAX_INVITE_REWARDS = 10;
 // Duels (v0.29): one seeded knife sequence a day; a player is paired with a finished entry of a similar level and sees
@@ -39,7 +52,7 @@ const bandOf = level => Math.floor(Math.max(1, Number(level) || 1) / 15);
 // FRIEND_SAP is paid once per pair.
 const crypto = require('crypto');
 const SAVE_HISTORY_DAYS = 7; // v0.32.2: one copy of the save per day, the last 7 days (saves/{uid}/history/{YYYY-MM-DD})
-const SERVER_V = 37 /* v0.36 */ /* 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
+const SERVER_V = 38 /* v0.37 */ /* 37: v0.36, 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
 const CHALLENGE_MS = 24 * HOUR_MS, CHALLENGE_GRACE_MS = 20000, CHALLENGE_PLAY_MS = 3 * 60000, DUEL_T_MAX = 95000;
 const FIND_MAX = 20, FIND_IP_MAX = 60, FIND_WINDOW_MS = 10 * 60000, REQ_IN_MAX = 20, REQ_OUT_DAY = 20, REQ_TTL_MS = 14 * 86400000, REFUSED_MS = 7 * 86400000, MAX_JOIN_REWARDS = 10, SEED_RX = /^[A-Za-z0-9.\-]{4,40}$/;
 const ghostBand = level => Math.floor(Math.max(1, Number(level) || 1) / 10);
@@ -54,6 +67,7 @@ const playerName = v => { const n = String(v || 'Fruit').replace(/[^\p{L}\p{N} \
 const NM_HID = 'Speler', NM_REP_DAY = 10, NM_REP_IP_DAY = 60, PEEK_HOUR = 10, PEEK_IP_HOUR = 60, NM_REP_HIDE = 3, NM_BLOCK_MAX = 200, NM_WHY = ['name', 'other'];
 CAPS.push('names'); // hello: the game shows the report / block buttons only with this server
 CAPS.push('proef'); // v0.33.2 hello: this server takes proeven (the Weekkeuring); an older server does not list it, so the game offers no Proef
+CAPS.push('pz1'); // v0.37 puzzel hello: this server replays De Grote Redding rounds; an older server does not list it, so the game keeps a puzzle round on its local ladder
 // v0.33.2 proef BEGIN: proeven for the Weekkeuring. A friend taps Proef on a dish in my Eetzaal: I get 1 plate and 2 pluimen (by note), the taster 2 pluimen
 // (his client, after ok). Only between friends who were friends before this week began (friends.since), never with a block either way, never from a fresh
 // account (Firebase Auth older than 7 days and 3 played game days of the last 14, the live-duel rules), once per friend per day (tastes/{day}_{from}_{to}),
@@ -359,7 +373,7 @@ function isoWeek(d) { // "2026-W44", Monday-based, like weekKey() in the game (d
   const firstThu = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); const wk = 1 + Math.round(((t - firstThu) / 86400000 - 3 + ((firstThu.getUTCDay() + 6) % 7)) / 7);
   return `${t.getUTCFullYear()}-W${String(wk).padStart(2, '0')}`;
 }
-const eventOfWeek = key => EVENTS[parseInt(key.split('-W')[1], 10) % EVENTS.length];
+/* v0.37 puzzel: eventOfWeek is defined by the PZCUT block at the top (rotation cutover) */
 const divisionFor = level => level <= 20 ? 'hout' : level <= 50 ? 'koper' : level <= 90 ? 'zilver' : level <= 140 ? 'goud' : 'diamant';
 
 async function uidFrom(req) {
@@ -371,11 +385,15 @@ async function uidFrom(req) {
 async function groupFor(week, uid, level, division) {
   const ev = eventOfWeek(week), div = division || divisionFor(level), playerRef = db.doc(`players/${uid}`), player = (await playerRef.get()).data() || {};
   if (player.week === week && player.group) return { group: player.group, div: player.division || div };
+  if (player.week2 === week && player.group2) return { group: player.group2, div: player.division2 || div }; // v0.37 puzzel: the other week of the Monday boundary (review F1)
   const groups = await db.collection('groups').where('week', '==', week).where('division', '==', div).where('count', '<', DIV_SIZE).limit(1).get();
   let groupId;
   if (groups.empty) { const ref = await db.collection('groups').add({ week, division: div, event: ev, count: 1, created: admin.firestore.FieldValue.serverTimestamp() }); groupId = ref.id; }
   else { groupId = groups.docs[0].id; await groups.docs[0].ref.update({ count: admin.firestore.FieldValue.increment(1) }); }
-  await playerRef.set({ week, group: groupId, division: div, level, updated: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  // v0.37 puzzel (review F1): a puzzle score goes to the CLIENT's week, so around the Monday turn two weeks are live for one player. The newer
+  // week stays in week/group/division, the other in week2/group2/division2: each (player, week) joins a group once, nobody flips between two.
+  const older = !!(player.week && player.group) && wkAbs(week) < wkAbs(player.week), keep2 = !older && player.week && player.group && player.week !== week ? { week2: player.week, group2: player.group, division2: player.division || '' } : {};
+  await playerRef.set(older ? { week2: week, group2: groupId, division2: div, updated: admin.firestore.FieldValue.serverTimestamp() } : Object.assign({ week, group: groupId, division: div, level, updated: admin.firestore.FieldValue.serverTimestamp() }, keep2), { merge: true });
   return { group: groupId, div };
 }
 
@@ -1225,7 +1243,24 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
       await ldRtSweep(now); // v0.32.10: old RTDB rooms (throttled: once per 10 min per instance, 3 s at most)
       const vk = ldVapid(), wp = !!(vk && ldWebPush); res.json({ ok: true, v: SERVER_V, caps: CAPS.concat(['live'], wp ? ['push'] : [], LD_POWERS.length ? ['ldpow'] : []), vapid: wp ? vk.publicKey : '', ...nmFlagOf(p), ...(in36 ? { inOk: 1 } : {}) /* v0.36 net */, inbox: { req: rin.length, duel: cin.docs.filter(d => (d.data().expires || 0) > now).length, notes } });
     } else if (action === 'submit') { // { ev, score, seconds, level, division, name }
-      const ev = String(body.ev); if (!EVENTS.includes(ev) || ev !== eventOfWeek(week)) { res.status(400).json({ error: 'event' }); return; } await ldMark(uid); // v0.32.5: a played day (counted friend-duel wins need an active loser)
+      const ev = String(body.ev), cv = Number(body.cv) || 0; /* v0.37 puzzel: cv = the game version, sent by v0.37 on every submit */
+      if (ev === 'fruitpuzzel') { // v0.37 puzzel: De Grote Redding; checks in this order: module, rules version and core bytes, week, bounds, replay
+        const P = pzCore(); if (!P) { res.status(503).json({ error: 'pzoff' }); return; }
+        if (body.pzv !== P.PZV || (body.pzh !== undefined && String(body.pzh) !== P.HASH)) { res.status(400).json({ error: 'pzver' }); return; } // pzh: the game's PZCORE.HASH (sent by v0.37); another core text is another rules build (review D2)
+        const wk = String(body.week || ''), now = Date.now(), utcWk = h => isoWeek(new Date(now + (h + 7) * HOUR_MS)); // utcWk(h): the plain ISO week at UTC + h hours (isoWeek turns at 07:00 UTC)
+        if (![utcWk(-PZ_TZ_WEST_H), week, utcWk(PZ_TZ_EAST_H)].includes(wk) || eventOfWeek(wk) !== 'fruitpuzzel') { res.status(400).json({ error: 'event' }); return; } // the game's week turns at LOCAL Monday 00:00: the client's week for every UTC offset (review F2); Redding weeks are 5 apart, so never two in range
+        const n = Number(body.n), mv = String(body.mv || ''), secs = Number(body.seconds);
+        if (!Number.isInteger(n) || n < 0 || n >= PZ_N_MAX || !/^[0-9a-z]{40}$/.test(mv) || !(secs >= PZ_MIN_S)) { res.status(400).json({ error: 'implausible' }); return; }
+        const r = P.replay(wk, n, P.decode(mv));
+        if (!r.ok || r.score !== Math.floor(Number(body.score)) || r.score > PZ_SCORE_MAX) { res.status(400).json({ error: 'replay' }); return; }
+        if (r.score > secs * MAX_PER_SEC[ev] + 50) { res.status(400).json({ error: 'implausible' }); return; } // the generic plausibility line
+        const lv = clampInt(body.level, 1, 500); await ldMark(uid); const { group, div } = await groupFor(wk, uid, lv, DIVISIONS.includes(body.division) ? body.division : ''); // the client's week: the group of the week whose board was played (groupFor keeps two weeks: review F1); level and division clamped like profile (review F6)
+        const ref = db.doc(`groups/${group}/scores/${uid}`), cur = (await ref.get()).data();
+        if (!cur || r.score > cur.score) await ref.set({ score: r.score, name: String(body.name || 'Fruit').slice(0, 20), level: lv, updated: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        await statBump({ tr: 1 }); res.json({ ok: true, group, division: div, week: wk, score: r.score }); return;
+      }
+      { const okNew = EVENTS.includes(ev) && ev === eventOfWeek(week), okOld = cv < 37 && EV4.includes(ev) && ev === eventOfWeek4(week) && wkAbs(week) - wkAbs(PZ_CUT) < PZ_OLD_WEEKS; // v0.37 puzzel: an older app keeps its 4-cycle event for 12 weeks after the cut
+        if (!okNew && !okOld) { res.status(400).json({ error: 'event' }); return; } } await ldMark(uid); // v0.32.5: a played day (counted friend-duel wins need an active loser)
       const score = Math.max(0, Math.floor(Number(body.score) || 0)), seconds = Math.max(1, Number(body.seconds) || 1);
       if (score > seconds * MAX_PER_SEC[ev] + 50) { res.status(400).json({ error: 'implausible' }); return; }
       const { group, div } = await groupFor(week, uid, clampInt(body.level, 1, 500), DIVISIONS.includes(body.division) ? body.division : ''); /* v0.36 net F6: level and division clamped like the puzzle branch (submit) */

@@ -26,6 +26,11 @@ hoeft niets.
 sappot en Grote sappot; de sapverdubbelaar kost € 1,99. De product-ID's blijven. Pas naam, beschrijving en prijs aan in Play
 Console als v0.32.15 in de interne test staat (zie `PLAY-CONSOLE-v0.32.15.md` en deel E, punt 7). In RevenueCat hoeft niets.
 
+**Nieuw in v0.37 (3 december 2026):** het Mes van de dag is weg. De munten van `coins_5` speel je nu bij **Los spelletje** op
+**Vandaag**. Product-ID, naam en prijs blijven. De beschrijving in Play Console mag je aanpassen als v0.37 in de test staat
+(`UITROL-STAPPEN.md`, "Wat jij moet doen bij v0.37", stap 35): NL "5 munten voor Los spelletje op Vandaag." en EN "5 coins for
+Single minigame on Today." In RevenueCat hoeft niets.
+
 ## A. Maak deze aan voor de interne en de gesloten test
 
 | Product-ID | Naam in de winkel (NL) | Prijs in het spel | Soort in Play | RevenueCat | Entitlement | Wat je krijgt |
@@ -34,7 +39,7 @@ Console als v0.32.15 in de interne test staat (zie `PLAY-CONSOLE-v0.32.15.md` en
 | `sap_10000` | Grote sappot (EN: Big juice pot; tot en met v0.32.14: 10.000 sap) | € 2,49 | eenmalig | consumable | - | minstens 10.000 sap, meer op hogere levels. Level 1-60: 10.000 · 61-90: 20.000 · 91-120: 40.000 · 121-150: 60.000 · vanaf 151: 100.000. Zelfde regel als hierboven. Oudere versies geven 10.000 |
 | `hearts_5` | 5 hartjes | € 0,99 | eenmalig | consumable | - | 5 hartjes, ook boven je maximum (sinds v0.32.11). Nieuwe beschrijving in Play Console: deel E, punt 5 |
 | `doubler_1h` | Sapverdubbelaar 1 uur | **€ 1,99** (vanaf v0.32.15; was € 0,99) | eenmalig | consumable | - | 1 uur dubbel sap (max 5 uur opgeteld). Met sap kost een uur 30.000 tot level 120, 36.000 op level 121-150 en 60.000 vanaf level 151 |
-| `coins_5` | 5 spelletjesmunten | € 0,99 | eenmalig | consumable | - | 5 munten voor de losse spelletjes onder Dagmes |
+| `coins_5` | 5 spelletjesmunten | € 0,99 | eenmalig | consumable | - | 5 munten voor Los spelletje op Vandaag (vanaf v0.37; tot en met v0.36: de losse spelletjes onder Dagmes) |
 | `pass` | Fruitpas | € 4,99 | eenmalig | consumable | geen (losgekoppeld op 12 november; de entitlement `pass` blijft, leeg) | het betaalde spoor van dit seizoen (een kalendermaand): hartjes, schilden, sap en gereedschap. Vanaf v0.32.12: de koopknop zegt tot wanneer het seizoen loopt ("geldt tot 30 november, nog 17 dagen"); in de laatste 3 dagen van de maand is hij niet te koop; "Aankopen herstellen" geeft hem nooit terug (keuze 2A) |
 | `noads` | Reclamevrij | € 3,99 | eenmalig | **non-consumable** | `noads` | geen filmpjes meer; je krijgt de beloning meteen (de brug slaat de video over, zie `native/bridge.js`) |
 | `bundle_all` | Alles-in-één fruit | € 9,99 | eenmalig | **non-consumable** | - (zie B) | de gewone fruitsoorten (20) die je nog niet hebt, maar alleen tot je eigen level; de rest komt vanzelf vrij als je dat level haalt (v0.32.9, zie C). Geen toernooifruit en geen laat fruit |

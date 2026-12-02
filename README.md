@@ -58,6 +58,87 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## Nieuw in v0.37.0: De Grote Redding, de Fruitmarkt, geen Mes van de dag en geen album meer, de Eetzaal als één scherm en duidelijkere munten
+
+Dit is de update die je op 29 november koos ("A, 1, ja, verdwijnt"), met je antwoorden van 1 december (alle 23 voorstellen, de naam
+Fruitmarkt, de munten, de Eetzaal als één scherm en de twee fouten die je meldde). Deze keer is er weer **één server-update, en die doe
+je eerst**: `firebase deploy --only functions,firestore,database` in de map `C:\Users\piete\dont-slice-me\native\tourney` (hetzelfde
+commando als bij v0.36), en daarna een **controle**: in de webversie moet de server `v: 38` en `pz1` zeggen. Pas dan de app.
+`npm install` is niet nodig, er komt niets in `AndroidManifest.xml` en er is geen nieuw product. De app wordt **versionCode 15** (je
+laatst geüploade getal plus 1: 15 als je v0.36 als 14 uploadde), versionName **0.37.0**. v0.37 bevat alles van v0.36 en ouder:
+eerst de interne test (jouw lange test), dan, als jij het goed vindt, de gesloten test. De productie van v0.37 komt pas na die van
+v0.36. Alle stappen staan in `UITROL-STAPPEN.md` ("Wat jij moet doen bij v0.37", met exacte toetsen en commando's), jouw lange test
+in `TESTLIJST-v0.37.md`.
+
+Eerlijk over wat wanneer werkt:
+- **Meteen in de app:** de Fruitmarkt, de menu's zonder Mes van de dag, de prijzen van het album na een keukengang, de munten, de
+  Eetzaal als één scherm en het kaartje van een vriend die proeft.
+- **De Grote Redding** speel je in de app ook zonder nieuwe server. Met de nieuwe server (versie 38) controleert de server je
+  score door je 20 zetten na te spelen.
+- **Niet door Claude getest:** hoe het voelt met je vinger, hoe vlot het loopt op je eigen telefoons en of de tekeningen mooi
+  zijn. Dat staat als eerste in je testlijst.
+
+**1. De Grote Redding** (het vijfde evenement van het toernooi, om de vijf weken).
+- Je wisselt twee fruitjes van plaats. Drie dezelfde op een rij worden **gered** en gaan naar de fruitschaal.
+- Een **rode lijn** met een getal telt af; bij 0 valt het mes. Vier op een rij geeft een **Suikerklontje**, vijf op een rij een
+  **Messenblok** dat een mes vangt. Een volle fruitschaal geeft één keer +300.
+- Een ronde heeft 20 zetten, geen klok, kost een ticket en geen hartje, en heeft geen reclame. Je sap is je score gedeeld
+  door 5 (hoogstens 1.000, met Plus 25% meer) en je krijgt +15 Fruitpas-xp.
+- Elke zet wordt meteen bewaard: met **Later afmaken**, de terugknop of als de app wegvalt, ga je later verder met **Ga verder**.
+- **De oefenplank** om gratis te oefenen, en **Duidelijke tegels** als je de fruitjes beter wil onderscheiden.
+- In deze testversie is de week van maandag 30 november 2026 tot en met zondag 6 december 2026 de week van De Grote Redding
+  (`PZ_CUT` = `2026-W49`); het volgende De Grote Redding komt op maandag 4 januari 2027. Voor de productie zet Claude de echte
+  startweek, met het productiescript van v0.37 (`tools/v037/int/patch-v037-production.py`).
+
+**2. De Fruitmarkt** (na elke nieuwe keukengang, hoogstens 60 seconden).
+- Je stuurt je fruit zoals in een poging: uit de kistjes naar de kassa, voor klanten als Lepel, Kopje, Deegrol en Pan. Je verdient
+  sap, gewoon in je portemonnee.
+- Zeven aankopen, met sap: Kriek (vanaf keukengang 2), Fruitrek (4), Pien (7), Rieten mand (10),
+  Krijtbord (13), Lien (16) en Opa Rozijn (20). Je markt krijgt onderweg een luifel en later een naambord.
+- Met de knop **Sluiten ›** of in de pauze met **Fruitmarkt sluiten** stop je de markt; je krijgt wat je verdiende.
+- In een gratis poging komt er geen markt: je krijgt meteen een beetje sap. Je eerste markt komt in je eerste poging met een hartje.
+- Bestaande spelers krijgen hun eerste markt aan het einde van de volgende keukengang die ze nog niet haalden.
+- In Vandaag > Keuken (of Eetzaal, als die open is) staat **Je Fruitmarkt** met wie er werkt en wat je als volgende kunt kopen.
+
+**3. Het Mes van de dag is weg.**
+- Spelen heeft nu **Levels · Duels · Toernooi · Seizoen**. Het **weekendspel** staat onder Seizoen (vrijdag 17:00 tot zondag 23:00).
+- **Los spelletje** staat op Vandaag, met een **grote munt en het aantal munten** dat je hebt, en de zin "Je krijgt elke dag 1 gratis munt (max 3)." De knop
+  zegt "Speel · 1 munt". Een prijs in euro staat alleen in de Winkel.
+- Haal je je drie dagopdrachten op, dan krijg je **een Chefstempel en +500 sap** (één keer per dag, met Plus niet
+  dubbel). Een open chefopdracht van het Mes van de dag wordt een cadeau.
+
+**4. Het album is weg.**
+- Wat je ermee won, houd je. Wat nog klaarlag (sap, beloningen), krijg je één keer, met een kaartje.
+- De zes prijzen van het album komen nu aan het einde van keukengang 2, 4, 6, 8, 10 en 20: Opdrachtwissel, 3 reeksschilden, Sapzeef niveau 1,
+  Scherper zicht niveau 1, Grotere mand niveau 1 en 1 Keukensleutel, elk met +1.500 sap. Wie een prijs al had, krijgt ze niet nog eens.
+- Elke nieuwe keukengang geeft +25 Fruitpas-xp. Verzamel heeft nu **Fruit · Stempels · Trofeeën**.
+
+**5. De Eetzaal en je vrienden.**
+- De Eetzaal is **één scherm**: geen knopjes Keuken | Eetzaal meer. Van boven naar onder: je keuken met Ophalen, je gasten, de
+  Weekkeuring, Je vrienden met Proef, je toestellen, Je Fruitmarkt en je brigade. Het tabblad heet Eetzaal zodra je Eetzaal open is.
+- Een vriend die net zijn Eetzaal opende, staat er meteen goed bij (vroeger pas na een bezoek aan Vrienden).
+- Het kaartje "... proefde je ..." komt niet meer midden in een poging en blijft staan tot je op Oké tikt.
+- Het privacybeleid zegt nu "nadat je 2 hartjes verloor".
+
+**6. Het kaartje "Nieuw in v0.37"** komt één keer bij bestaande spelers, met hoogstens 5 regels.
+
+**7. Een oude fout bij het terughalen van je spel is hersteld.** Haalde je je spel uit de cloud terug op een telefoon waar het spel
+al op stond, dan kon je in een paar zeldzame gevallen je sap kwijtraken (de fout zat er al sinds v0.26; in v0.36 ook als je net je
+gratis snijplank kreeg). Nu houdt je telefoon altijd zijn eigen sap, en een nieuwe telefoon houdt het meeste van de twee. Bij het
+overzetten naar een nieuwe telefoon (Overzetten, je koppelcode of je opslagcode) ging nooit iets verloren. Mist een tester toch
+sap, zeg het me: de server bewaart 7 dagen lang de eerste opslag van elke dag, daarmee kan Claude het terugzetten.
+
+**Server en privacy.** De server (SERVER_V 38) kent De Grote Redding (`pz1`): hij speelt je 20 zetten na en bewaart
+alleen je score. Spelers met v0.36 of ouder blijven gewoon spelen; hun toernooi telt nog 12 weken mee. Het privacybeleid (NL en EN)
+zegt dat je app je zetten, het rondenummer en je spelversie meestuurt; de melding over het Mes van de dag is eruit. In de
+gegevensveiligheid komt niets nieuws (`PLAY-FORMULIEREN.md`, deel 8.5).
+
+**Wat Claude testte.** de automatische test van het spel (ruim 1.600 controles, allemaal geslaagd op precies deze versie; bij twee bekende wisselvallige controles was één herhaling nodig), eerder ook een volledige run alsof het de week vóór De Grote Redding is, de tests van de server (op een nagebootste server, niet jouw echte project), het laden van oude spellen (van v0.32.16 tot en met v0.36, op level 1, 45 en 190, en een v0.37-spel), robots die de markt en de puzzel speelden, en schermafbeeldingen in het Nederlands en het Engels op een gewoon en een klein scherm.
+
+Oude spellen laden gewoon. Er gaat niets verloren: je level, balk, sap, hartjes, fruit, bonussen, sleutels, stempels, munten,
+trofeeën en tickets blijven, en ook wat je met het album won. Het enige dat vanzelf gebeurt: wat in het album nog klaarlag, krijg je
+één keer.
+
 ## Nieuw in v0.36.0: keukengangen, uitleg met filmpjes, een keuken die meegroeit, sterren in de tussenspellen, willekeurige duels met een trofee, uitdagingen tijdens het spelen en nieuwe reclameregels
 
 Dit is de grote update die je op 29 november koos (en met je antwoorden van 30 november en 1 december). Deze keer is er **één

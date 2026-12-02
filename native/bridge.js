@@ -224,7 +224,7 @@
 //   parses and names com.dontsliceme.app. Without that file PushNotifications.register() would crash the app natively (no FirebaseApp),
 //   so it is never called then: push simply stays off and the game's Settings say so. Nothing to switch by hand any more.
 // - window.FV_LOCAL (@capacitor/local-notifications) exists only when that plugin is in the build (Capacitor.isPluginAvailable); the
-//   game plans hearts / kitchen / tournament / Fruitpas / daily-knife reminders with it when the app goes to the background and cancels
+//   game plans hearts / kitchen / tournament / Fruitpas reminders (v0.37 weg) with it when the app goes to the background and cancels
 //   them when it comes back. Inexact times: every reminder is scheduled with isExactNotification: false (plugin 8.3 schedules exact alarms by
 //   default and then, on Android 12+ without the exact-alarm permission, opens Android's "Wekkers en herinneringen" screen on schedule()). The
 //   plugin's own manifest still declares SCHEDULE_EXACT_ALARM; native/README.md removes it with one tools:node="remove" line (npm run sync

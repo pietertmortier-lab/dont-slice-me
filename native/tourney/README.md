@@ -429,3 +429,28 @@ totals (`stats/d_YYYYMMDD`, the UTC day the call arrives). Totals only, never pe
 - Checks: `tools/v0333/ad/server-adcount-check.cjs <tourney dir> <scratch>` (`ADC_SOFT=1` lists every failure, for the negative run on an
   older server), `tools/v0333/ad/stats-ad-render.cjs`, `tools/v0333/ad/adcount-e2e.cjs`; smoke checks 760-779.
 - Deploy: `firebase deploy --only functions` (no rules or index change). Apps before v0.33.3 never send `adcnt`.
+
+## v0.37 De Grote Redding (puzzle week) <!-- v0.37 puzzel -->
+- One week in five is De Grote Redding (`ev: 'fruitpuzzel'`), a match-3 style round of 20 moves. The rotation: before `PZ_CUT` the old
+  4-cycle (Sapstorm, De Lange Nacht, Chefs Estafette, Jacht op de Gouden Vork), from `PZ_CUT` on the 5-cycle that starts with the puzzle week.
+  The cutover text (between the `PZCUT BEGIN` / `END` lines) is byte for byte the same in `index.html` and `index.js`; the version step writes
+  `let PZ_CUT = 'YYYY-Www'` in both files.
+- `puzzle-core.js` (next to `index.js`) is the pure rules core, the same bytes as the game's PZCORE block; its `HASH` names the exact text.
+
+| action | body | reply |
+|---|---|---|
+| `submit` (puzzle) | `ev: 'fruitpuzzel', week` (the game's own week: the board seed), `n` (round index), `mv` (20 moves, 40 characters), `pzv` (rules version), `pzh` (core HASH), `score`, `seconds`, `cv: 37`, `level`, `division`, `name` | `{ ok, group, division, week, score }`: the server replays `mv` and stores its OWN score (the higher one of the week is kept) |
+| `submit` (other events) | as before, plus `cv: 37` from v0.37 | unchanged; an app before v0.37 (no `cv`) keeps its old 4-cycle event for 12 weeks after `PZ_CUT` |
+| `hello` | - | `caps` gains `pz1`: this server replays puzzle rounds (an older server lacks it; the game then keeps the round on its local ladder) |
+
+- Checks of a puzzle submit, in this order: no `puzzle-core.js` -> 503 `pzoff`; `pzv` or `pzh` not the server's -> 400 `pzver` (the game shows
+  "Werk de app bij om je score te bewaren."); the week is not the client's week within UTC-12 .. UTC+14 or not a puzzle week -> 400 `event`;
+  `n` outside 0..199, `mv` not 40 characters or `seconds` under 10 -> 400 `implausible`; the replay is illegal, gives another score or more
+  than `PZ_SCORE_MAX` (45,000) -> 400 `replay`; the generic line `score > seconds x 1000 + 50` -> 400 `implausible`.
+- A refused round (any 400) is never sent again by the game (`t.pzRej`); a 503 or a network error is retried the next time Toernooi opens.
+- The friends' weekly board: a v0.37 profile sends `weekKey: week + '~5'` when its 5-cycle event differs from the old 4-cycle's, so an old app
+  never ranks a puzzle score next to its own event; the server stores the key unchanged (`slice(0, 12)`).
+- Deploy: `firebase deploy --only functions` BEFORE the app update and before `PZ_CUT`; then `hello` must show `caps` with `pz1`.
+- Checks: `tools/v037/puzzel/server-pz-check.cjs <tourney dir> <scratch>` (items 0-8, `SOFT=1` for the negative run),
+  `tools/v037/puzzel/core-test.cjs <puzzle-core.js> [--html index.html]`, `tools/liveduel/server-check.cjs` loops the 5 events; smoke checks
+  1260-1299; `tools/v037/puzzel/pz-bot.cjs` (30 rounds in the browser, every submit replayed by this server on the mock).

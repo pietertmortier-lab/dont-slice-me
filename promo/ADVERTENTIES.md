@@ -22,6 +22,10 @@ laat per taal een eigen YouTube-link, feature graphic en schermafbeeldingen toe.
 Opnieuw renderen na een spelupdate: `tools/v036/media/make-media36.sh <map met het spel> <uitvoermap>` (staat in de
 Land-Of-Mortar-repository bij het prototype).
 
+v0.37: de promovideo van v0.36 blijft (ze toont geen Mes van de dag en geen album). De schermafbeeldingen van v0.37 maak je met
+`tools/v037/media/make-media37.sh <map met het spel> <uitvoermap>`: `screens/v0.37-<nummer>-<taal>.png`. Een nieuwe feature graphic
+of een nieuwe film met de Fruitmarkt maak je op je eigen pc.
+
 ## Vijf advertentievarianten (15 s, staand, voor TikTok, Reels, Shorts en Google App Campaigns)
 
 Alle vijf zijn echte gameplay; de eerste twee seconden zijn de haak, de laatste drie de knop. Te maken uit
@@ -32,9 +36,11 @@ dezelfde opnames als de promovideo; per variant staan de scènes en de teksten.
    jij? Gratis." Doelgroep: iedereen, beste starter voor TikTok.
 2. **Net niet** (spanning). 0-2 s: mes scheert rakelings langs de kers, "Net niet!" flitst. 2-10 s: reeks
    net-niet-momenten met oplopend level. 10-15 s: "Elke level iets sneller. Gratis in de Play Store."
-3. **Het mes van de dag** (sociaal). 0-2 s: donkere keuken, lichtkring, tekst "Hetzelfde mes voor iedereen."
-   2-10 s: dagregel Blind mes, dan het eindscherm met level en tijd. 10-15 s: "Daag je vrienden uit." met de
-   deelknop in beeld. Doelgroep: vrienden-groepen, 16-30.
+3. **De Fruitmarkt** (variatie; vervangt sinds v0.37 "Het mes van de dag", want het Mes van de dag zit niet meer in het spel:
+   gebruik die oude variant niet meer en zet een advertentie die nog loopt op pauze). 0-2 s: een keukengang is gehaald, de
+   markt gaat open, tekst "Na elke keukengang: je Fruitmarkt." 2-10 s: de appel brengt fruit naar de kassa, klanten betalen,
+   "SPITSUUR!" en "UITVERKOCHT!". 10-15 s: "Verkoop je fruit en verdien sap. Gratis in de Play Store." Doelgroep: spelers die
+   van bouwen en verzamelen houden.
 4. **De fruitsoorten** (verzamelen). 0-2 s: drakenvrucht spuwt vuur. 2-12 s: vier fruitjes met hun truc, elk 2,5 s
    (kersen twee levens, citroen spuit messen weg, avocado speelt verder als pit, granaatappel spat uiteen).
    12-15 s: "24 fruitsoorten. Welke ben jij?" Doelgroep: casual spelers die van collecties houden.

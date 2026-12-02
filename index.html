@@ -10607,7 +10607,7 @@ $('#gear-music').addEventListener('click', e => { const b = e.target.closest ? e
 const HOOK = window.dontsliceme = {
   difficulty, updateTricks,
   LVSND,
-  version: '0.37.0', freeze: false, /* v0.37 release: De Grote Redding (a fruit puzzle week in the tournament rotation, 20 moves, red lines, the Messenblok, the Oefenplank, server replay pz1), De Fruitmarkt after each finished keukengang (sell fruit for sap, staff and stall upgrades that stay), the daily knife mode and the album removed with a one-time payout (weekend game on Seizoen, Los spelletje on Vandaag with a clear coin counter, Chefstempel from the three missions, set items at keukengang 2/4/6/8/10/20, Verzamel Trofeeen), one Eetzaal screen, the friends list refresh and the tasting card that waits for the menu; SERVER_V 38 */ /* v0.36 release: keukengangen (Kitchen courses) with the rest card and Gestopt, fruit discovery, the faster early knives, the level-scaled kitchen with presents, stars for every minigame (Rijpe kersen, Pannenkoeken), random duels with the 3-minute bot fallback and the Rivalentrofee, the mid-run duel challenge (D21) and instant friend requests (D22), the friends standing and pluimen, the first-start tour and hazard cards with clips, 3 free runs and one ad per 2 hearts lost (D31), Goudklontjes (D28); SERVER_V 37 */ /* v0.33.3 release: the ad counter (adcount333: the app counts the ads it really showed, daily totals on stats.html), the testers' bugs of 29 Nov (fix333: B1 a second contact never steals the fruit, B2 nothing to reach hides behind a status card, B3 every card text fits its card, B4 the playfield ends above the Android system bars), the screen.portrait report in npm run sync (C1) */ /* v0.33.1 release: De brigade, kitchen step 2 (ranks 3-6, silver and gold, Huisspecialiteit, Chefspecial, endless stars, Jacht 3C), with De deur */ /* v0.33.0 release: De deur, the Eetzaal behind a full kitchen (dishes, guests, Commis, Chef de partie, copper) */ /* v0.32.16 polish: English hit words, the price line from level 151 says the highest level, banner lines fit 320 px */ /* v0.32.15 sap prices: one price row per round of 30 levels, growing sap pots, euro doubler EUR 1,99 */ /* v0.32.14 Mes van de dag: the level bar counts cubes, 0.5 s rest, no level-100 prize in the daily */ /* v0.32.13 peer look: the friend's fruit in a live duel as their own phone draws it */ /* v0.32.12 shop: no tournament tickets for money (10 free a day), Fruitpas season line, only the Alles-in-een basket */ /* v0.32.11 live friend duel: aimed knives, claims (earliest touch wins), event log, settle verification (Stap B) */ /* v0.32.10 live friend duel: RTDB live view, one clock, one board, shared arena (Stap A) */ /* v0.32.9 delete account, names, Plus via Google Play, fair duels, Play invites */ /* v0.32.8 lobby 90 s, app-test fixes */ /* v0.32.7 Google Play fixes */ /* v0.32.6 big menu icons */ /* v0.32.5 live duel */ /* v0.32.4 geen cosmetica */ pollOff: false, DOUBLER_SAP, DOUBLER_MAX_H, BOOST_SAP_CAP, BUYING, doublerLeftMs, doublerRoom, doublerInfo, dblSapRow, dealRow, shopBlocked, fmtHm, TOUGH_SHELL_CAP, VIDEO_PER_LEVEL_DAY, videoLeft, videoDay, canContinueRun, heartVideoLevel, interPay, interLevel, interMult, interCeil, interTop, INTER_PAR_PAY, INTER_GOAL_PAY, INTER_MIN_BAR, INTER_TOP, INTER_TOP_LEVEL, INTER_SOLO_MAX, CANDLE_FL, SLIP_HOLD, SLIP_SLOW, APPLIANCES, APPLIANCE_KEYS, KITCHEN_TIERS, ORDER_POOL, ORDER_REWARDS, CHEFS, ensureKitchen, kitchenLevels, kitchenTier, kitchenTierName, kitchenRate, kitchenRateOf, kitchenReady, kitchenCollect, buyAppliance, kitchenScore, kitchenPayload, ensureOrders, claimOrder, openKitchen, tipFriend, drawKitchenScene, track, KITCHEN_CAP_MS, TIP_COST, TIP_SAP, FORM_NAMES, seasonById, seasonAt, curSeason, seasonNo, keepSeasonForm, SEASON_SERIES, CHEF_RULE_POOL, SEASON_WEEKS, ensureSeason, seasonWeek, seasonChapter, seasonForm, seasonFx, seasonFruitOk, seasonOver, chapterOpen, chapterBadge, chapterDate, chefLevel, startChef, chefFinish, startDuel, duelBot, botPos, ghostPos, duelPlayedToday, duelInit, setDuelOpp: o => { duelOpp = o; }, todayChallenges, canChallenge, applyNotes, challengeFriend, fetchRivals, checkRivals, DUEL_MS, DUEL_WIN_SAP, DUEL_LEVEL, CHEF_MS, CHAPTER_SAP, SEASON_SAP, RIVAL_SAP, GHOST_STEP, nemesis, NEMESIS, nemesisLine, nemesisName, spawnPattern, addFlow, feverStart, feverOn, FEVER_MS, FEVER_SLOW, REVENGE_AT, REVENGE_SAP, NEMESIS_SLOW, countHit, todayBadge, hubBadges, renderIcon, setFaceMood: m => { FACE_MOOD = m; board = null; }, faceMood: () => FACE_MOOD, store, mergeSaves, parseSave, adoptSave, cloudPush, cloudPull, linkWith, linkCodeNew, storedRev: () => storedRev, NET, openFriends, renderFriends, tryBefriend, syncProfile, fetchFriends, netTick, parseInvite, inviteLink, inviteText, FRIEND_SAP, god: false, testAll: false, aiFrozen: false, G, save, FRUITS, ORDER,
+  version: '0.37.1', freeze: false, /* v0.37.1 fix release: during the Fruitmarkt the other bonus cards are hidden and their timers pause, so the market's top row stays free (T1); Fruitmarkt purchases cost KRAAM_UP_COST 1 2 4 6 9 13 18 KU and at most one per new keukengang, save.kraam.bg (T2, Pieter B en 2) */ /* v0.37 release: De Grote Redding (a fruit puzzle week in the tournament rotation, 20 moves, red lines, the Messenblok, the Oefenplank, server replay pz1), De Fruitmarkt after each finished keukengang (sell fruit for sap, staff and stall upgrades that stay), the daily knife mode and the album removed with a one-time payout (weekend game on Seizoen, Los spelletje on Vandaag with a clear coin counter, Chefstempel from the three missions, set items at keukengang 2/4/6/8/10/20, Verzamel Trofeeen), one Eetzaal screen, the friends list refresh and the tasting card that waits for the menu; SERVER_V 38 */ /* v0.36 release: keukengangen (Kitchen courses) with the rest card and Gestopt, fruit discovery, the faster early knives, the level-scaled kitchen with presents, stars for every minigame (Rijpe kersen, Pannenkoeken), random duels with the 3-minute bot fallback and the Rivalentrofee, the mid-run duel challenge (D21) and instant friend requests (D22), the friends standing and pluimen, the first-start tour and hazard cards with clips, 3 free runs and one ad per 2 hearts lost (D31), Goudklontjes (D28); SERVER_V 37 */ /* v0.33.3 release: the ad counter (adcount333: the app counts the ads it really showed, daily totals on stats.html), the testers' bugs of 29 Nov (fix333: B1 a second contact never steals the fruit, B2 nothing to reach hides behind a status card, B3 every card text fits its card, B4 the playfield ends above the Android system bars), the screen.portrait report in npm run sync (C1) */ /* v0.33.1 release: De brigade, kitchen step 2 (ranks 3-6, silver and gold, Huisspecialiteit, Chefspecial, endless stars, Jacht 3C), with De deur */ /* v0.33.0 release: De deur, the Eetzaal behind a full kitchen (dishes, guests, Commis, Chef de partie, copper) */ /* v0.32.16 polish: English hit words, the price line from level 151 says the highest level, banner lines fit 320 px */ /* v0.32.15 sap prices: one price row per round of 30 levels, growing sap pots, euro doubler EUR 1,99 */ /* v0.32.14 Mes van de dag: the level bar counts cubes, 0.5 s rest, no level-100 prize in the daily */ /* v0.32.13 peer look: the friend's fruit in a live duel as their own phone draws it */ /* v0.32.12 shop: no tournament tickets for money (10 free a day), Fruitpas season line, only the Alles-in-een basket */ /* v0.32.11 live friend duel: aimed knives, claims (earliest touch wins), event log, settle verification (Stap B) */ /* v0.32.10 live friend duel: RTDB live view, one clock, one board, shared arena (Stap A) */ /* v0.32.9 delete account, names, Plus via Google Play, fair duels, Play invites */ /* v0.32.8 lobby 90 s, app-test fixes */ /* v0.32.7 Google Play fixes */ /* v0.32.6 big menu icons */ /* v0.32.5 live duel */ /* v0.32.4 geen cosmetica */ pollOff: false, DOUBLER_SAP, DOUBLER_MAX_H, BOOST_SAP_CAP, BUYING, doublerLeftMs, doublerRoom, doublerInfo, dblSapRow, dealRow, shopBlocked, fmtHm, TOUGH_SHELL_CAP, VIDEO_PER_LEVEL_DAY, videoLeft, videoDay, canContinueRun, heartVideoLevel, interPay, interLevel, interMult, interCeil, interTop, INTER_PAR_PAY, INTER_GOAL_PAY, INTER_MIN_BAR, INTER_TOP, INTER_TOP_LEVEL, INTER_SOLO_MAX, CANDLE_FL, SLIP_HOLD, SLIP_SLOW, APPLIANCES, APPLIANCE_KEYS, KITCHEN_TIERS, ORDER_POOL, ORDER_REWARDS, CHEFS, ensureKitchen, kitchenLevels, kitchenTier, kitchenTierName, kitchenRate, kitchenRateOf, kitchenReady, kitchenCollect, buyAppliance, kitchenScore, kitchenPayload, ensureOrders, claimOrder, openKitchen, tipFriend, drawKitchenScene, track, KITCHEN_CAP_MS, TIP_COST, TIP_SAP, FORM_NAMES, seasonById, seasonAt, curSeason, seasonNo, keepSeasonForm, SEASON_SERIES, CHEF_RULE_POOL, SEASON_WEEKS, ensureSeason, seasonWeek, seasonChapter, seasonForm, seasonFx, seasonFruitOk, seasonOver, chapterOpen, chapterBadge, chapterDate, chefLevel, startChef, chefFinish, startDuel, duelBot, botPos, ghostPos, duelPlayedToday, duelInit, setDuelOpp: o => { duelOpp = o; }, todayChallenges, canChallenge, applyNotes, challengeFriend, fetchRivals, checkRivals, DUEL_MS, DUEL_WIN_SAP, DUEL_LEVEL, CHEF_MS, CHAPTER_SAP, SEASON_SAP, RIVAL_SAP, GHOST_STEP, nemesis, NEMESIS, nemesisLine, nemesisName, spawnPattern, addFlow, feverStart, feverOn, FEVER_MS, FEVER_SLOW, REVENGE_AT, REVENGE_SAP, NEMESIS_SLOW, countHit, todayBadge, hubBadges, renderIcon, setFaceMood: m => { FACE_MOOD = m; board = null; }, faceMood: () => FACE_MOOD, store, mergeSaves, parseSave, adoptSave, cloudPush, cloudPull, linkWith, linkCodeNew, storedRev: () => storedRev, NET, openFriends, renderFriends, tryBefriend, syncProfile, fetchFriends, netTick, parseInvite, inviteLink, inviteText, FRIEND_SAP, god: false, testAll: false, aiFrozen: false, G, save, FRUITS, ORDER,
   get state() { return G.state; },
   get SEASON() { return curSeason(); }, // v0.30.3: the current season of the series
   start: (t, mode) => startRun(t, true, mode), theme: () => boardTheme, themeIndex, THEMES, WEEKEND, EXAM, weekendGame, weekendOpen, dayKey, weekKey, xpLevel, PERKS, perkAt, perkKitchen, hasPerk, maxHearts, HAZ,
@@ -17540,7 +17540,7 @@ var V37C = { // one place per tunable (a test or Pieter's answer changes one val
   BAN_REFRESH_MS: 250,      // P8: how often the free-run banner's suffixes are re-read while it shows (after its first 3 frames)
   GANG_ROW_MAX: 6           // P8: at most this many gangrow results per card (a runaway registration never floods the card)
 };
-Object.assign(SAVE_DEFAULTS, { kraam: { v: 0, g: 0, up: 0, n: 0, sap: 0, fast: 0, pend: 0, ps: 0, skip: 0, gr: 0 }, stampDay: '', v37dm: 0, v37alb: 0, swapOwned: false, gangItems: {} }); // SPEC 5
+Object.assign(SAVE_DEFAULTS, { kraam: { v: 0, g: 0, up: 0, n: 0, sap: 0, fast: 0, pend: 0, ps: 0, skip: 0, gr: 0, bg: 0 }, stampDay: '', v37dm: 0, v37alb: 0, swapOwned: false, gangItems: {} }); // SPEC 5 (kraam.bg: v0.37.1 T2)
 var V37S = { boots: 0, done: [], due: 0, dueVisit: -1, errs: 0, errSeen: {}, auto: 0, unmark: 0, banFit: null }; // auto: this session marked v:new37 seen for a new save (KC-1) // KERN37 state (tests read it through HOOK.v37State)
 function v37Err(kind, id, e) { // a v0.37 hook that throws is logged once per message (console.error, so a smoke's no-page-errors assert sees it; a line
   // fn asked every second by the card's pump does not flood the console), kept in V36._e, and never breaks the game
@@ -18990,8 +18990,10 @@ const KRCORE = (() => {
     KRAAM_MIN_X: 5, KRAAM_SOFT: 3, KRAAM_CAP: 4, KRAAM_MIN: 0.5, KRAAM_FREE_KU: 0.75,
     KRAAM_UP: ['kriek', 'rek', 'pien', 'mand', 'bord', 'lien', 'rozijn'],   // fixed sequence (kraam.md 3.1); 'mand' shows as Rieten mand (P13)
     KRAAM_UP_KIND: ['staff', 'item', 'staff', 'item', 'item', 'staff', 'staff'],
-    KRAAM_UP_COST: [0.5, 1, 1.5, 1.5, 2, 2.5, 3],                       // KU of save.kraam.g; 12 KU in total
+    KRAAM_UP_COST: [1, 2, 4, 6, 9, 13, 18],                             // KU of save.kraam.g; 53 KU in total (v0.37.1 T2, Pieter "B" 2 Dec 2026; v0.37.0: 0.5 1 1.5 1.5 2 2.5 3 = 12 KU)
     KRAAM_GATE: [2, 4, 7, 10, 13, 16, 20],                               // buyable once save.kraam.g >= gate
+    // v0.37.1 T2 (Pieter "2"): at most ONE purchase per keukengang, for everyone: after a purchase the next one is buyable only after a NEW keukengang
+    // (save.kraam.g grows past save.kraam.bg, the g of the last purchase). Purchases already made stay; an old save (no bg) can buy one now.
     KR_CUST: {                                                           // traits change numbers only; 'from' of deegrol/pan = HAZ[k].from at run time
       lepel: { from: 1, w: 3, pat: 1, size: 0, pay: 1, tip: 1 },
       kopje: { from: 1, w: 2, pat: 1.3, size: 1, pay: 1, tip: 1.5 },
@@ -18999,7 +19001,7 @@ const KRCORE = (() => {
       pan: { from: 40, w: 1, pat: 0.7, size: 0, pay: 1, tip: 2 },
     },
   };
-  const DEF = Object.freeze({ v: 0, g: 0, up: 0, n: 0, sap: 0, fast: 0, pend: 0, ps: 0, skip: 0, gr: 0 });   // save.kraam (SPEC 5); defaults added by KERN37
+  const DEF = Object.freeze({ v: 0, g: 0, up: 0, n: 0, sap: 0, fast: 0, pend: 0, ps: 0, skip: 0, gr: 0, bg: 0 });   // save.kraam (SPEC 5); defaults added by KERN37; bg: v0.37.1 T2
   const defaults = () => Object.assign({}, DEF);                                                              // a fresh copy (never use DEF by reference)
   const PLAYED = { sold: 1, time: 1, closed: 1, abort: 1 };                                    // raise n; 'skip' raises skip; free/auto/boot neither
 
@@ -19036,14 +19038,17 @@ const KRCORE = (() => {
   const kround = v => { if (v < 100) return Math.round(v); const p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
   const price = (i, gPaid, levelGoal) => kround(C.KRAAM_UP_COST[i] * KU(Math.max(1, int0(gPaid)), levelGoal));
   const gateOk = k => int0(k.up) < C.KRAAM_UP.length && int0(k.g) >= C.KRAAM_GATE[int0(k.up)];
+  const gangOk = k => int0(k.g) > int0(k.bg);   // v0.37.1 T2: no purchase yet in the current keukengang (bg = the g of the last purchase, 0 = none)
   function rowState(k, wallet, levelGoal) {   // the rest-card purchase row and the Keuken block (6.4)
     const i = int0(k.up);
     if (i >= C.KRAAM_UP.length) return { t: 'all' };
     if (!gateOk(k)) return { t: 'gate', i, gate: C.KRAAM_GATE[i] };
     const p = price(i, k.g, levelGoal);
+    if (!gangOk(k)) return { t: 'next', i, price: price(i, int0(k.g) + 1, levelGoal), kind: C.KRAAM_UP_KIND[i] };   // v0.37.1 T2: bought in this keukengang: the next one after a new keukengang;
+    // T2 review fix ECON-T2-2: its price at the next keukengang (g + 1; KU never falls, so the client says "vanaf": the price paid then is at least this)
     return { t: wallet >= p ? 'buy' : 'sap', i, price: p, kind: C.KRAAM_UP_KIND[i] };
   }
-  function buyCheck(k, wallet, levelGoal) {   // kraamBuy(): the client then does save.sap -= price; save.kraam.up++; store()
+  function buyCheck(k, wallet, levelGoal) {   // kraamBuy(): the client then does save.sap -= price; save.kraam.up++; save.kraam.bg = save.kraam.g (T2); store()
     const r = rowState(k, wallet, levelGoal);
     if (r.t !== 'buy') return { ok: false, reason: r.t, i: r.i, price: r.price || 0 };
     return { ok: true, i: r.i, price: r.price, key: C.KRAAM_UP[r.i], look0: look(r.i), look1: look(r.i + 1) };
@@ -19051,7 +19056,10 @@ const KRCORE = (() => {
   function gangLine(k, nextG) {   // the #gangcard line (kraam.md 1): apply / item when the next new Keukengang opens a gate, wait, else stall
     const i = int0(k.up);
     if (i >= C.KRAAM_UP.length) return { t: 'stall' };
-    if (int0(k.g) >= C.KRAAM_GATE[i]) return { t: 'wait', i, kind: C.KRAAM_UP_KIND[i] };
+    if (int0(k.g) >= C.KRAAM_GATE[i]) {   // v0.37.1 T2: 'wait' = buyable now; bought in this keukengang: 'next' when the next new keukengang makes it buyable
+      if (gangOk(k)) return { t: 'wait', i, kind: C.KRAAM_UP_KIND[i] };
+      return nextG > int0(k.g) ? { t: 'next', i, kind: C.KRAAM_UP_KIND[i] } : { t: 'stall' };
+    }
     if (nextG >= C.KRAAM_GATE[i]) return { t: C.KRAAM_UP_KIND[i] === 'staff' ? 'apply' : 'item', i };
     return { t: 'stall' };
   }
@@ -19068,18 +19076,20 @@ const KRCORE = (() => {
       o.g = Math.max(o.g, fl); o.v = 1;
     }
     if (o.pend && o.pend <= o.g) o.pend = o.ps = o.gr = 0;
+    if (o.bg > o.g) o.bg = o.g;   // v0.37.1 T2: a purchase is never in a keukengang after the last paid one
     return o;
   }
   function clean(k) { const o = {}; const src = k && typeof k === 'object' && !Array.isArray(k) ? k : {}; for (const key in DEF) o[key] = int0(src[key]); return o; }
   function merge(a, b) {   // kraamMerge (registry 'merge' 'kraam' 92 post): per key max, fast = smaller non-zero, pend/ps/gr travel together
     const x = clean(a), y = clean(b), o = Object.assign({}, b && typeof b === 'object' ? b : {}, a && typeof a === 'object' ? a : {});
-    for (const key of ['g', 'up', 'n', 'sap', 'skip']) o[key] = Math.max(x[key], y[key]);
+    for (const key of ['g', 'up', 'n', 'sap', 'skip', 'bg']) o[key] = Math.max(x[key], y[key]);   // bg: v0.37.1 T2 (the later purchase wins)
     o.v = x.v && y.v ? 1 : 0;   // migrated only when both sides were (review ECO-3): an old save merged into a fresh one re-runs the migration in norm
     o.up = Math.min(o.up, C.KRAAM_UP.length);
     o.fast = x.fast && y.fast ? Math.min(x.fast, y.fast) : x.fast || y.fast;
     const p = x.pend > y.pend ? x : y.pend > x.pend ? y : x.ps >= y.ps ? x : y;
     o.pend = p.pend; o.ps = p.ps; o.gr = p.gr;
     if (o.pend && o.pend <= o.g) o.pend = o.ps = o.gr = 0;
+    if (o.bg > o.g) o.bg = o.g;   // v0.37.1 T2
     return o;
   }
   const startSave = (k, g, gr) => Object.assign({}, k, { pend: g, ps: 0, gr: int0(gr) });   // kraamStart (5.4, P28)
@@ -19252,7 +19262,7 @@ const KRCORE = (() => {
   const api = {
     C, DEF, defaults, RULES: 'KR2a', mulberry, hashStr, seedOf,
     durOf, xOf, stockOf, KU, pay, payKU, sapOfKU, skipSap, freeSap, autoSap, psOf, bootPay, sessionSap,
-    upFlags, look, kround, price, gateOk, rowState, buyCheck, gangLine,
+    upFlags, look, kround, price, gateOk, gangOk, rowState, buyCheck, gangLine,
     norm, merge, startSave, settle, pumpDecision, gapFreeze, gapRestore, kindsFor,
     newSession, arrive, step, pick, deliver, give, touch, touchTarget, finish, needAll, freeOf, coachOn, coachTarget,
   };
@@ -19276,6 +19286,9 @@ var KR_SW = { FREE_MODE: 'settle', SHORT_NAME: 'first' };
 var KR_UPN = ['Kriek', 'Fruitrek', 'Pien', 'Rieten mand', 'Krijtbord', 'Lien', 'Opa Rozijn'], KR_UPART = ['', 'De', '', 'De', 'Het', '', ''];
 var KR_UPLINE = ['Brengt om de 4,5 s fruit naar de kassa.', 'De kistjes staan dichter bij de kassa.', 'Fooi wordt 45% in plaats van 25%.',
   '5 stuks in je mand, twee keer zo snel pakken.', 'Elk stuk brengt 15% meer op.', 'In het spitsuur brengt elk stuk anderhalf keer zoveel op.', 'Nog een loper, nog meer fruit.'];
+// v0.37.1 kraam T2 (Pieter "B en 2", 2 Dec 2026): purchases cost more each step (KRCORE.C.KRAAM_UP_COST) and at most one per keukengang (save.kraam.bg):
+// the line the Keuken block, the rest card's thanks row and its waiting row show until a new keukengang makes the next purchase buyable
+var KR_NEXTLINE = 'Volgende aankoop: na een nieuwe keukengang.', KR_NEXTROW = 'na een nieuwe keukengang';
 var KR_LOOKN = ['Kistje', 'Marktstand', 'Winkeltje']; // the 3 looks (internal names; not shown to the player since review fix KRP-4)
 // review fix KRP-4: the look change says literally what the player will see (SPEC 9.3), one line per new look (the drawing adds exactly that:
 // look 1 a striped awning, look 2 also two wooden posts and a name board on the counter). One table: a later answer from Pieter is one edit here.
@@ -19318,11 +19331,12 @@ var KR_UI = { PILL_H: 44, PILL_GAP: 6, BUBBLE: 30, SKIP_GRACE_MS: 600 }; // the 
 // review fix KRP-3: during the intro and the first SKIP_GRACE_MS of play (nothing sold yet) the pill still reads "Overslaan ›" and every way out
 // (the pill, Pause > "Fruitmarkt sluiten", back, the house button) counts as a skip: skip +1, n unchanged, so a first market keeps its easy rules
 function kraamSkipLike(it) { return !!it && (it.phase === 'intro' || (it.phase === 'play' && it.t < KR_UI.SKIP_GRACE_MS && !(it.kr.raw > 0) && !it.kr.carry.length)); }
-function kraamLayout() { // kraam.md 9.1 yTop = max(panel + KRAAM_CARD_H + 10, 150) (+ the HUD's top inset), plus the pill row under the card (P29): the pill never covers
+function kraamLayout(less) { // kraam.md 9.1 yTop = max(panel + KRAAM_CARD_H + 10, 150) (+ the HUD's top inset), plus the pill row under the card (P29): the pill never covers
   // the HUD's sap count, and the customers' bubbles start below it (the pill is 44 css px, so its row is taller in board units on a small screen)
-  const sTop = +hudLay.sTop || 0, panel = +hudLay.panel || 80, card = sTop + panel + KRCORE.C.KRAAM_CARD_H, pillY = card + KR_UI.PILL_GAP;
+  // v0.37 kraam T1 review (RC-T1-2 / F4): less = the column rows of the lines the market hides (kraamHeldH), so the card is laid out where it really sits
+  const sTop = +hudLay.sTop || 0, panel = less > 0 ? Math.max(80, (+hudLay.panel || 80) - less) : (+hudLay.panel || 80), card = sTop + panel + KRCORE.C.KRAAM_CARD_H, pillY = card + KR_UI.PILL_GAP;
   const rowEnd = KRCORE.C.KRAAM_SKIP ? pillY + KR_UI.PILL_H / (S || 1) + KR_UI.BUBBLE : 0;
-  return { yTop: Math.round(Math.max(card + 10, rowEnd, 150)), pillY }; }
+  return { yTop: Math.round(Math.max(card + 10, rowEnd, 150)), pillY, panel }; } // v0.37 kraam T1: panel = the card top this layout assumed (HUD units)
 function kraamPillPlace(b, it) { // board y of the pill row -> css top / left inside the pill's parent (the same conversion as hudBtns, inverted)
   try { const c = canvas.getBoundingClientRect(), pr = b.parentElement.getBoundingClientRect(), y = it.pillY != null ? it.pillY : kraamLayout().pillY;
     b.style.top = Math.round(c.top - pr.top + ay + y * S) + 'px'; b.style.left = Math.round(Math.max(c.left - pr.left + ax + 8 * S, 0)) + 'px'; it.pillAt = 1; } catch (e) { krErr('pill place', e); } }
@@ -19330,13 +19344,14 @@ function kraamKinds() { return KRCORE.kindsFor(ORDER.map(k => ({ k, min: FRUITS[
 function kraamStart(g) { // kraam.md 5.4 Start; P28 ad-gap freeze; returns true when the kraam runs
   if (kraamOn() || G.state !== 'play' || !(g > 0)) return false;
   const k = save.kraam, first = !((k.n | 0) > 0), seed = HOOK.kraamSeedNext != null ? (HOOK.kraamSeedNext >>> 0) : KRCORE.seedOf(G.runId || save.runs || 0, g);
-  HOOK.kraamSeedNext = null; const lay = kraamLayout();
+  HOOK.kraamSeedNext = null; const lay = kraamLayout(kraamHeldH()); /* v0.37 kraam T1 review: without the held lines */
   const s = KRCORE.newSession({ g, level: GANG.GANG_SIZE * g, up: k.up | 0, easy: first, kinds: kraamKinds(), seed, H, yTop: lay.yTop,
     hazFrom: { deegrol: HAZ.deegrol ? HAZ.deegrol.from : 0, pan: HAZ.pan ? HAZ.pan.from : 0 } });
   const gr = KRCORE.gapFreeze(+save.adAt || 0, nowMs(), AD_GAP_MS);
-  G.inter = { kind: 'kraam', phase: 'intro', t: 0, left: s.dur, kr: s, g, first, gapRem: gr, cd: -1, sec: -1, pillY: lay.pillY, pillAt: 0, outMs: KRCORE.C.KRAAM_OUTRO_MS, res: null, lbl: [], lblT: 0,
-    keep: { levelBanner: G.levelBanner, perkBanner: G.perkBanner, bossBanner: G.bossBanner, noteT: G.noteT } };
+  G.inter = { kind: 'kraam', phase: 'intro', t: 0, left: s.dur, kr: s, g, first, gapRem: gr, cd: -1, sec: -1, pillY: lay.pillY, pillAt: 0, outMs: KRCORE.C.KRAAM_OUTRO_MS, res: null, lbl: [], lblT: 0, cardTop: lay.panel /* v0.37 kraam T1 */,
+    keep: { levelBanner: G.levelBanner, perkBanner: G.perkBanner, bossBanner: G.bossBanner, noteT: G.noteT, power: G.power, fever: G.fever, sourRain: G.sourRain, noteNext: G.noteNext, decoy: G.decoy, cubes: G.cubes, drop: G.drop } }; /* v0.37 kraam T1: + power, fever, sourRain, noteNext; review: + decoy, cubes, drop */
   G.levelBanner = 0; G.perkBanner = 0; G.bossBanner = 0; G.noteT = 0;
+  kraamHold(); /* v0.37 kraam T1 */
   G.slashes = []; G.hazards = []; G.drop = null; G.cubes = []; G.inv = Math.max(G.inv, 800);
   save.kraam = KRCORE.startSave(save.kraam, g, gr); store();
   try { SFX.jingle(); } catch (e) {}
@@ -19410,8 +19425,35 @@ function kraamAbort() { // house button > "Ja, stoppen" or a second tab tap: pay
   if (it.phase !== 'done' && kraamSkipLike(it)) { try { KRCORE.finish(it.kr, 'skip'); } catch (e) { krErr('abort', e); } kraamPaid(it, 'skip', KRCORE.skipSap(it.g, levelGoal), null); } // KRP-3
   else if (it.phase !== 'done') { let r = null; try { r = KRCORE.finish(it.kr, 'abort'); } catch (e) { krErr('abort', e); }
     kraamPaid(it, 'abort', r ? KRCORE.sessionSap(r, levelGoal) : Math.floor(KRCORE.C.KRAAM_MIN * it.kr.x * kraamKU(it.g)), r); }
-  kraamKeepBack(it); G.inter = null; G.gangPend = 0; kraamQuitBack(); kraamUi(); return true; }
-function kraamKeepBack(it) { const k = it.keep || {}; G.levelBanner = k.levelBanner || 0; G.perkBanner = k.perkBanner || 0; G.bossBanner = k.bossBanner || 0; G.noteT = k.noteT || 0; }
+  kraamKeepBack(it, true); G.inter = null; G.gangPend = 0; kraamQuitBack(); kraamUi(); return true; } // T1 review: true = the run ends (no Fever, cubes or drop back)
+function kraamKeepBack(it, end) { const k = it.keep || {}; G.levelBanner = k.levelBanner || 0; G.perkBanner = k.perkBanner || 0; G.bossBanner = k.bossBanner || 0; G.noteT = k.noteT || 0; kraamHoldBack(k, end); /* v0.37 kraam T1 */ }
+// v0.37 kraam T1 (Pieter's v0.37.0 playtest, 2 Dec 2026: "als er al een bonus actief was kan je de bovenrij niet meer zien"; lead decision): during the
+// Fruitmarkt the bonus (G.power), Fruit Fever and the Zure regen are held: hidden (no card in fix333's stack, no column line, no aura) and paused (a
+// bonus is never used up in the market: no knives there); a queued note waits too. kraamKeepBack (kraamEnd = Speel door / the rest card, kraamAbort =
+// Stop) gives each back once with the same remaining time (only into an empty slot: nothing doubled). G.power.t already stood still in every
+// minigame (update() never calls updatePowers in the inter path); Fever (feverTick, real time) and the Zure regen (updateCubes) ran on.
+// Review fix (T1 review, 2 Dec 2026): RC-T1-1 / F3 the music leaves the Fever tempo while the Fever is held (feverStart: MUS.tempo(1.12)) and gets it back
+// with the Fever; F2 Schaduwfruit's shadow (G.decoy) is held too; F1 the falling sugar cubes (a Suikerregen's '16 klontjes') and a floating bonus not yet
+// caught (G.drop) are kept (kraamStart empties the board) and come back after the market. end = kraamAbort (the run ends): the Fever, the cubes and the
+// drop are not given back (as on A1: the run ends at tempo 1 with Fever 0; the over screen resets the music anyway, openOver: setMood('menu')).
+function kraamHold() { if (G.power) { const kl = G.power.kind === 'klein'; G.power = null; if (kl) setBodies(); } if (G.fever > 0) { try { MUS.tempo(1); } catch (e) {} }
+  G.fever = 0; G.sourRain = 0; G.noteNext = ''; G.decoy = null; }
+function kraamHoldBack(k, end) { if (k.power && !G.power) { G.power = k.power; if (k.power.kind === 'klein') setBodies(); } k.power = null;
+  if (k.fever > 0 && !(G.fever > 0) && !end) { G.fever = k.fever; try { MUS.tempo(1.12); /* feverStart's tempo */ } catch (e) {} } k.fever = 0;
+  if (k.sourRain > 0 && !(G.sourRain > 0)) G.sourRain = k.sourRain; k.sourRain = 0;
+  if (k.noteNext && !G.noteNext) G.noteNext = k.noteNext; k.noteNext = ''; if (k.decoy && !G.decoy) G.decoy = k.decoy; k.decoy = null;
+  if (!end) { if (Array.isArray(k.cubes) && k.cubes.length) G.cubes = k.cubes.concat(G.cubes || []); if (k.drop && !G.drop) G.drop = k.drop; } k.cubes = null; k.drop = null; }
+function kraamHeldH() { // T1 review RC-T1-2 / F4: the height of the column lines that the last HUD frame drew and the market hides from its first frame
+  // (FEVER only shows without G.inter, the Zure regen is held, kraamStart clears the note): drawHud's colLine rows, counted only when they are in hudLay.col
+  let h = 0; const col = (hudLay.col || []).slice(), room = W - 24;
+  const line = (txts, fs, extra) => { for (const txt of txts) { const fit = hudFit(txt, fs, room, 10); let rows = [txt];
+      if (fit.w > room) { rows = []; let cur = ''; for (const wd of tr(String(txt)).split(' ')) { const t = cur ? cur + ' ' + wd : wd; if (cur && ctx.measureText(t).width > room) { rows.push(cur); cur = wd; } else cur = t; } if (cur) rows.push(cur); }
+      const at = col.indexOf(rows[0]); if (at < 0 || rows.some((r, i) => col[at + i] !== r)) continue; col.splice(at, rows.length); h += rows.length * (fit.fs + 3) + (extra || 0); return; } };
+  const secs = v => [Math.ceil(v / 1000), Math.ceil(v / 1000) + 1]; // the last frame may still have shown the next second up
+  try { ctx.save(); if (G.mode !== 'knife' && !G.inter && G.fever > 0) line(secs(G.fever).map(n => `FEVER ${n} s`), 10, 8);
+    if (G.sourRain > 0) line(secs(G.sourRain).map(n => `Zure regen: nog ${n} s goud`), 12); if (G.noteT > 0 && G.note) line([G.note], 13); } catch (e) { krErr('held', e); h = 0; }
+  finally { try { ctx.restore(); } catch (e) {} }
+  return h; }
 function kraamEnd() { // after the band: the run comes back; GANG's gangPump opens the rest card in the next frame (kraamPump: g <= kraam.g)
   const it = G.inter; if (!kraamOn()) return; G.inter = null; kraamKeepBack(it);
   G.inv = Math.max(G.inv, 1200); G.nextCube = 1200; G.nextSlash = 1500; G.interHold = KRCORE.C.KRAAM_INTER_HOLD_MS; G.interHoldT = G.t || 0; kraamQuitBack(); kraamUi(); }
@@ -19478,16 +19520,21 @@ function kraamGateOk() { return KRCORE.gateOk(save.kraam); }
 function kraamLook(up) { return KRCORE.look(up == null ? (save.kraam.up | 0) : up); }
 function kraamBuy() { // one tap on the rest card (or, KR-B, Vandaag > Keuken): the next purchase when its gate is reached and the wallet has the price
   const b = KRCORE.buyCheck(save.kraam, save.sap, levelGoal); if (!b.ok) return false;
-  save.sap -= b.price; save.kraam.up = (save.kraam.up | 0) + 1; KR.bought = { i: b.i, look0: b.look0, look1: b.look1, g: save.kraam.g | 0 }; store();
+  save.sap -= b.price; save.kraam.up = (save.kraam.up | 0) + 1; save.kraam.bg = save.kraam.g | 0; /* v0.37.1 kraam T2: one purchase per keukengang */ KR.bought = { i: b.i, look0: b.look0, look1: b.look1, g: save.kraam.g | 0 }; store();
   try { SFX.fanfare(); if (b.look1 !== b.look0) SFX.bloom(); } catch (e) {}
   track('kraamBuy', { i: b.i, key: b.key, price: b.price }); return true; }
+function kraamThanksLine(k, B) { // T2 review fix ECON-T2-1 / PS-1 / ECON-T2-4: the second sentence of the thanks row (and the Keuken toast) after purchase B
+  const C = KRCORE.C, up = k.up | 0, more = up < C.KRAAM_UP.length, open = more && KRCORE.gateOk(k), look = B.look1 !== B.look0 ? KR_LOOKLINE[B.look1] || '' : '';
+  if (look) return open ? `${look} ${KR_NEXTLINE}` : look; // the next gate open: only the one-per-keukengang rule waits, so say it
+  const gate = more ? C.KRAAM_GATE[up] : 0; return open ? KR_NEXTLINE : more ? `Volgende sollicitant: na keukengang ${gate}` : ''; } // gate closed: the gate decides (as the next card says)
 function kraamRowTexts(g) { // { b, t, btn } of the purchase row for the card of keukengang g (kraam.md 6.4)
   const k = save.kraam, B = KR.bought;
   if (B && B.g === (k.g | 0) && (k.up | 0) === B.i + 1) { const nm = KR_UPN[B.i], staff = KRCORE.C.KRAAM_UP_KIND[B.i] === 'staff';
-    return { b: staff ? `${nm} werkt nu bij je ${KR_NAME.nl}!` : `${KR_UPART[B.i]} ${nm} staat nu in je ${KR_NAME.nl}!`, t: B.look1 !== B.look0 ? KR_LOOKLINE[B.look1] || '' : '' }; }
+    return { b: staff ? `${nm} werkt nu bij je ${KR_NAME.nl}!` : `${KR_UPART[B.i]} ${nm} staat nu in je ${KR_NAME.nl}!`, t: kraamThanksLine(k, B) /* v0.37.1 kraam T2 (review fix ECON-T2-1) */ }; }
   const r = KRCORE.rowState(k, save.sap, levelGoal);
   if (r.t === 'all') return { b: `Je ${KR_NAME.nl} is helemaal af!`, t: '' }; // INT37 fix round 1 R1P-2 (E7): the market's own name, never "winkeltje" / "shop"
   if (r.t === 'gate') return { b: '', t: `Volgende sollicitant: na keukengang ${r.gate}` };
+  if (r.t === 'next') return { b: '', t: `${KR_UPN[r.i]} · vanaf ${fmtSap(r.price)} sap · ${KR_NEXTROW}` }; // v0.37.1 kraam T2: bought in this keukengang (review fix ECON-T2-2: the price of the next keukengang, at least)
   const nm = KR_UPN[r.i], staff = r.kind === 'staff';
   if (r.t === 'sap') return { b: '', t: `${nm} wacht op je · ${fmtSap(r.price)} sap` };
   return staff ? { b: `${nm} wil bij je werken!`, t: KR_UPLINE[r.i], btn: `Neem aan · ${fmtSap(r.price)} sap` } : { b: `Nieuw voor je ${KR_NAME.nl}: ${nm}`, t: KR_UPLINE[r.i], btn: `Koop · ${fmtSap(r.price)} sap` }; }
@@ -19496,6 +19543,7 @@ function kraamGangLine() { // W3: one line on Spelen > Levels #gangcard (kraam.m
   if (L.t === 'wait') { const kk = kraamKeukenOk() ? (L.kind === 'staff' ? ` Neem ${nm} aan in Vandaag › Keuken.` : ` Koop ${KR_UPART[L.i].toLowerCase()} ${nm} in Vandaag › Keuken.`) : ''; // review fix KRP-1: where to act (INT37 fix round 1 R1P-4: with its object)
     return (L.kind === 'staff' ? `${nm} wacht op werk bij je ${KR_NAME.nl}.` : `Nieuw voor je ${KR_NAME.nl}: ${KR_UPART[L.i].toLowerCase()} ${nm} wacht op je.`) + kk; }
   if (nx <= (k.g | 0) || nx < KRCORE.C.KRAAM_FROM_GANG) return '';
+  if (L.t === 'next') return L.kind === 'staff' ? `Na deze keukengang mag je ${nm} aannemen.` : `Na deze keukengang mag je ${KR_UPART[L.i].toLowerCase()} ${nm} kopen.`; // v0.37.1 kraam T2 (review fix PS-3: allowed, not a promise of the sap)
   if (L.t === 'apply') return `Na deze keukengang komt ${nm} solliciteren!`;
   if (L.t === 'item') return `Na deze keukengang: nieuw voor je ${KR_NAME.nl}: ${nm}`;
   if (kraamSettleNext()) { const s = KR_SW.FREE_MODE === 'none' ? 0 : Math.max(0, Math.round(KRCORE.C.KRAAM_FREE_KU * kraamKU(nx))); // INT37 fix round 1 R1P-1: a free run settles the market (SPEC P9): say so, promise no market
@@ -19526,6 +19574,7 @@ function kraamKeukenHTML() { // kraam.md 6.4 "Je fruitkraam" block below the kit
     if (i > up) return `<div class="mrow kr-kk" data-kr-i="${i}" style="opacity:.55"><div class="mt"><b>${nm}</b><div class="small">Daarna</div></div></div>`;
     const staff = C.KRAAM_UP_KIND[i] === 'staff', head = `<div class="mt"><b>${nm}</b><div class="small">${KR_UPLINE[i]}</div>`;
     if (r.t === 'gate') return `<div class="mrow kr-kk" data-kr-i="${i}">${head}<div class="small">Na keukengang ${r.gate}</div></div></div>`;
+    if (r.t === 'next') return `<div class="mrow kr-kk" data-kr-i="${i}">${head}<div class="small kr-next">${KR_NEXTLINE}</div><div class="small kr-nextp">Prijs: vanaf ${fmtSap(r.price)} sap</div></div></div>`; // v0.37.1 kraam T2 (review fix ECON-T2-2 / PS-4: no button until a new keukengang, as the gate row; the text keeps the row's width)
     const can = r.t === 'buy', lbl = `${staff ? 'Neem aan' : 'Koop'} · ${fmtSap(r.price)} sap`;
     return `<div class="mrow kr-kk" data-kr-i="${i}" style="flex-wrap:wrap">${head}</div><button class="btn${can ? ' primary' : ''}" data-krbuy="${i}" ${can ? '' : 'disabled'}>${lbl}</button></div>`; }).join('');
   setTimeout(() => { const cv = document.querySelector('#kk-kr canvas.kr-mini'); if (cv && !cv.dataset.p) kraamMini(cv); }, 0); // wave 2: the miniature of the current look
@@ -19544,6 +19593,7 @@ function kraamHelpItems() { const C = KRCORE.C, gates = C.KRAAM_GATE.slice(0, -1
     ...(kraamFreeNote() ? [['Gratis pogingen:', 'dan opent ze nog niet: je krijgt meteen sap.']] : []), // INT37 fix round 2 R2-2
     ['Hoe:', 'zweef over een kistje, dan over de kassa. Snel geholpen = fooi.'],
     ['Personeel:', `na keukengang ${gates} komt er iemand solliciteren. Neem aan op de kaart na de keukengang, of in Vandaag › Keuken.`],
+    ['Aankopen:', 'één per nieuwe keukengang. Elke volgende kost meer sap.'], // v0.37.1 kraam T2 (Pieter "B en 2")
     ['Even geen zin?', C.KRAAM_SKIP ? `tik "Overslaan" bij de start, of Pauze › ${N} sluiten: je krijgt wat je verkocht hebt.` : `Pauze › ${N} sluiten: je krijgt wat je verkocht hebt.`]]; }
 V36.fill('help', 'kraam', 50, () => V36.v37.off('kraam') ? null : { id: 'kraam', after: 'gangen', h: KR_NAME.nl, items: kraamHelpItems() }); // kraam.md 8.3, SPEC 4.3: after 'gangen'
 V36.fill('new37', 'kraam', 10, () => V36.v37.off('kraam') ? null : { b: 'Nieuw:', t: `de ${KR_NAME.nl}. Na elke nieuwe keukengang verkoop je je fruit en verdien je sap.` }); // SPEC P11: KRAAM 10
@@ -19567,6 +19617,11 @@ V36.br.kraamOn = function () { return kraamOn(); };
     const pt = $('#pause-time'); if (pt) { pt.textContent = `Je ${KR_NAME.nl} staat stil.`; trTree(pt); }
     const b = $('#btn-quit'); if (b) { if (KR.quitNl == null) { const n = b.firstChild; KR.quitNl = n && n.__nl !== undefined ? n.__nl : b.textContent; } b.textContent = `${KR_NAME.nl} sluiten`; trTree(b); } kraamUi(); } } catch (e) { krErr('pause', e); } return r; }; }
 { const base = resume; resume = function () { const r = base.apply(this, arguments); try { if (G.state === 'play') kraamQuitBack(); } catch (e) { krErr('resume', e); } return r; }; } // W8
+{ const base = fx333Cards; fx333Cards = function (pTop, sTop) { if (!kraamOn()) return base.apply(this, arguments); // W13 (v0.37 kraam T1): in the market fix333's stack holds
+  // only the market card, at most at the card top kraamStart's layout used (kraamLayout: yTop and the pill row below it), so a bonus / perk card or a
+  // column line that appears later (a note) never pushes it over the pill, the bubbles or the stall; a perk / bonus set during the market is not drawn
+  const it = G.inter, pw = G.power, pb = G.perkBanner, top = it.cardTop > 0 ? Math.min(pTop, it.cardTop) : pTop; G.power = null; G.perkBanner = 0;
+  try { return base.call(this, top, sTop); } finally { G.power = pw; G.perkBanner = pb; } }; }
 { const base = kkBodyHTML; kkBodyHTML = function () { const h = base.apply(this, arguments); let x = ''; try { x = kraamKeukenHTML(); } catch (e) { krErr('keuken', e); } return h + x; }; } // W11
 { const base = setLang; setLang = function () { const r = base.apply(this, arguments); try { kraamArtStale(); const cv = document.querySelector('#kk-kr canvas.kr-mini'); if (cv && cv.dataset.p && cv.dataset.p !== lang) kraamMini(cv); } catch (e) { krErr('setLang', e); } return r; }; } // W12 (wave 2): the pre-rendered
 // stall layers and the applicant's sign carry text, so a language change rebuilds them (kraam.md 9.2); the review-fix removal is undone with the art pass;
@@ -19603,6 +19658,7 @@ KR.pill = kraamPill();
   T[KR_LOOKLINE[1]] = `Your ${N.enLow} gets a striped awning!`; T[KR_LOOKLINE[2]] = `Your ${N.enLow} gets wooden posts and a name board!`;
   T[`Je eigen ${N.nl}`] = `Your own ${N.enLow}`; T[`Open de ${N.nl}!`] = `Open the ${N.enLow}!`;
   T[`Verkoop je fruit op de ${N.nl} en verdien sap. Ze opent na elke keukengang die je voor het eerst haalt.`] = `Sell your fruit at the ${N.enLow} and earn juice. It opens after every kitchen course you complete for the first time.`;
+  T[KR_NEXTLINE] = 'Next purchase: after a new kitchen course.'; T['Aankopen:'] = 'Purchases:'; T['één per nieuwe keukengang. Elke volgende kost meer sap.'] = 'one per new kitchen course. Each one costs more juice than the last.'; // v0.37.1 kraam T2 (review fix PS-5)
   T[KR_FREENOTE] = 'In your free runs it does not open yet: you get juice straight away.'; T['Gratis pogingen:'] = 'Free runs:'; T['dan opent ze nog niet: je krijgt meteen sap.'] = 'then it does not open yet: you get juice straight away.'; // INT37 fix round 2 R2-2
   T[`Je personeel blijft van jou. Als je weg bent, verdient je keuken sap, niet je ${N.nl}.`] = `Your staff stay yours. While you are away your kitchen earns juice, not your ${N.enLow}.`;
   T[`verkoop je fruit op de ${N.nl} en verdien sap. Geen messen, geen hartjes.`] = `sell your fruit at the ${N.enLow} and earn juice. No knives, no hearts.`;
@@ -19623,6 +19679,12 @@ KR.pill = kraamPill();
   EN_RX.unshift(
     L('(Kistje|Marktstand|Winkeltje) van (.+)', m => { const n = tr(m[2]); return (/s$/i.test(n) ? n + "'" : n + "'s") + ' ' + lookEn[m[1]]; }), // wave 2: the name plate (KR_LOOKSIGN); "Cherries' Stand" (KR2P-3)
     L('(.+!) (Je ' + nl + ' krijgt .+!)', m => `${tr(m[1])} ${tr(m[2])}`), // the Keuken purchase toast (thanks + look line)
+    L('(.+!) (' + rx(KR_NEXTLINE) + ')', m => `${tr(m[1])} ${tr(m[2])}`), // v0.37.1 kraam T2: the Keuken purchase toast (thanks + the wait line)
+    L('(.+!) (Volgende sollicitant: na keukengang \\d+)', m => `${tr(m[1])} ${tr(m[2])}`), // T2 review fix ECON-T2-1: the Keuken purchase toast (thanks + the gate line)
+    L('(.+) · vanaf ' + num + ' sap · ' + rx(KR_NEXTROW), m => `${en(m[1])} · from ${m[2]} juice · after a new kitchen course`), // v0.37.1 kraam T2: the rest card's waiting row (review fix ECON-T2-2)
+    L('Prijs: vanaf ' + num + ' sap', m => `Price: from ${m[1]} juice`), // T2 review fix ECON-T2-2: the Keuken waiting row
+    L('Na deze keukengang mag je (?:de|het) (.+) kopen\\.', m => `After this kitchen course you may buy the ${en(m[1]).toLowerCase()}.`), // v0.37.1 kraam T2: the gangcard (review fix PS-3)
+    L('Na deze keukengang mag je (.+) aannemen\\.', m => `After this kitchen course you may hire ${en(m[1])}.`), // v0.37.1 kraam T2: the gangcard (review fix PS-3)
     L('Je ' + nl + ' · (\\d) van 7', m => `Your ${N.enLow} · ${m[1]} of 7`), L('Na keukengang (\\d+)', m => `After kitchen course ${m[1]}`),
     L('Snelst uitverkocht: (\\d+) s', m => `Fastest sell-out: ${m[1]} s`), L('Koop · ' + num + ' sap', m => `Buy · ${m[1]} juice`),
     L('na elke keukengang die je voor het eerst haalt\\. (\\d+) tot (\\d+) seconden, of korter als alles verkocht is\\.', m => `after every kitchen course you complete for the first time. ${m[1]} to ${m[2]} seconds, or shorter when everything is sold.`),
@@ -19660,6 +19722,7 @@ function kraamState() { const it = G.inter; if (!kraamOn()) return null; const s
     ps: save.kraam.ps | 0, gapRem: it.gapRem, res: it.res ? cp(it.res) : null, lbl: (it.lbl || []).map(l => [l.key, l.a, l.b]), lblT: it.lblT, skipLike: kraamSkipLike(it), look: KRCORE.look(s.upN | 0), pill: KR.pill ? { hidden: KR.pill.hidden, text: KR.pill.textContent } : null, rules: s.v }; }
 function kraamPlace(target) { const it = G.inter; if (!kraamOn()) return false; const s = it.kr, p = target === 'kassa' ? s.kassa : s.crates[target]; if (!p) return false;
   G.px = G.tx = p.x; G.py = G.ty = p.y; return true; }
+HOOK.kraamMusRate = () => MUS.rate; // v0.37 kraam T1 review (RC-T1-1): the music speed for the smoke (MUS lives inside the game's closure)
 Object.assign(HOOK, { KRAAM: KRCORE.C, KRCORE, KR_NAME, KR_SW, kraamStart, kraamState, kraamPump, kraamOn, kraamUi, kraamPlace,
   kraamPick: i => kraamOn() ? KRCORE.pick(G.inter.kr, i) : false, kraamDeliver: () => { if (!kraamOn()) return false; KRCORE.deliver(G.inter.kr); return true; },
   kraamFinishNow: () => kraamFinish(), kraamSkip, kraamClose, kraamAbort, kraamBoot, kraamPay: (raw, g, secs) => KRCORE.pay(raw, g, secs), KU: kraamKU,

@@ -61,7 +61,7 @@ beelden van v0.36 erbij (stap 27): 8 schermafbeeldingen per taal (`promo/screens
 v0.37 (3 december 2026): De Grote Redding (een nieuw toernooi om de vijf weken), de Fruitmarkt na elke nieuwe keukengang, het Mes van
 de dag en het album weg, de Eetzaal als één scherm en duidelijkere munten. **De beschrijving moet weer veranderen**: die van v0.36
 noemt nog het Mes van de dag en het album. De nieuwe volledige beschrijving staat in het deel "Nieuwe winkelvermelding vanaf v0.37"
-hieronder; de korte beschrijving van v0.36 blijft. Plak ze pas als versie 0.37.0 in de gesloten test staat (UITROL-STAPPEN.md,
+hieronder; de korte beschrijving van v0.36 blijft. Plak ze pas als versie 0.37.1 in de gesloten test staat (UITROL-STAPPEN.md,
 "Wat jij moet doen bij v0.37", stap 28 tot en met 34). De releaseopmerkingen staan bij "Voor v0.37 in de interne en de gesloten
 test" en, voor later, "Voor v0.37 in productie". De nieuwe schermafbeeldingen: `promo/screens/v0.37-1-<taal>.png` tot
 `v0.37-8-<taal>.png`. De feature graphic en de promofilm van v0.36 mogen blijven (geen Mes van de dag, geen album, geen aantal
@@ -257,7 +257,7 @@ FAIR PLAY
 
 Questions or ideas? E-mail dont.slice.me@gmail.com.
 
-## Nieuwe winkelvermelding vanaf v0.37 (plak pas als 0.37.0 in de gesloten test staat)
+## Nieuwe winkelvermelding vanaf v0.37 (plak pas als 0.37.1 in de gesloten test staat)
 
 Dit vervangt de volledige beschrijving van "Nieuwe winkelvermelding vanaf v0.36" hierboven. De korte beschrijving van v0.36
 blijft (NL 78, EN 70 tekens), net als de appnaam. Geen Mes van de dag en geen album meer; wel De Grote Redding en de Fruitmarkt.

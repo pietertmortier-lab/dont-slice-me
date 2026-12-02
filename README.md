@@ -58,6 +58,41 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## Nieuw in v0.37.1: de bovenste rij van de Fruitmarkt blijft vrij, en aankopen kosten elke stap meer (één per keukengang)
+
+Dit zijn de twee dingen uit jouw test van v0.37.0 (2 december 2026). Deze keer is er **geen server-update**: de server blijft
+dezelfde (versie 38, met `pz1`), dus geen `firebase deploy`. `npm install` is niet nodig, er komt niets in
+`AndroidManifest.xml` en er is geen nieuw product. Wel `npm run sync` (het spel is veranderd). De app wordt **versionCode 16** (je
+laatst geüploade getal plus 1: 16 als je v0.37.0 als 15 uploadde), versionName **0.37.1**. v0.37.1 vervangt v0.37.0: eerst de
+interne test (jouw test), dan, als jij het goed vindt, de gesloten test met 0.37.1. Alle stappen staan in `UITROL-STAPPEN.md` ("Wat
+jij moet doen bij v0.37.1", met exacte toetsen en commando's), je test in `TESTLIJST-v0.37.md` (versie 2: test 0, 24 en 25, en de
+aangepaste test 12 en 14).
+
+**1. De bovenste rij van de Fruitmarkt blijft vrij.** Had je een bonus, bijvoorbeeld een Schild, toen een nieuwe keukengang eindigde,
+dan lag het kaartje van die bonus boven het kaartje van de Fruitmarkt. Samen bedekten ze de bovenste rij klanten en hun wolkjes, en
+de knop "Sluiten ›" lag over het dak van de markt. Nu zijn je andere bonussen even weg zolang de markt duurt, en hun tijd staat stil
+(op de markt snijdt er toch geen mes). Na de markt, als je **Speel door** tikt, staan ze er weer met precies dezelfde tijd. Ook Fever
+en zure regen wachten tot na de markt.
+
+**2. Aankopen op de Fruitmarkt kosten elke stap meer, en je koopt er hoogstens één per nieuwe keukengang** (jouw keuze "B en 2" van
+2 december 2026). Een speler die al ver was, kon in v0.37.0 bijna alles in één keer kopen.
+- De prijs hangt zoals voorheen af van je laatste keukengang. Op level 121 (keukengang 24) kosten de zeven aankopen nu 1.100,
+  2.100, 4.300, 6.400, 9.700, 14.000 en 19.000 sap (samen 56.600; was 12.840). Een nieuwe speler betaalt in de keukengang waarin het
+  kan 50, 200, 700, 1.500, 2.900, 5.800 en 14.000 sap. Wanneer iemand komt solliciteren, verandert niet (na keukengang
+  2, 4, 7, 10, 13, 16 en 20).
+- Na een aankoop wacht de volgende tot na je volgende nieuwe keukengang. Je ziet dan **"Volgende aankoop: na een nieuwe
+  keukengang."** met de prijs die hij minstens kost. Na de markt van je volgende nieuwe keukengang kun je er weer één kopen, op het
+  kaartje na de markt of in je Keuken.
+- Wat je al kocht, blijft: niets wordt teruggenomen en je krijgt niets terug. Heb je alle keukengangen tot 20 al gehaald, dan kun je
+  nu één ding kopen en daarna één na elke nieuwe keukengang.
+- In de uitleg (het tandwiel, onderwerp Fruitmarkt) staat nu ook: "Aankopen: één per nieuwe keukengang. Elke volgende kost meer sap."
+
+**Wat Claude testte.** de volledige automatische test van het spel op precies deze versie (1.635 controles, allemaal geslaagd in één keer, zonder herhaling), de tests van de server (op een nagebootste server, niet jouw echte project; de server is niet veranderd), het laden van oude spellen (van v0.32.16 tot en met v0.36, op level 1, 45 en 190, en spellen van v0.37.0 met aankopen op de Fruitmarkt: op level 121 met 3 van de 7 en op level 130 met alle 7; wat gekocht was, blijft, en een spel dat even terug naar 0.37.0 gaat, verliest niets), en het spel twee keer opnieuw gebouwd met precies hetzelfde resultaat.
+
+Oude spellen laden gewoon, ook die van v0.37.0 met aankopen: er komt één veld bij dat onthoudt in welke keukengang je het laatst iets
+kocht (voor een oud spel staat het op 0, dus je kunt meteen één ding kopen). Er gaat niets verloren. **Niet door Claude getest:** hoe
+het voelt en hoe vlot het loopt op je eigen telefoons.
+
 ## Nieuw in v0.37.0: De Grote Redding, de Fruitmarkt, geen Mes van de dag en geen album meer, de Eetzaal als één scherm en duidelijkere munten
 
 Dit is de update die je op 29 november koos ("A, 1, ja, verdwijnt"), met je antwoorden van 1 december (alle 23 voorstellen, de naam

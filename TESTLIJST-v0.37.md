@@ -1,4 +1,16 @@
-# Testlijst v0.37 - jouw lange test (versie 1, 3 december 2026, voor app 0.37.0)
+# Testlijst v0.37 - jouw lange test (versie 2, 3 december 2026, voor app 0.37.1)
+
+**Nieuw in versie 2 (app 0.37.1).** Na jouw test van 0.37.0 zijn er twee dingen veranderd:
+- **De bovenste rij van de Fruitmarkt blijft vrij.** Had je een bonus (bijvoorbeeld een Schild) toen de markt begon, dan lag
+  die over de bovenste rij klanten. Nu zijn je andere bonussen even weg tijdens de markt en staat hun tijd stil. Na de markt
+  staan ze er weer, met dezelfde tijd.
+- **Op de Fruitmarkt kost elke aankoop meer sap dan de vorige, en je koopt hoogstens één ding per nieuwe keukengang** (jouw
+  keuze "B en 2"). Wat je al kocht, blijft. Heb je alle keukengangen tot 20 al gehaald, dan kun je nu één ding kopen en daarna
+  één na elke nieuwe keukengang.
+
+Testen die al ok waren met 0.37.0, hoef je niet opnieuw te doen. Doe wel **test 0** (beide telefoons naar 0.37.1), de
+nieuwe **test 24 en 25** (deel F, onderaan) en de aangepaste **test 12 en 14**. Test 1 komt niet terug: het kaartje
+"Nieuw in v0.37" zag je al met 0.37.0, en het komt geen tweede keer.
 
 Dit is de lijst voor jouw eigen lange test van v0.37. Neem er je tijd voor: een paar avonden is goed.
 Je mag de delen in elke volgorde doen, met één uitzondering: **doe deel C (test 15 tot en met 20) vóór zondag
@@ -11,7 +23,8 @@ Wat er nieuw is (alles wat je op 29 november en 1 december koos):
   valt. Een ronde heeft 20 zetten, geen klok en kost geen hartje. In deze testversie is **deze week** de week van
   De Grote Redding (van maandag 30 november 2026 tot en met zondag 6 december 2026).
 - **De Fruitmarkt**: na elke nieuwe keukengang verkoop je je fruit aan klanten en verdien je sap. Met dat sap neem je personeel
-  aan en koop je spullen voor je markt.
+  aan en koop je spullen voor je markt. Sinds 0.37.1 kost elke aankoop meer dan de vorige, en koop je er hoogstens één per
+  nieuwe keukengang.
 - **Het Mes van de dag is weg.** Het weekendspel staat nu onder **Seizoen**, **Los spelletje** staat op **Vandaag**, en een
   Chefstempel verdien je met je drie dagopdrachten.
 - **Het album is weg.** Wat je ermee won, houd je. Wat nog klaarlag, krijg je één keer. De zes prijzen van het album komen nu na
@@ -28,7 +41,7 @@ Wat er nieuw is (alles wat je op 29 november en 1 december koos):
 - Hoe **vlot** het loopt op je eigen telefoons (vooral de OnePlus 5): de markt met klanten en personeel, het puzzelbord.
 - Of de **tekeningen** mooi zijn: de markt, de klanten (Lepel, Kopje, Deegrol, Pan), het personeel, het puzzelbord.
 - **De echte server**, **twee echte telefoons via internet** en echte aankopen van Google Play.
-- Wat wel getest is: de automatische test van het spel (ruim 1.600 controles, allemaal geslaagd op precies deze versie; bij twee bekende wisselvallige controles was één herhaling nodig), eerder ook een volledige run alsof het de week vóór De Grote Redding is, de tests van de server (op een nagebootste server, niet jouw echte project), het laden van oude spellen (van v0.32.16 tot en met v0.36, op level 1, 45 en 190, en een v0.37-spel), robots die de markt en de puzzel speelden, en schermafbeeldingen in het Nederlands en het Engels op een gewoon en een klein scherm.
+- Wat wel getest is: de volledige automatische test van het spel op precies deze versie (1.635 controles, allemaal geslaagd in één keer, zonder herhaling), de tests van de server (op een nagebootste server, niet jouw echte project; de server is niet veranderd), het laden van oude spellen (van v0.32.16 tot en met v0.36, op level 1, 45 en 190, en spellen van v0.37.0 met aankopen op de Fruitmarkt: op level 121 met 3 van de 7 en op level 130 met alle 7; wat gekocht was, blijft, en een spel dat even terug naar 0.37.0 gaat, verliest niets), en het spel twee keer opnieuw gebouwd met precies hetzelfde resultaat.
 
 Bij elke test waar Claude het niet kon nagaan, staat **[niet door Claude getest]**. Ik label niets als af voordat jij het
 gespeeld hebt.
@@ -41,18 +54,18 @@ Hoe je test: doe de stappen één voor één. Bij elke stap staat wat je moet zi
 "ok / niet ok". Stuur me daarna **"test N ok"**, of beschrijf wat je ziet (liefst met een schermafbeelding en het nummer van
 de stap).
 
-## Test 0. Beide telefoons naar 0.37.0 (eerst doen)
+## Test 0. Beide telefoons naar 0.37.1 (eerst doen)
 
-1. Doe eerst de stappen van **"Wat jij moet doen bij v0.37"** in `UITROL-STAPPEN.md`, deel 1 tot en met 3 (de server, de app
-   bouwen, de interne test).
-   Je ziet: bij stap 4 van die stappen zegt de server `v: 38` en `"pz1"`, en in Play Console staat bij de interne test
-   "Beschikbaar voor interne testers".
+1. Doe eerst de stappen van **"Wat jij moet doen bij v0.37.1"** in `UITROL-STAPPEN.md`, deel 1 en 2 (de app bouwen, de interne
+   test). Een server-update is er deze keer niet. (Staat 0.37.0 nog niet in je interne test? Doe dan eerst deel 1 van "Wat jij moet
+   doen bij v0.37": de server en de controle, waarbij de server `v: 38` en `"pz1"` zegt.)
+   Je ziet: in Play Console staat bij de interne test "Beschikbaar voor interne testers".
 2. Op de **S26+**: open de **Play Store**, zoek **Don't Slice Me!** en tik **Bijwerken**.
    Je ziet: de knop wordt **Openen** als de update binnen is.
 3. Open de app en tik op het **tandwiel**. Scrol helemaal naar beneden.
-   Je ziet: **"Versie v0.37.0"**. Sluit met de terugknop.
+   Je ziet: **"Versie v0.37.1"**. Sluit met de terugknop.
 4. Doe stap 2 en 3 ook op de **OnePlus 5**.
-   Je ziet: ook daar **"Versie v0.37.0"**.
+   Je ziet: ook daar **"Versie v0.37.1"**.
 
 **Test 0: ok / niet ok**
 
@@ -241,12 +254,13 @@ je daar al (bijvoorbeeld bij je test van v0.36), dan wis je eerst de testtelefoo
 
 Speel gewoon verder. Bij deze keukengangen moet je iets zien:
 1. Einde van keukengang 2.
-   Je ziet: tijdens de markt komt **Kriek** solliciteren (**"Zoek werk!"**). Op het kaartje van de keukengang staat een knop om
-   Kriek aan te nemen voor sap. Ook op dat kaartje: **Opdrachtwissel** en **+1.500 sap**.
+   Je ziet: tijdens de markt komt **Kriek** solliciteren (**"Zoek werk!"**). Op het kaartje van de keukengang staat de knop
+   **"Neem aan · 50 sap"**. Ook op dat kaartje: **Opdrachtwissel** en **+1.500 sap**.
 2. Neem Kriek aan.
-   Je ziet: **"Kriek werkt nu bij je Fruitmarkt!"**. In je volgende markt brengt Kriek zelf fruit naar de kassa.
+   Je ziet: **"Kriek werkt nu bij je Fruitmarkt!"** met erachter **"Volgende sollicitant: na keukengang 4"**. In je volgende
+   markt brengt Kriek zelf fruit naar de kassa.
 3. Einde van keukengang 4.
-   Je ziet: **3 reeksschilden** en +1.500 sap op het kaartje. Je kunt de **Fruitrek** kopen.
+   Je ziet: **3 reeksschilden** en +1.500 sap op het kaartje. Je kunt de **Fruitrek** kopen: **"Koop · 200 sap"**.
 4. Einde van keukengang 6 en 8.
    Je ziet: **Sapzeef niveau 1** (keukengang 6) en **Scherper zicht niveau 1** (keukengang 8), elk met +1.500 sap.
 5. Einde van keukengang 7: je kunt **Pien** aannemen.
@@ -258,6 +272,9 @@ Speel gewoon verder. Bij deze keukengangen moet je iets zien:
 8. Einde van keukengang 20.
    Je ziet: **1 Keukensleutel** en +1.500 sap, en **Opa Rozijn** om aan te nemen (de laatste van de zeven: Kriek, Fruitrek,
    Pien, Rieten mand, Krijtbord, Lien en Opa Rozijn).
+   De prijs als je koopt in de keukengang waarin het kan (sinds 0.37.1): Kriek 50, Fruitrek 200, Pien 700, Rieten mand 1.500,
+   Krijtbord 2.900, Lien 5.800 en Opa Rozijn 14.000 sap. Koop je later, dan kost het meer. Je koopt hoogstens één ding per nieuwe
+   keukengang; als nieuwe speler merk je dat bijna niet, want de volgende komt toch pas een paar keukengangen later.
 9. Heb je alle zeven, kijk dan naar het kaartje van je volgende nieuwe keukengang.
    Je ziet: **"Je Fruitmarkt is helemaal af!"**
 10. Kijk tijdens een markt naar de band bovenaan.
@@ -280,7 +297,8 @@ Speel gewoon verder. Bij deze keukengangen moet je iets zien:
 
 1. Tik **Vandaag** > **Keuken** (of **Eetzaal** als die open is) en scrol naar **Je Fruitmarkt**.
    Je ziet: de titel **Je Fruitmarkt · ... van 7**, een kleine tekening van je markt, wie er werkt, en wat je als volgende kunt
-   kopen: een knop met de prijs in sap, of "Na keukengang ..." als je die keukengang nog niet haalde.
+   kopen: een knop met de prijs in sap, of "Na keukengang ..." als je die keukengang nog niet haalde. Kocht je in deze
+   keukengang al iets, dan staat er **"Volgende aankoop: na een nieuwe keukengang."** en **"Prijs: vanaf ... sap"**, zonder knop.
 
 **Test 14: ok / niet ok**
 
@@ -399,5 +417,58 @@ Het mag niet lonen om het mes met opzet te laten vallen.
    Je ziet: geen melding over het nieuwe mes van de dag meer.
 
 **Test 23: ok / niet ok**
+
+## Deel F. Nieuw in 0.37.1 (je eigen telefoon)
+
+### Test 24. Een bonus en de Fruitmarkt (ongeveer 10 minuten)
+
+Pak een bonus (bv. Schild) vlak voor een nieuwe keukengang: in de Fruitmarkt zie je alleen de kaart Fruitmarkt, de bovenste rij
+klanten en hun wolkjes zijn vrij; na Speel door staat je bonus er weer met dezelfde tijd. Zo doe je het:
+1. Speel een gewone poging tot het laatste level van een nieuwe keukengang (een veelvoud van 5 dat je nog niet haalde, bij jou
+   bijvoorbeeld level 130). Pak daar een bonus,
+   bijvoorbeeld een **Schild**, en haal dan het level.
+   Je ziet: in de Fruitmarkt bovenaan alleen de kaart van de Fruitmarkt, geen kaart van je bonus. De bovenste rij klanten en hun
+   wolkjes zijn vrij, en de knop **"Sluiten ›"** ligt niet over het dak van de markt.
+2. Verkoop wat fruit en wacht tot de markt eindigt.
+   Je ziet: het kaartje van je keukengang met **Speel door** en **Stop hier · je hartje komt terug**.
+3. Tik **Speel door**.
+   Je ziet: je bonus staat er weer, met dezelfde tijd als toen de markt begon.
+
+**Test 24: ok / niet ok**
+
+### Test 25. Eén aankoop per keukengang, met je eigen spel (ongeveer 15 minuten en één poging)
+
+Doe deze test op je eigen telefoon (je spel voorbij level 100). Kocht je met 0.37.0 al alle zeven, dan zie je in stap 1
+de titel **Je Fruitmarkt · 7 van 7** met zeven vinkjes (en na de markt van een nieuwe keukengang **"Je Fruitmarkt is helemaal af!"**):
+wat je kocht, blijft. Schrijf dan "test 25: alles al gekocht" en sla de rest over.
+De prijs hangt af van je laatste keukengang (die van je laatste markt: op level 121 tot 125 is dat keukengang 24, op level 126
+tot 130 keukengang 25). In sap:
+
+| je laatste keukengang | Kriek | Fruitrek | Pien | Rieten mand | Krijtbord | Lien | Opa Rozijn |
+|---|---|---|---|---|---|---|---|
+| 24 | 1.100 | 2.100 | 4.300 | 6.400 | 9.700 | 14.000 | 19.000 |
+| 25 | 1.200 | 2.300 | 4.700 | 7.000 | 10.000 | 15.000 | 21.000 |
+| 26 | 1.300 | 2.500 | 5.000 | 7.500 | 11.000 | 16.000 | 23.000 |
+| 27 | 1.400 | 2.700 | 5.400 | 8.100 | 12.000 | 18.000 | 24.000 |
+
+1. Tik **Vandaag** > **Keuken** (of **Eetzaal**) en scrol naar **Je Fruitmarkt**.
+   Je ziet: de volgende die je kunt kopen, met een knop met de prijs uit de tabel, bijvoorbeeld **"Neem aan · 1.100 sap"** of
+   **"Koop · 2.300 sap"**. Is de knop grijs, dan heb je te weinig sap: speel eerst wat en kom terug.
+2. Tik de knop.
+   Je ziet: een korte melding met erin **"Volgende aankoop: na een nieuwe keukengang."** (kocht je de laatste, dan staat dat er
+   niet). Je sap is gezakt met de prijs.
+3. Kijk naar de rij eronder.
+   Je ziet: je volgende aankoop met **"Volgende aankoop: na een nieuwe keukengang."** en **"Prijs: vanaf ... sap"**, zonder knop.
+   Die prijs is die van je volgende keukengang (de rij eronder in de tabel). Een tweede aankoop kan nu niet.
+4. Tik **Spelen** > **Levels** en kijk naar het kaartje van je keukengang.
+   Je ziet: **"Na deze keukengang mag je ... kopen."** of **"Na deze keukengang mag je ... aannemen."**, met de naam van je
+   volgende aankoop.
+5. Tik op hetzelfde scherm op het **tandwiel** en open het onderwerp **Fruitmarkt**.
+   Je ziet: de regel **Aankopen:** **"één per nieuwe keukengang. Elke volgende kost meer sap."**
+6. Speel een gewone poging tot je volgende nieuwe keukengang en speel de markt.
+   Je ziet: op het kaartje na de markt staat je volgende aankoop met een knop en de prijs van je nieuwe keukengang (tabel). Je
+   kunt er weer één kopen, op dat kaartje of in je Keuken. Daarna wacht de volgende weer tot na een nieuwe keukengang.
+
+**Test 25: ok / niet ok**
 
 Klaar? Stuur me je lijst met "ok" en "niet ok". Wat niet ok is, maak ik eerst.

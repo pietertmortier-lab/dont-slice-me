@@ -52,7 +52,7 @@ const bandOf = level => Math.floor(Math.max(1, Number(level) || 1) / 15);
 // FRIEND_SAP is paid once per pair.
 const crypto = require('crypto');
 const SAVE_HISTORY_DAYS = 7; // v0.32.2: one copy of the save per day, the last 7 days (saves/{uid}/history/{YYYY-MM-DD})
-const SERVER_V = 38 /* v0.37 */ /* 37: v0.36, 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
+const SERVER_V = 39 /* v0.38 */ /* 38: v0.37, 37: v0.36, 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
 const CHALLENGE_MS = 24 * HOUR_MS, CHALLENGE_GRACE_MS = 20000, CHALLENGE_PLAY_MS = 3 * 60000, DUEL_T_MAX = 95000;
 const FIND_MAX = 20, FIND_IP_MAX = 60, FIND_WINDOW_MS = 10 * 60000, REQ_IN_MAX = 20, REQ_OUT_DAY = 20, REQ_TTL_MS = 14 * 86400000, REFUSED_MS = 7 * 86400000, MAX_JOIN_REWARDS = 10, SEED_RX = /^[A-Za-z0-9.\-]{4,40}$/;
 const ghostBand = level => Math.floor(Math.max(1, Number(level) || 1) / 10);
@@ -66,6 +66,7 @@ const playerName = v => { const n = String(v || 'Fruit').replace(/[^\p{L}\p{N} \
 // Blocks: blocks/{uid}.list [{ u, n, at }]; the game only ever sees a key (a hash), never the uid of a non-friend.
 const NM_HID = 'Speler', NM_REP_DAY = 10, NM_REP_IP_DAY = 60, PEEK_HOUR = 10, PEEK_IP_HOUR = 60, NM_REP_HIDE = 3, NM_BLOCK_MAX = 200, NM_WHY = ['name', 'other'];
 CAPS.push('names'); // hello: the game shows the report / block buttons only with this server
+CAPS.push('mr1'); /* v0.38 MR38 S1 */ // hello: this server keeps the Meesterlijst (mrtop); an older server does not list it, so the game shows only the friends view
 CAPS.push('proef'); // v0.33.2 hello: this server takes proeven (the Weekkeuring); an older server does not list it, so the game offers no Proef
 CAPS.push('pz1'); // v0.37 puzzel hello: this server replays De Grote Redding rounds; an older server does not list it, so the game keeps a puzzle round on its local ladder
 // v0.33.2 proef BEGIN: proeven for the Weekkeuring. A friend taps Proef on a dish in my Eetzaal: I get 1 plate and 2 pluimen (by note), the taster 2 pluimen
@@ -296,6 +297,41 @@ async function adcCount(dev, body) { // -> { status?, out }: { ok, id, took, dro
 }
 Object.defineProperty(exports, '_adc', { value: { adcSeen, adcLast, ADC_FIELDS, ADC_MAX, ADC_GAP_MS, ADC_SEEN_MS, ADC_MEM }, enumerable: false }); // for the server checks; not enumerable, so a deploy sees only the functions
 // v0.33.3 ADCOUNT333 SERVER BLOCK END
+// v0.38 MR38 SERVER BLOCK BEGIN: the Meesterlijst ("wie komt het verst", levels 201+). SPEC 8, meesterreeks.md 8.2, revision 1 R17/R23/R26.
+// The profile action derives mr (the Meesterlijst level) and mrMs (when it last rose) from the level the client already sends: never sent by a
+// client. mr rises only on a write with more runs than stored. Phase 0 review (R23 made real): the rise is paid from an allowance (a token
+// bucket) that refills at MR_PER_H levels an hour up to MR_JUMP_MAX and starts at MR_BURST; mrA keeps what is left after a rise, so many quick
+// writes share ONE burst (the spec formula re-granted +MR_BURST on every write: 30 writes in 30 s gave +300). mrL freezes, on the first write
+// a v0.38 server sees, the level an older server had stored (at most 500; 1 for a profile this server creates): the base of the first rise,
+// so a fresh account cannot store level 500 without a run and then start the list at 510. A bound, not a proof (the list is a friendly one
+// without prizes). mrK = the Meesterkist steps a client reports (0..MR_K_MAX, only when sent: an older client keeps the stored value). O-1 (lead
+// decision): mr rises only on a write that carries mrK, i.e. from a v0.38 client (older apps play 201+ on the easier v0.36 curve). mrtop:
+// the top MR_TOP_N by mr (desc), ties by mrMs (asc: who got there first), players I blocked left out, a profile that may not be found by name
+// ("findable" false) shown as NM_HID with its place, level, stars and kist, no uid in the reply; place = 1 + the number of profiles with a
+// higher mr (aggregate count), null below level 201.
+const LEVEL_MAX = 5000, MR_FROM = 200, MR_BURST = 10, MR_PER_H = 30, MR_JUMP_MAX = 30, MR_K_MAX = 200, MR_TOP_N = 50, MR_TOP_READ = 60, MR_TOP_RATE = 30, MR_TOP_WINDOW_MS = 10 * 60000, MR_LEGACY_MAX = 500;
+const mrStarsOf = lv => Math.max(0, Math.floor((Number(lv) - 201) / 10)); // the client's mrStars(level): star k when level 200 + 10k is completed
+function mrDerive(data, cur, now, body) { // profile: data = the fields this write stores, cur = the stored profile (read before the write)
+  if (body && body.mrK !== undefined && body.mrK !== null) data.mrK = clampInt(body.mrK, 0, MR_K_MAX);
+  const lv0 = typeof cur.mrL === 'number' ? cur.mrL : cur.updatedMs ? Math.min(clampInt(cur.level, 1, LEVEL_MAX), MR_LEGACY_MAX) : 1;
+  if (typeof cur.mrL !== 'number') data.mrL = lv0; // once per profile: the level an older server stored (the base of the first rise)
+  if (!(body && body.mrK !== undefined && body.mrK !== null)) return; // LEAD-DECISIONS-p0 O-1: only a v0.38 client (it always sends mrK, also 0) raises mr; an old app plays 201+ on the easier v0.36 curve
+  if (!(data.level > MR_FROM && data.runs > (cur.runs || 0) && data.level > (cur.mr || 0))) return;
+  const base = Math.max(MR_FROM, cur.mr || lv0), since = cur.mrMs || cur.updatedMs || now, left = cur.mr && typeof cur.mrA === 'number' ? Math.max(0, cur.mrA) : MR_BURST;
+  const tokens = Math.min(MR_JUMP_MAX, left + MR_PER_H * Math.max(0, now - since) / HOUR_MS), mr = Math.min(data.level, base + Math.floor(tokens));
+  if (mr > (cur.mr || 0)) { data.mr = mr; data.mrMs = now; data.mrA = Math.round((tokens - Math.max(0, mr - base)) * 1000) / 1000; } // mrMs and mrA move only on a rise
+}
+async function mrTop(uid, res) { // {} -> { ok, rows: [{ name, level, stars, kist, me }], place, mine } | { ok: false, error: 'rate' }
+  if (!(await rateOk(`mrtop_${uid}`, MR_TOP_RATE, MR_TOP_WINDOW_MS))) { res.json({ ok: false, error: 'rate' }); return; }
+  const [snap, md, nb] = await Promise.all([db.collection('profiles').where('mr', '>', MR_FROM).orderBy('mr', 'desc').orderBy('mrMs', 'asc').limit(MR_TOP_READ).get(), db.doc(`profiles/${uid}`).get(), nmMine(uid)]);
+  const rows = [];
+  for (const d of snap.docs) { if (rows.length >= MR_TOP_N) break; if (nb.has(d.id)) continue; const p = d.data() || {}, me = d.id === uid, lv = clampInt(p.mr, 0, LEVEL_MAX);
+    rows.push({ name: me || p.findable !== false ? nmShow(p.name) : NM_HID, level: lv, stars: mrStarsOf(lv), kist: clampInt(p.mrK, 0, MR_K_MAX), me }); }
+  const p = md.data() || {}, my = clampInt(p.mr, 0, LEVEL_MAX); let place = null;
+  if (my > MR_FROM) place = 1 + (((await db.collection('profiles').where('mr', '>', my).count().get()).data() || {}).count || 0);
+  res.json({ ok: true, rows, place, mine: my > MR_FROM ? { level: my, stars: mrStarsOf(my), kist: clampInt(p.mrK, 0, MR_K_MAX) } : null });
+}
+// v0.38 MR38 SERVER BLOCK END
 async function rateOk(key, max, windowMs) { // a fixed window per key in limits/{key}
   const ref = db.doc(`limits/${key}`);
   return db.runTransaction(async tx => { const d = (await tx.get(ref)).data() || {}, now = Date.now(); let start = d.start || 0, n = d.n || 0; if (!(now >= start && now - start < windowMs)) { start = now; n = 0; } if (n >= max) return false; tx.set(ref, { start, n: n + 1 }); return true; });
@@ -359,7 +395,7 @@ async function settleChallenge(day, c, ref) { // both entries present: the highe
 const newCode = () => Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const cleanCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
-const profileView = (id, p) => p ? ({ uid: id, name: nmShow(p.name), level: p.level || 1, best: p.best || 0, fruits: Array.isArray(p.fruits) ? p.fruits : [], hat: p.hat || 'none', streak: p.streak || 0, runs: p.runs || 0, stamps: p.stamps || 0, division: p.division || '', weekKey: p.weekKey || '', weekEv: p.weekEv || '', weekScore: p.weekScore || 0, kitchen: p.kitchen && typeof p.kitchen === 'object' ? p.kitchen : null, last: p.updatedMs || 0, v2: (p.cv || 0) >= CLIENT_V, v3: (p.pv || 0) >= POLL_V }) : null; // v0.32: v2 = the friend's client plays friend duels v2; v0.32.3: v3 = it also polls and shows a challenge as an in-game card
+const profileView = (id, p) => p ? ({ uid: id, name: nmShow(p.name), level: p.level || 1, best: p.best || 0, fruits: Array.isArray(p.fruits) ? p.fruits : [], hat: p.hat || 'none', streak: p.streak || 0, runs: p.runs || 0, stamps: p.stamps || 0, division: p.division || '', weekKey: p.weekKey || '', weekEv: p.weekEv || '', weekScore: p.weekScore || 0, kitchen: p.kitchen && typeof p.kitchen === 'object' ? p.kitchen : null, last: p.updatedMs || 0, v2: (p.cv || 0) >= CLIENT_V, v3: (p.pv || 0) >= POLL_V, mr: p.mr || 0, mrK: p.mrK || 0 /* v0.38 MR38 S5 */ }) : null; // v0.32: v2 = the friend's client plays friend duels v2; v0.32.3: v3 = it also polls and shows a challenge as an in-game card
 async function ensureCode(uid, data) { // the player's code, created once
   const ref = db.doc(`profiles/${uid}`), cur = (await ref.get()).data() || {};
   if (cur.code) return cur.code;
@@ -1175,7 +1211,7 @@ async function deleteAccount(uid, opt) { // opt { rawUid, dryRun } -> { docs, fi
     for (const d of lobH.docs) lobIds.add(d.id); for (const d of (await q('ldlobby', 'guest')).docs) lobIds.add(d.id); /* v0.36 net: a random lobby where X was the guest */ if (p && p.ldLobby) lobIds.add(ldClean(p.ldLobby));
     for (const d of hist.docs) kill(d.ref, 'save', 'early', true);
     for (const [c, kind] of [['saves', 'save'], ['duelwin', 'duels'], ['duelsum', 'duels'], ['duelstats', 'duels'], ['ldpush', 'push'], ['results', 'tourney'], ['players', 'tourney'], ['rqwait', 'live'], ['trophies', 'duels'] /* v0.36 net */]) kill(db.doc(`${c}/${X}`), kind);
-    for (const k of ['find', 'req', 'ldinv', 'ldpushin', 'rq', 'passed' /* v0.36 net */]) kill(db.doc(`limits/${k}_${X}`), 'limits');
+    for (const k of ['find', 'req', 'ldinv', 'ldpushin', 'rq', 'passed' /* v0.36 net */, 'mrtop' /* v0.38 MR38 S8 */]) kill(db.doc(`limits/${k}_${X}`), 'limits');
     { const [rpa, rpb] = await Promise.all([q('reports', 'reportedUid'), q('reports', 'byUid')]); // v0.32.9 integration (names data in the deletion): reports about and by this account, its report summary, block list and report limit
       for (const d of rpa.docs.concat(rpb.docs)) kill(d.ref, 'reports', 'early', true); kill(db.doc(`repsum/${X}`), 'reports'); kill(db.doc(`blocks/${X}`), 'blocks'); kill(db.doc(`limits/rep_${X}`), 'limits'); }
     for (const g of groups.docs) kill(db.doc(`groups/${g.id}/scores/${X}`), 'tourney');
@@ -1277,13 +1313,13 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
       if (!r || r.claimed) { res.json({ ok: true, result: null }); return; }
       await doc.ref.update({ claimed: true }); res.json({ ok: true, result: r });
     } else if (action === 'profile') { // { name, level, best, fruits, hat, streak, runs, stamps, division, weekKey, weekEv, weekScore } -> { code }
-      const data = { name: String(body.name || 'Fruit').replace(/[^\p{L}\p{N} \-]/gu, '').slice(0, 16) || 'Fruit', level: clampInt(body.level, 1, 500), best: clampInt(body.best, 0, 3 * 3600000),
+      const data = { name: String(body.name || 'Fruit').replace(/[^\p{L}\p{N} \-]/gu, '').slice(0, 16) || 'Fruit', level: clampInt(body.level, 1, LEVEL_MAX) /* v0.38 MR38 S2 */, best: clampInt(body.best, 0, 3 * 3600000),
         fruits: (Array.isArray(body.fruits) ? body.fruits : []).map(k => String(k).slice(0, 24)).slice(0, 40), hat: String(body.hat || 'none').slice(0, 24), streak: clampInt(body.streak, 0, 10000), runs: clampInt(body.runs, 0, 1e6),
         stamps: clampInt(body.stamps, 0, 100000), division: DIVISIONS.includes(body.division) ? body.division : '', weekKey: String(body.weekKey || '').slice(0, 12), weekEv: EVENTS.includes(body.weekEv) ? body.weekEv : '', weekScore: clampInt(body.weekScore, 0, 1e6), kitchen: kitchenOf(body.kitchen),
         updatedMs: Date.now(), updated: admin.firestore.FieldValue.serverTimestamp() };
       if (typeof body.findable === 'boolean') { data.findable = body.findable; data.nameKey = body.findable ? nameKeyOf(data.name) : ''; data.cv = CLIENT_V; data.pv = clampInt(body.pv, 0, 999); data.lv = clampInt(body.lv, 0, 9); } /* v0.32.5: lv 1 = this client plays live duels (an older one resets it to 0) */ // v0.32: only a client that can show requests and friend duels v2 sends findable; v0.32.3: pv 33 = it polls (an older one resets it to 0)
       if (body.fruit) data.fruit = String(body.fruit).slice(0, 24);
-      { const curP = (await db.doc(`profiles/${uid}`).get()).data() || {}, nowP = Date.now(); if (!curP.firstMs) { const f = await ldFirstMs(uid, nowP); if (f) data.firstMs = f; } if (data.runs > (curP.runs || 0)) Object.assign(data, ldPlayed(curP, nowP) || {}); if (curP.lastStatDay !== statDay(nowP)) await statActive(uid, body.pf); } // v0.32.5: account age (Firebase Auth) and a played day when the run count rose; v0.32.8 stats: active today, new player
+      { const curP = (await db.doc(`profiles/${uid}`).get()).data() || {}, nowP = Date.now(); if (!curP.firstMs) { const f = await ldFirstMs(uid, nowP); if (f) data.firstMs = f; } if (data.runs > (curP.runs || 0)) Object.assign(data, ldPlayed(curP, nowP) || {}); mrDerive(data, curP, nowP, body); /* v0.38 MR38 S2b: the Meesterlijst level (server-derived) and kist steps */ if (curP.lastStatDay !== statDay(nowP)) await statActive(uid, body.pf); } // v0.32.5: account age (Firebase Auth) and a played day when the run count rose; v0.32.8 stats: active today, new player
       const nmF = await nmProfile(uid, data, body); /* v0.32.9: a bad or hidden name is stored as Speler */ const code = await ensureCode(uid, data); await db.doc(`profiles/${uid}`).set(data, { merge: true }); await ensureRef(uid); res.json(Object.assign({ ok: true, code }, nmF));
     } else if (action === 'befriend') { // { code } -> both players become friends; the first time, both get FRIEND_SAP
       const code = cleanCode(body.code); if (code.length !== 6) { res.status(400).json({ error: 'code' }); return; }
@@ -1395,11 +1431,12 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
       const rp36 = (await db.doc(`profiles/${uid}`).get()).data() || {}, wk36 = isoWeek(new Date()), srv0 = rp36.rivWk === wk36 && Array.isArray(rp36.rivSrv) ? rp36.rivSrv : []; { const ok36 = []; for (const u of keep) if (await rivOk(uid, u, rp36)) ok36.push(u); keep.splice(0, keep.length, ...ok36); } // v0.36 net S1: only this week's served rivals or friends
       let rows = [];
       if (keep.length) { const docs = await db.getAll(...keep.map(u => db.doc(`profiles/${u}`))); rows = docs.filter(d => d.exists).map(d => profileView(d.id, d.data())); }
-      if (rows.length < 2) { const lvl = clampInt(body.level, 1, 500); const snap = await db.collection('profiles').where('level', '>', lvl).orderBy('level', 'asc').limit(8).get();
+      if (rows.length < 2) { const lvl = clampInt(body.level, 1, LEVEL_MAX) /* v0.38 MR38 S3 */; const snap = await db.collection('profiles').where('level', '>', lvl).orderBy('level', 'asc').limit(8).get();
         for (const d of snap.docs) { if (rows.length >= 2) break; if (d.id === uid || rows.some(r => r.uid === d.id)) continue; rows.push(profileView(d.id, d.data())); } }
       { const nbR = await nmMine(uid), out36 = []; for (const r of rows) { if (out36.length >= 2) break; if (nbR.has(r.uid) || (await nmBlocks(r.uid)).some(e => e.u === uid)) continue; out36.push(r); } /* v0.36 net S1: blocked either way */
         const srv36 = srv0.filter(u => !out36.some(r => r.uid === u)).concat(out36.map(r => r.uid)).slice(-RIV_SRV_MAX); if (rp36.rivWk !== wk36 || srv36.join() !== srv0.join()) await db.doc(`profiles/${uid}`).set({ rivSrv: srv36, rivWk: wk36 }, { merge: true }); /* the rivals served this week (S1) */
         res.json({ ok: true, rivals: out36.map(zaalHide) }); } // v0.33.2: no Eetzaal for non-friends // v0.32.9: no blocked rival
+    } else if (action === 'mrtop') { await mrTop(uid, res); /* v0.38 MR38 S6: the Meesterlijst */
     } else if (action === 'tip') { // { uid, day }: a tip for a friend's kitchen, once per friend per day; the receiver gets TIP_SAP by note
       const other = String(body.uid || '').slice(0, 128); if (!other || other === uid || !dayOk(body.day)) { res.status(400).json({ error: 'uid' }); return; }
       const [isFriend, mp] = await Promise.all([db.doc(`friends/${uid}/of/${other}`).get(), db.doc(`profiles/${uid}`).get()]); if (!isFriend.exists) { res.json({ ok: false, error: 'notfriend' }); return; }
@@ -1448,7 +1485,7 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
       const batch = db.batch(); batch.delete(db.doc(`friends/${uid}/of/${other}`)); batch.delete(db.doc(`friends/${other}/of/${uid}`)); await batch.commit(); await pnUnmute(uid, other); /* v0.33.2 */ res.json({ ok: true });
     } else if (action === 'save') { // { data, rev, level, runs }: the save blob (the game's own FV1 code), kept unless the stored one is ahead
       const data = String(body.data || ''); if (!data.startsWith('FV1.') || data.length > 300000) { res.status(400).json({ error: 'data' }); return; }
-      const rev = clampInt(body.rev, 0, 1e9), level = clampInt(body.level, 1, 500), runs = clampInt(body.runs, 0, 1e6), ref = db.doc(`saves/${uid}`), cur = (await ref.get()).data() || {};
+      const rev = clampInt(body.rev, 0, 1e9), level = clampInt(body.level, 1, LEVEL_MAX) /* v0.38 MR38 S4 */, runs = clampInt(body.runs, 0, 1e6), ref = db.doc(`saves/${uid}`), cur = (await ref.get()).data() || {};
       const st = statBuys(body.buy); // v0.32.8 stats: purchases a client reports (optional; none does yet)
       if ((cur.rev || 0) > rev && (cur.level || 0) >= level && (cur.runs || 0) >= runs) { await statBump(st); res.json({ ok: true, rev: cur.rev, kept: true }); return; }
       const histDay = new Date(Date.now()).toISOString().slice(0, 10);

@@ -58,12 +58,66 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## Nieuw in v0.38.0: na level 200 gaat het verder (Meesterreeks, Fruitsterren, Proviand en de Meesterkist)
+
+Dit is de update die je op 1 december 2026 koos ("1, 2 en 3, werk het voorstel uit", en daarna alle voorgestelde antwoorden op de 15
+vragen). Je had op level 200 veel sap en niets nuttigs meer om het aan te geven. Nu kun je je sap op drie nuttige manieren gebruiken, en
+na level 200 gaan de levels eindeloos door. **Alles hieronder werkt alleen in je eigen gewone pogingen**: duels, toernooien, De Grote
+Redding, de Jacht, het muntspelletje en de rondleiding blijven precies gelijk. **Onder level 200 verandert er niets**: een speler op
+level 120 speelt precies hetzelfde spel als in v0.37.1. Eén zin is wel duidelijker: de Proefschil van de keuring "Heerlijk" zegt nu
+**"Proefschil van Lisa vangt het mes!"** (met de naam van een vriend die bij je proefde) in plaats van "Lisa vangt het mes!". Zo lijkt het
+niet meer alsof iemand anders je poging speelt.
+
+Deze keer is er weer **één server-update, en die doe je eerst**: `firebase deploy --only functions,firestore,database` in de map
+`C:\Users\piete\dont-slice-me\native\tourney`, daarna de controle in Chrome (de server moet `v: 39` en `mr1` zeggen). Pas dan de
+app. `npm install` is niet nodig, er komt niets in `AndroidManifest.xml` en er is geen nieuw product. De app wordt **versionCode 16** (je
+laatst geüploade getal plus 1: v0.37.1 ging op als 15), versionName **0.38.0**. Eerst de interne test (jouw test), dan, als jij het goed
+vindt, de gesloten test. De productie van v0.38 komt pas als v0.37 in productie staat. Alle stappen staan in `UITROL-STAPPEN.md` ("Wat
+jij moet doen bij v0.38", met exacte toetsen en commando's), je test in `TESTLIJST-v0.38.md`.
+
+**1. De Meesterreeks (vanaf level 201).** Na level 200 gaan de levels door, met een nieuwe, steilere moeilijkheid: vier messen tegelijk
+vanaf level 220, een tweede gevaar vanaf level 240, vijf messen vanaf level 250, steil tot level 400 en daarna elk level een heel klein
+beetje moeilijker, zonder einde. Elke 10 levels krijg je een **meesterster** (eenmalig +25.000 sap). Wie al voorbij level 200
+speelde, krijgt de meestersterren die hij al verdiende één keer (hoogstens 10). In het menu staat een rij **Meesterreeks** met je level
+en je meestersterren; daar vind je ook de **Meesterlijst**: een vriendelijke lijst "wie komt het verst", zonder prijzen. Mag niemand je op
+naam vinden, dan sta je er als "Speler".
+
+**2. De Meesterkist (kopen vanaf level 200, werkt in levels 201 en hoger).** Vijf blijvende regels: Vroege lijn, Kalme kok, Later drukte,
+Trage gevaren en Diepe adem. Elke stap maakt de Meesterreeks een klein beetje makkelijker (1%, of 0,4 of 0,2 seconden). De eerste vijf
+stappen van een regel kosten 20.000, 25.000, 31.300, 39.100 en 48.800 sap (alle vijf regels tot stap 5: 821.000 sap); daarna kost elke stap een kwart meer.
+Je kunt eerst 5 stappen per regel kopen; elke meesterster opent er één meer, en ook elke week dat je Meesterreeks speelt zonder een
+nieuwe meesterster (hoogstens 40). Rond level 201 tot 210 voel je de kist nog nauwelijks: één stap van 1% alleen merk je niet. In
+deze testversie staat op het tabblad Kist een schakelaar **"Meesterkist tijdelijk uit"**, zodat je op hetzelfde level kunt vergelijken;
+in de productieversie is die weg.
+
+**3. Fruitsterren (vanaf level 200).** Op je fruitblad geef je elk fruit dat je bezit tot vijf sterren met sap: 10.000, 20.000, 40.000, 70.000 en 110.000 sap
+(250.000 sap per fruit). Elke ster geeft +4% fruitbonus voor dat fruit en maakt zijn eigenschap sterker; de vijfde ster geeft nog iets
+eigens. Het werkt alleen met het fruit waarmee je speelt. Op je eindscherm staat dan "(sterren +...%)".
+
+**4. Proviand (vanaf level 200).** Onder **Spelen** staat een rij **Proviand**. Daar neem je voor een poging hoogstens twee dingen mee:
+een **Reserveschil** (een extra schil), een **Noodschild** (een knop: even schild) of een **Kokspauze** (een knop: even geen messen). Op level
+200 kosten ze 5.500, 4.200 en 2.500 sap. Je betaalt pas als de poging echt begint, en wat je niet gebruikte, krijg je na de
+poging terug. Neem je twee knoppen mee, dan komt de tweede pas als de eerste voorbij is.
+
+Wie op level 200 of hoger staat, ziet bij de eerste keer één kaart **"Nieuw in v0.38"** met drie regels; je sap blijft precies wat het was.
+Kopen vraagt altijd een tweede tik ("Zeker? Tik nog eens"). Sterren en Meesterkist-stappen krijg je niet terug. Het privacybeleid zegt nu dat je level
+en je aantal Meesterkist-stappen vanaf level 201 in de Meesterlijst staan. **Werk al je toestellen tegelijk bij**: speel je hetzelfde
+spel op twee toestellen, waarvan één nog 0.37, dan kan het oude toestel een Proviand-aankoop overschrijven.
+
+**Wat Claude testte.** De volledige automatische test van het spel (1.795 controles) op precies de versie die je uploadt: alles geslaagd, zonder foutmeldingen op de pagina. Dat lukte in twee stukken: de eerste ronde slaagde tot en met controle 1507 en stopte bij controle 1508 (een gevaar op level 250). Die controle heeft zelf een klein foutje: soms kiest het spel toevallig de deegrol, en die komt als een snee en niet als een gevaar, zoals het hoort; de test telt dan nul gevaren. Het spel doet het daar goed. De herhaling vanaf 1508 tot het einde slaagde helemaal. Daarbij zit de nieuwe controle voor de Proefschil-zin: de zin, de Engelse vertaling, en dat de zin op het scherm blijft. De server op een nagebootste server (niet op jouw Firebase-project) met versie 39: alle testen geslaagd. Oude spellen laden goed (19 gevallen, van v0.32.16 tot en met v0.37.1, ook een spel op level 200). Het spel is twee keer opnieuw gebouwd: beide keren precies hetzelfde, en een derde keer verandert er niets.
+
+Oude spellen laden gewoon (van v0.32.16 tot en met v0.37.1): er komen alleen nieuwe velden bij, er gaat niets verloren. **Niet door Claude
+getest:** hoe het voelt en hoe vlot het loopt op je eigen telefoons, de echte server (alleen een nagebootste), de Android-bouw, echte
+reclame en aankopen. Omdat er geen knop is om naar level 200 te springen, kun jij op je eigen spel (rond level 120) alleen nakijken dat er
+onder level 200 niets verandert; wat na level 200 komt, zie je op de schermafbeeldingen `promo/screens/v0.38-*.png` (gemaakt met een
+nagebootst spel voorbij level 200) of bij een tester die al voorbij level 200 is.
+
 ## Nieuw in v0.37.1: de bovenste rij van de Fruitmarkt blijft vrij, en aankopen kosten elke stap meer (één per keukengang)
 
 Dit zijn de twee dingen uit jouw test van v0.37.0 (2 december 2026). Deze keer is er **geen server-update**: de server blijft
 dezelfde (versie 38, met `pz1`), dus geen `firebase deploy`. `npm install` is niet nodig, er komt niets in
-`AndroidManifest.xml` en er is geen nieuw product. Wel `npm run sync` (het spel is veranderd). De app wordt **versionCode 16** (je
-laatst geüploade getal plus 1: 16 als je v0.37.0 als 15 uploadde), versionName **0.37.1**. v0.37.1 vervangt v0.37.0: eerst de
+`AndroidManifest.xml` en er is geen nieuw product. Wel `npm run sync` (het spel is veranderd). De app werd **versionCode 15 (0.37.1)** (v0.37.0
+kwam nooit in Play Console, dus ging v0.37.1 op als 15), versionName **0.37.1**. v0.37.1 vervangt v0.37.0: eerst de
 interne test (jouw test), dan, als jij het goed vindt, de gesloten test met 0.37.1. Alle stappen staan in `UITROL-STAPPEN.md` ("Wat
 jij moet doen bij v0.37.1", met exacte toetsen en commando's), je test in `TESTLIJST-v0.37.md` (versie 2: test 0, 24 en 25, en de
 aangepaste test 12 en 14).
@@ -474,7 +528,7 @@ slaat over), daarna volgt een kaartje. Het oordeel werkt **de hele volgende week
 | Oordeel | Doel | Bij 3 / 4 / 5 gasten per dag | Wat je de volgende week krijgt |
 |---|---|---|---|
 | **Lekker** | 3 dagen aan gasten | 9 / 12 / 15 borden | **Proeverssap**: elk klontje geeft 10% extra sap in je spaarpot (de Sapverdubbelaar en Plus tellen er niet op, je balk gaat niet sneller). In de afrekening staat een eigen regel, bijvoorbeeld "Proeverssap +10%: +1.240 sap". |
-| **Heerlijk** | 5 dagen | 15 / 20 / 25 borden | Proeverssap plus **Proefschil**: een extra schil vangt de eerste snee op ("Lisa vangt het mes!" met de naam van een vriend die deze of vorige week bij je proefde, anders "Proefschil!"). Geen citroenregen, geen kokosmelk, geen pitten; na "Verder" komt hij niet terug. |
+| **Heerlijk** | 5 dagen | 15 / 20 / 25 borden | Proeverssap plus **Proefschil**: een extra schil vangt de eerste snee op ("Proefschil van Lisa vangt het mes!" met de naam van een vriend die deze of vorige week bij je proefde, anders "Proefschil!"). Geen citroenregen, geen kokosmelk, geen pitten; na "Verder" komt hij niet terug. |
 | **Verrukkelijk** | 7 dagen | 21 / 28 / 35 borden | Alle drie: ook **Lange smaak**, bonusvoorwerpen duren 25% langer ("Lange smaak +25%"). |
 
 Heb je een oordeel, dan staat bij de start van een gewone poging bijvoorbeeld "Keuring: Heerlijk ✓". Het werkt **nooit** in duels,

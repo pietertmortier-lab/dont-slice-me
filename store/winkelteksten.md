@@ -66,6 +66,13 @@ hieronder; de korte beschrijving van v0.36 blijft. Plak ze pas als versie 0.37.1
 test" en, voor later, "Voor v0.37 in productie". De nieuwe schermafbeeldingen: `promo/screens/v0.37-1-<taal>.png` tot
 `v0.37-8-<taal>.png`. De feature graphic en de promofilm van v0.36 mogen blijven (geen Mes van de dag, geen album, geen aantal
 fruitsoorten). Het Engels zegt nu "Every 5 levels make up a kitchen course."
+v0.38 (3 december 2026): na level 200 gaat het verder, met de Meesterreeks, de Meesterkist, de Meesterlijst, Fruitsterren en Proviand.
+**De beschrijving blijft dezelfde** (ze zegt al "Meer dan 200 levels"), net als de korte beschrijving en de appnaam. De
+releaseopmerkingen staan bij "Voor v0.38 in de interne en de gesloten test" en, voor later, "Voor v0.38 in productie". Twee nieuwe
+schermafbeeldingen per taal (niet verplicht): `promo/screens/v0.38-1-<taal>.png` (het fruitblad met sterren) en
+`v0.38-2-<taal>.png` (de Meesterreeks met de Meesterkist), gemaakt met het echte spel van v0.38 op een nagebootst level 200. Er mogen
+er hoogstens 8 per taal staan: wil je ze tonen, verwijder dan eerst twee van v0.37 (UITROL-STAPPEN.md, "Wat jij moet doen bij v0.38",
+deel 7).
 
 Kijk meteen ook bij **Winkelinstellingen** of het veld Website leeg is. Een oudere versie van dit bestand (10 november)
 noemde daar nog `https://pietertmortier-lab.github.io/dont-slice-me/`; staat dat er, maak het veld leeg (NIET NAGEKEKEN wat er nu staat).
@@ -511,6 +518,29 @@ Version 0.37: The Great Rescue, a new tournament every five weeks: swap fruit an
 </en-US>
 ```
 
+Voor v0.38 in de interne en de gesloten test (vervangt het blok van v0.37 bij die upload; hetzelfde blok in de interne test en in
+"Gesloten test - Alpha"; NL 483 en EN 451 tekens, max 500):
+
+```
+<nl-NL>
+Versie 0.38: na level 200 gaat het verder. In de Meesterreeks wordt elk level moeilijker, met elke 10 levels een meesterster en een Meesterlijst. Je sap is weer nuttig: geef je fruit tot vijf sterren, neem Proviand mee in een poging en koop stappen in de Meesterkist. Alleen in je eigen pogingen; duels en toernooien blijven gelijk. Onder level 200 verandert er niets. Testadvertenties: je ziet alleen voorbeeldreclame van Google. Vind je een fout? Mail naar dont.slice.me@gmail.com.
+</nl-NL>
+<en-US>
+Version 0.38: the game goes on after level 200. In the Master series every level gets harder, with a master star every 10 levels and a Master list. Your juice is useful again: give your fruit up to five stars, take Supplies into a run and buy steps in the Master chest. Only in your own runs; duels and tournaments stay the same. Nothing changes below level 200. Test ads: you only see Google's sample ads. Found a bug? E-mail dont.slice.me@gmail.com.
+</en-US>
+```
+
+Voor v0.38 in productie (later, na de productie van v0.37; zonder de zin over testadvertenties; NL 421 en EN 407 tekens, max 500):
+
+```
+<nl-NL>
+Versie 0.38: na level 200 gaat het verder. In de Meesterreeks wordt elk level moeilijker, met elke 10 levels een meesterster en een Meesterlijst. Je sap is weer nuttig: geef je fruit tot vijf sterren, neem Proviand mee in een poging en koop stappen in de Meesterkist. Alleen in je eigen pogingen; duels en toernooien blijven gelijk. Onder level 200 verandert er niets. Vind je een fout? Mail naar dont.slice.me@gmail.com.
+</nl-NL>
+<en-US>
+Version 0.38: the game goes on after level 200. In the Master series every level gets harder, with a master star every 10 levels and a Master list. Your juice is useful again: give your fruit up to five stars, take Supplies into a run and buy steps in the Master chest. Only in your own runs; duels and tournaments stay the same. Nothing changes below level 200. Found a bug? E-mail dont.slice.me@gmail.com.
+</en-US>
+```
+
 Voor de productieversie (de eerste upload naar productie; vanaf v0.37 zonder het Mes van de dag; NL 183 en EN 175 tekens, max 500):
 
 ```
@@ -552,7 +582,7 @@ Don't Slice Me! is on Google Play. Play live against your friends, save fruit in
 ## Controle (tekens geteld met een script)
 
 Appnaam NL 30, EN 28. Korte beschrijving NL 68, EN 70. Volledige beschrijving NL 2.270, EN 2.217 (max 4.000; nageteld na v0.32.9;
-met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500).
+met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500).
 Winkelvermelding vanaf v0.36: korte beschrijving NL 78, EN 70 (max 80); volledige beschrijving NL 2.889, EN 2.822 (max 4.000).
 Winkelvermelding vanaf v0.37: korte beschrijving blijft NL 78, EN 70 (max 80); volledige beschrijving NL 2.893, EN 2.849 (max 4.000).
 Wat is er nieuw (eerste productieversie, vanaf v0.37): NL 183, EN 175 (max 500). Geen emoji.

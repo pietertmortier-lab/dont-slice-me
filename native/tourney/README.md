@@ -27,6 +27,7 @@ The game ships with a simulated division (49 seeded opponents) so the whole tour
 | `linkcode` | – | `{ ok, code }`: an eight-character code, valid ten minutes, to join this identity from another device |
 | `link` | `code` | `{ ok, data }`: this device becomes an alias of the code's identity (`devices/{uid}.primary`) and receives its save |
 | `invitepeek` | `code` | `{ ok, name }` or `{ ok: false, error: 'unknown' \| 'self' }` (v0.32.9): the name of the player whose Google Play invite (referrer `f=CODE`) installed the app; works before the new player has a name; never the uid |
+| `mrtop` | – | `{ ok, rows: [{ name, level, stars, kist, me }], place, mine }` or `{ ok: false, error: 'rate' }` (v0.38, cap `mr1`): the Meesterlijst, see "Meesterlijst (v0.38)" below |
 
 Plausibility: a score above `seconds × MAX_PER_SEC[event] + 50` is refused. Groups fill to 50 per division in order of arrival; a player stays in their group for the week. `closeWeek` writes a `results/{uid}` document per player (rank, prize, promotion/relegation, fragment for the top 10) that the client claims once.
 
@@ -454,3 +455,25 @@ totals (`stats/d_YYYYMMDD`, the UTC day the call arrives). Totals only, never pe
 - Checks: `tools/v037/puzzel/server-pz-check.cjs <tourney dir> <scratch>` (items 0-8, `SOFT=1` for the negative run),
   `tools/v037/puzzel/core-test.cjs <puzzle-core.js> [--html index.html]`, `tools/liveduel/server-check.cjs` loops the 5 events; smoke checks
   1260-1299; `tools/v037/puzzel/pz-bot.cjs` (30 rounds in the browser, every submit replayed by this server on the mock).
+
+## Meesterlijst (v0.38) <!-- v0.38 mr38 -->
+
+From level 201 the game's levels go on without end (the Meesterreeks). The server keeps a friendly list "wie komt het verst" without prizes.
+- `hello` lists the cap `mr1`; a client without it shows only the friends view of the list.
+- `profile`: the level clamp is `LEVEL_MAX` = 5000 (it was 500; also for `rivals` and `save`; tournament and duel levels stay clamped to 500).
+  The server derives `mr` (the list level) and `mrMs` (when it last rose) itself; a client never sends them. `mr` rises only on a write with a
+  higher `level` (above 200) and more `runs` than stored, only from a v0.38 client (the write carries `mrK`; an older app plays past 200 on
+  the easier v0.36 curve, so its writes never raise `mr`), and only as far as an allowance allows: it refills `MR_PER_H` 30 levels an hour up
+  to `MR_JUMP_MAX` 30 and starts at `MR_BURST` 10; what a rise leaves is kept as `mrA`, so quick writes share one allowance (a forged +100
+  needs about 3 hours). The first rise starts from `mrL`, written once per profile: the level an older server had stored (at most 500), or 1
+  for a profile this server creates, so the first rise starts at 200. It never goes down. Optional `mrK` (the
+  Meesterkist steps bought, 0..200) is stored when sent; an older client keeps the stored value. Friend and rival views carry `mr` and `mrK`.
+- `mrtop` `{}` -> `{ ok, rows, place, mine }`: the top 50 by `mr` (descending), ties by `mrMs` (who got there first), read 60 and leave out the
+  players I blocked; a profile with `findable === false` shows as "Speler" with its place, level, stars and kist; no uid. `stars` =
+  `max(0, floor((mr - 201) / 10))`, `kist` = `mrK`. `place` = 1 + the number of profiles with a higher `mr` (an aggregate `count()`), `null`
+  below 201; `mine` = `{ level, stars, kist }` or `null`. At most 30 calls per player per 10 minutes (`limits/mrtop_<uid>`, removed by `deleteMe`).
+- Index: `firestore.indexes.json` has the composite index `profiles (mr DESC, mrMs ASC)`. Deploy with `firebase deploy --only
+  functions,firestore,database` before the v0.38 app upload and wait until the console shows the index as built; check that `hello` answers
+  `v: 39` with `mr1` in `caps`.
+- Levels are kept on the phone, so the list is a bound, not a proof. To take a forged entry off the list, delete the fields `mr`, `mrMs` and
+  `mrA` and set `mrL` to 1 in `profiles/{uid}` by hand in the Firebase console; it then climbs back from 200 only within the bounds above.

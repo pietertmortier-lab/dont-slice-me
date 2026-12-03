@@ -1,4 +1,4 @@
-# Don't Slice Me! - het stappenplan naar Google Play (3 december 2026, de gesloten test loopt sinds 18 november met 12 testers, v0.32.11 tot en met v0.37.1 uitgebracht in je repo, v0.37.1 in je interne test als versionCode 15, v0.38.0 klaar voor jouw test (voor v0.38 eerst één `firebase deploy --only functions,firestore,database` en de controle van de server, dan de app als versionCode 16; de productie van v0.37 eerst, die van v0.38 later); v0.33.0 is nooit uitgebracht, die zit in v0.33.1)
+# Don't Slice Me! - het stappenplan naar Google Play (3 december 2026, de gesloten test loopt sinds 18 november met 12 testers, v0.32.11 tot en met v0.38.0 uitgebracht in je repo, v0.38.0 in je interne test als versionCode 16, v0.38.1 klaar voor jouw test (geen `firebase deploy`, de server blijft versie 39; de app als versionCode 17, na jouw test ook naar de gesloten test; de productie van v0.37 eerst, die van v0.38.1 later); v0.33.0 is nooit uitgebracht, die zit in v0.33.1)
 
 Dit is het enige actuele stappenplan. Het vervangt de versie van 23 oktober (v0.24.2). Elke stap is één handeling;
 onder de stap staat wat je dan ziet. Stappen met **[GEDAAN]** zijn al klaar (stand 13 november 2026, 's nachts; de delen
@@ -39,10 +39,10 @@ Bronnen bij de regels van Google (opgezocht op 10 november 2026):
 | Google Play Console | persoonlijk account "Don't Slice Me!" (eigenaar dont.slice.me@gmail.com); identiteit geverifieerd (26 oktober); handelaarsstatus Handelaar en telefoonnummer geverifieerd (10 november); app "Don't Slice Me!" aangemaakt als Game, kosteloos, pakketnaam `com.dontsliceme.app`, standaardtaal Engels (VS) en-US, voorwaarden Play App Signing aanvaard (10 november); formulier Advertenties ingevuld (10 november); de andere formulieren van App-content ingevuld (11 november, 's nachts); winkelvermelding Engels met Nederlandse vertaling (11 november); interne test met de lijst "intern" (8 testers): 0.32.7 (versionCode 1, 11 november), 0.32.8 (2, 11 november) en **0.32.10 (versionCode 4, 12 november, "Beschikbaar voor interne testers")**; betalingsprofiel gekoppeld, 11 eenmalige producten en 2 abonnementen actief (12 november, deel G); serviceaccount van RevenueCat met accountrechten (12 november, deel G); realtime meldingen (RTDN) aan (12 november, deel G) | de regel onder FAIR PLAY / EERLIJK SPELEN in de winkelbeschrijving (v0.32.9, zie hieronder); bij v0.32.11 de beschrijving van `hearts_5` (zie hieronder); bij v0.32.12 `tickets_5`, `tickets_15` en `weekpass` op inactief, pas als v0.32.12 in de test staat (zie hieronder); formulier Advertentie-ID (verscheen nog niet, NIET NAGEKEKEN of het er nu staat); gesloten test (deel F); productie (deel H) |
 | Licentietests (Play Console, alle apps > Instellingen > Licentietests) | nieuwe lijst **"licentietesters"** (jij en je vriendin) aangevinkt; de lijst "intern" (8 testers) **niet** meer aangevinkt (13 november). Alleen wie in een aangevinkte lijst staat, koopt met de testkaart en betaalt niet echt | niets. Let op: de andere interne testers betalen nu **echt** als ze iets kopen. Je eerste echte verkoop kan dus al in de test komen; `PLAY-FORMULIEREN.md`, deel 9, raadt aan om voor de eerste echte verkoop met je boekhouder te praten |
 | Google Cloud (voor RevenueCat) | organisatie `dont-slice-me-org`; project hernoemd naar **"Don't Slice Me!"** (het project-ID staat in je Google Cloud-console); API's aan: Google Play Android Developer API, Google Play Developer Reporting API, Cloud Pub/Sub API; serviceaccount `revenuecat@...` (het volledige adres staat in je Google Cloud-console) met de rollen **Pub/Sub Admin** en **Monitoring Viewer**; JSON-sleutel gemaakt en in RevenueCat gezet (12 november). Over de organisatieregel: de regel `iam.disableServiceAccountKeyCreation` verbood een sleutel. Je gaf jezelf de rol Organization Policy Administrator, zette de regel tijdelijk uit voor alleen dit project, maakte de sleutel, en zette de regel daarna terug op "overnemen van bovenliggend" (inherit) | niets. Bewaar het JSON-bestand buiten GitHub en stuur het naar niemand. Dit is een **ander** project dan het Firebase-project `dont-slice-me`: deze sleutel werkt **niet** voor de twee hulpscripts (zie hieronder) |
-| Firebase | project `dont-slice-me`, web-app, anonieme login, Firestore, Blaze en Google Cloud betaald account (9 november), regels en functies uitgerold (9 november, alle functies), opruimregel `ghosts` actief (9 november), geheim `LIVEDUEL_VAPID` en live duel (10 november); Realtime Database in België (11 november); server, Firestore-regels en Realtime Database-regels van v0.32.10 uitgerold (12 november, `firebase deploy --only functions,firestore,database`; dat dekt ook de server van v0.32.9) | sleutel voor de twee hulpscripts en, optioneel, de TTL-regel (zie "Wat jij nog moet doen voor v0.32.9" hieronder); bij v0.33.2: één `firebase deploy` (de server, de regel voor het proeven, de meldingen en de herstelling van het live duel) en de Android-app toevoegen voor `google-services.json` (pushmeldingen in de app), zie "Wat jij moet doen bij v0.33.2"; bij v0.33.3: `firebase deploy --only functions` (de reclameteller), zie "Wat jij moet doen bij v0.33.3"; bij v0.36: eerst `firebase deploy --only functions,firestore,database` (de server, de regels en de indexen voor het willekeurig duel, de trofeeën en het seintje), zie "Wat jij moet doen bij v0.36"; bij v0.37: eerst dezelfde `firebase deploy --only functions,firestore,database` en de controle (de server zegt `v: 38` en `pz1`), zie "Wat jij moet doen bij v0.37"; bij v0.37.1: geen nieuwe server, zie "Wat jij moet doen bij v0.37.1"; bij v0.38: eerst dezelfde `firebase deploy --only functions,firestore,database` (met één nieuwe index voor de Meesterlijst) en de controle (de server zegt `v: 39` en `mr1`), zie "Wat jij moet doen bij v0.38" |
+| Firebase | project `dont-slice-me`, web-app, anonieme login, Firestore, Blaze en Google Cloud betaald account (9 november), regels en functies uitgerold (9 november, alle functies), opruimregel `ghosts` actief (9 november), geheim `LIVEDUEL_VAPID` en live duel (10 november); Realtime Database in België (11 november); server, Firestore-regels en Realtime Database-regels van v0.32.10 uitgerold (12 november, `firebase deploy --only functions,firestore,database`; dat dekt ook de server van v0.32.9) | sleutel voor de twee hulpscripts en, optioneel, de TTL-regel (zie "Wat jij nog moet doen voor v0.32.9" hieronder); bij v0.33.2: één `firebase deploy` (de server, de regel voor het proeven, de meldingen en de herstelling van het live duel) en de Android-app toevoegen voor `google-services.json` (pushmeldingen in de app), zie "Wat jij moet doen bij v0.33.2"; bij v0.33.3: `firebase deploy --only functions` (de reclameteller), zie "Wat jij moet doen bij v0.33.3"; bij v0.36: eerst `firebase deploy --only functions,firestore,database` (de server, de regels en de indexen voor het willekeurig duel, de trofeeën en het seintje), zie "Wat jij moet doen bij v0.36"; bij v0.37: eerst dezelfde `firebase deploy --only functions,firestore,database` en de controle (de server zegt `v: 38` en `pz1`), zie "Wat jij moet doen bij v0.37"; bij v0.37.1: geen nieuwe server, zie "Wat jij moet doen bij v0.37.1"; bij v0.38: eerst dezelfde `firebase deploy --only functions,firestore,database` (met één nieuwe index voor de Meesterlijst) en de controle (de server zegt `v: 39` en `mr1`), zie "Wat jij moet doen bij v0.38"; bij v0.38.1: geen nieuwe server (alleen de controle, de server blijft `v: 39`), zie "Wat jij moet doen bij v0.38.1" |
 | AdMob | account en betalingsprofiel geverifieerd, account goedgekeurd, app met twee blokken (Beloning, Tussenreclame), AVG-toestemmingsbericht gepubliceerd, je telefoon "GSM Pieter" als testapparaat (5 november); de echte codes staan in `native/bridge.js` en `capacitor.config.json` en zitten in de app (sinds 0.32.7) | belastinggegevens, inhoudsclassificatie PG, app-ads.txt, later koppelen aan Google Play, eventueel "Alternatieve toestemmingsverzameling" (deel B) |
 | RevenueCat | project, Google Play-app, public key in `bridge.js`, entitlements `plus`, `noads`, `pass` (23 oktober); JSON van het serviceaccount geüpload: **Valid credentials**; 9 producten geïmporteerd (`bundle_all` non-consumable, de andere consumable) naast de bestaande `noads` (non-consumable, aan `noads`) en `pass`; `plus_month:monthly` en `plus_year:yearly` aan `plus`; `pass` losgekoppeld van entitlement `pass` (de entitlement blijft, leeg); `don_t_slice_me_pro` is weg; Google-ontwikkelaarsmeldingen gekoppeld (testmelding ontvangen); 2 testaankopen `sap_3000` gelukt, zichtbaar bij Customers > Sandbox (12-13 november, deel G) | testaankoop Reclamevrij en "Aankopen herstellen" (deel G, stap 11). De Fruitpas per seizoen is beslist (15 november, keuze 2A): `pass` blijft aan geen entitlement hangen; niets te doen |
-| Pc | Node v24.21.0, npm, Git, firebase-tools 15.35.0, Android Studio met SDK en emulator "Medium Phone API 37.0", jbr-17 met het Norton-certificaat (23 oktober); je repo staat in `C:\Users\piete\dont-slice-me`; Capacitor 8-project, upload-sleutel (`C:\Users\piete\sleutels\dontsliceme-upload.jks`) en ondertekende bundels gebouwd (11-12 november, laatste versionCode 4) | bij elke nieuwe versie: `git pull`, `npm run sync`, `versionCode` +1 (v0.32.11 wordt versionCode 5, v0.32.12 versionCode 6, v0.32.13 versionCode 7, v0.32.14 versionCode 8, v0.32.15 versionCode 9, v0.32.16 versionCode 10; sla je v0.32.12 over, dan wordt v0.32.13 toch versionCode 7; sla je v0.32.12 of v0.32.13 over, dan wordt v0.32.14 toch versionCode 8; sla je v0.32.12, v0.32.13 of v0.32.14 over, dan wordt v0.32.15 toch versionCode 9; sla je een of meer van v0.32.12 tot en met v0.32.15 over, dan wordt v0.32.16 toch versionCode 10; v0.33.1 wordt versionCode 11, ook als je een of meer van v0.32.12 tot en met v0.32.16 oversloeg (v0.33.0 kwam nooit uit en kreeg geen versionCode); v0.33.2 wordt versionCode 12, ook als je v0.33.1 oversloeg; v0.33.3 wordt versionCode 13, ook als je v0.33.2 oversloeg; v0.36 wordt je laatst geüploade versionCode + 1: versionCode 14 als je v0.33.3 als 13 uploadde, en 13 als v0.33.3 nooit in Play Console kwam; v0.37 wordt je laatst geüploade versionCode + 1: versionCode 15 als je v0.36 als 14 uploadde; v0.37.1 werd versionCode 15 (0.37.1), want v0.37.0 kwam nooit in Play Console; v0.38 wordt je laatst geüploade versionCode + 1: versionCode 16 als v0.37.1 als 15 je laatste upload was) |
+| Pc | Node v24.21.0, npm, Git, firebase-tools 15.35.0, Android Studio met SDK en emulator "Medium Phone API 37.0", jbr-17 met het Norton-certificaat (23 oktober); je repo staat in `C:\Users\piete\dont-slice-me`; Capacitor 8-project, upload-sleutel (`C:\Users\piete\sleutels\dontsliceme-upload.jks`) en ondertekende bundels gebouwd (11-12 november, laatste versionCode 4) | bij elke nieuwe versie: `git pull`, `npm run sync`, `versionCode` +1 (v0.32.11 wordt versionCode 5, v0.32.12 versionCode 6, v0.32.13 versionCode 7, v0.32.14 versionCode 8, v0.32.15 versionCode 9, v0.32.16 versionCode 10; sla je v0.32.12 over, dan wordt v0.32.13 toch versionCode 7; sla je v0.32.12 of v0.32.13 over, dan wordt v0.32.14 toch versionCode 8; sla je v0.32.12, v0.32.13 of v0.32.14 over, dan wordt v0.32.15 toch versionCode 9; sla je een of meer van v0.32.12 tot en met v0.32.15 over, dan wordt v0.32.16 toch versionCode 10; v0.33.1 wordt versionCode 11, ook als je een of meer van v0.32.12 tot en met v0.32.16 oversloeg (v0.33.0 kwam nooit uit en kreeg geen versionCode); v0.33.2 wordt versionCode 12, ook als je v0.33.1 oversloeg; v0.33.3 wordt versionCode 13, ook als je v0.33.2 oversloeg; v0.36 wordt je laatst geüploade versionCode + 1: versionCode 14 als je v0.33.3 als 13 uploadde, en 13 als v0.33.3 nooit in Play Console kwam; v0.37 wordt je laatst geüploade versionCode + 1: versionCode 15 als je v0.36 als 14 uploadde; v0.37.1 werd versionCode 15 (0.37.1), want v0.37.0 kwam nooit in Play Console; v0.38 wordt je laatst geüploade versionCode + 1: versionCode 16 als v0.37.1 als 15 je laatste upload was; v0.38.1 wordt versionCode 17, want v0.38.0 ging op als 16) |
 | GitHub | repo `dont-slice-me` met Pages (testlink), privacybeleid online (laatste versie met v0.32.10) | later de repo `pietertmortier-lab.github.io` voor app-ads.txt (deel B, stap 8) |
 
 ### Wat Claude nog in het spel moet herstellen (jij hoeft hier niets voor te doen)
@@ -872,7 +872,7 @@ Deel 3, uploaden naar de interne test:
     `C:\Users\piete\dont-slice-me\native\android\app\release` en druk op **Enter**. Klik op `app-release.aab` en dan **Openen**.
     Je ziet: "16 (0.38.0)" (of jouw getal uit stap 11).
 18a. Typ in het zwarte venster `notepad C:\Users\piete\dont-slice-me\store\winkelteksten.md` en druk op **Enter**.
-18b. Druk in Kladblok op **Ctrl+F**, typ `Voor v0.38 in de interne en de gesloten test` en druk op **Enter**. Sluit het zoekvenster.
+18b. Druk in Kladblok op **Ctrl+F**, typ `Voor v0.38 in de interne en de gesloten test (vervangt` en druk op **Enter**. Sluit het zoekvenster.
      Selecteer met de muis het blok eronder, van `<nl-NL>` tot en met `</en-US>`, en druk op **Ctrl+C**.
 18c. Klik in Play Console in het vak **Releaseopmerkingen**, druk op **Ctrl+A** en dan op **Ctrl+V**.
 18d. **Volgende** > **Opslaan en publiceren**. Wacht tot er "Beschikbaar voor interne testers" staat.
@@ -923,13 +923,97 @@ P3. Typ in het zwarte venster `cd C:\Users\piete\dont-slice-me\native` en druk o
     Zet in Android Studio de versionCode op je laatste getal plus 1 (stap 9 tot en met 11; versionName blijft "0.38.0" of wat
     Claude zegt) en bouw de bundel (stap 12 tot en met 15).
 P4. Upload ze eerst naar de **Interne test** (stap 16 tot en met 18d) met het blok "Voor v0.38 in productie" als releaseopmerkingen
-    (zoek in Kladblok `Voor v0.38 in productie`). Werk je telefoon bij die in AdMob als testapparaat staat ("GSM Pieter"). Kijk:
+    (zoek in Kladblok `Voor v0.38 in productie (later`). Werk je telefoon bij die in AdMob als testapparaat staat ("GSM Pieter"). Kijk:
     "Versie v0.38.0" bij het tandwiel, en op level 201 of hoger geen schakelaar "Meesterkist tijdelijk uit" meer op het tabblad
     Kist. Klopt iets niet, ga dan niet verder.
 P5. **Productie** > **Nieuwe release maken** > **Toevoegen uit bibliotheek** > kies de bundel van stap P3 > releaseopmerkingen: het
     blok "Voor v0.38 in productie" > **Gefaseerde uitrol**: **20 procent** > **Volgende** > **Ter beoordeling sturen**.
 P6. Loopt het een paar dagen goed (geen crashes, geen klachten)? **Productie** > tab **Releases** > **Uitrol beheren** > **Uitrol
     vergroten** > 100 procent.
+
+Wat jij moet doen bij v0.38.1 (3 december 2026; de dingen uit jouw test van v0.38.0: medailles op de Menukaart, gloeiende
+Fruitsterren, de Meesterkist onder de Gereedschapskist, vijf nieuwe regels in de Meesterkist en de schakelaar "Meesterkist tijdelijk uit"
+weg; bevat v0.38.0, dus je uploadt alleen v0.38.1). Bij elke stap staan de exacte toetsen en commando's.
+Deze keer is er **geen `firebase deploy`**: de server blijft versie 39, die je bij v0.38 al klaarzette. Je zet niets in
+`AndroidManifest.xml`, `npm install` is niet nodig en er komt geen nieuw product bij.
+- v0.38.0 staat in je interne test als 16. v0.38.1 wordt **versionCode 17** met versionName **"0.38.1"**.
+- Eerst de **interne test** (jouw test, `TESTLIJST-v0.38.1.md`), daarna, als jij het goed vindt, de **gesloten test** (deel 5). Je
+  gesloten testers kregen 0.38.0 nooit: voor hen is 0.38.1 meteen heel v0.38.
+- **Werk al je toestellen tegelijk bij** (stap 12).
+- "Het zwarte venster" is het opdrachtvenster van Windows. Sluit je het tussendoor, open het dan opnieuw zoals in stap 1a en 1b.
+
+Deel 1, ophalen en kijken of de server van v0.38 er staat (niets uitrollen):
+1a. Druk op de **Windows-toets**, typ `cmd` en druk op **Enter**.
+    Je ziet: een zwart venster met een knipperend streepje.
+1b. Typ `cd C:\Users\piete\dont-slice-me` en druk op **Enter**.
+    Je ziet: vooraan de regel staat nu `C:\Users\piete\dont-slice-me>`.
+1c. Typ `git pull` en druk op **Enter**.
+    Je ziet: een lijst met bestanden en op het einde iets als "files changed".
+2. Doe de controle van stap 5a tot en met 5e bij "Wat jij moet doen bij v0.38" hierboven (Chrome, **F12**, tabblad **Console**,
+   `await dontsliceme.NET.call('hello', {})`). Je ziet weer `v: 39` en `"mr1"`. Zie je `v: 38` of geen `mr1`? Dan staat de server
+   van v0.38 er nog niet: doe eerst deel 1 van "Wat jij moet doen bij v0.38" (stap 1a tot en met 5e) en stuur me wat je ziet.
+
+Deel 2, de app bouwen:
+3. Typ in het zwarte venster `cd C:\Users\piete\dont-slice-me\native` en druk op **Enter**.
+   Je ziet: vooraan de regel staat `C:\Users\piete\dont-slice-me\native>`.
+4. Typ `npm run sync` en druk op **Enter**. Wacht tot het klaar is (je kunt weer typen). Je ziet zoals vorige keer
+   `large screens (screen.portrait optional): ON`, `app push (FCM): ON` en `exact alarms (SCHEDULE_EXACT_ALARM): removed`.
+5. Kijk je laatste versionCode na: open Chrome, ga naar https://play.google.com/console (log in met `dont.slice.me@gmail.com`)
+   > **Testen en releasen** > **Testen** > **Interne test** > tab **Releases**. De bovenste release zegt "16 (0.38.0)".
+6a. Typ in het zwarte venster `npx cap open android` en druk op **Enter**.
+    Je ziet: Android Studio opent je project. Wacht tot de balk onderaan niet meer bezig is.
+6b. Klik links in de kolom **Project** (bovenaan die kolom staat **Android**) op het pijltje voor **Gradle Scripts** en dubbelklik
+    op **build.gradle (Module :app)**.
+7. Druk op **Ctrl+F**, typ `versionCode` en druk op **Enter**. Zet daar **`versionCode 17`** (het getal van stap 5 plus 1) en een paar
+   regels lager **`versionName "0.38.1"`**. (Google weigert een getal dat al gebruikt is.) Druk op **Ctrl+S**.
+8. Klik bovenaan op **Sync Now** als die balk verschijnt.
+9. Klik bovenaan in het menu **Build** > **Generate Signed App Bundle or APK** > kies **Android App Bundle** > **Next**.
+10. Typ je wachtwoord (dezelfde sleutel als altijd, `C:\Users\piete\sleutels\dontsliceme-upload.jks`) > **Next**. Kies **release** >
+    **Create**. Je ziet rechtsonder "Generate Signed Bundle: ... successfully".
+
+Deel 3, uploaden naar de interne test:
+11a. Play Console: **Testen en releasen** > **Testen** > **Interne test** > **Nieuwe release maken**.
+11b. Klik bij **App-bundels** op **Uploaden**. Klik in het venster dat opent bovenaan in de adresbalk, typ
+     `C:\Users\piete\dont-slice-me\native\android\app\release` en druk op **Enter**. Klik op `app-release.aab` en dan **Openen**.
+     Je ziet: "17 (0.38.1)".
+11c. Typ in het zwarte venster `notepad C:\Users\piete\dont-slice-me\store\winkelteksten.md` en druk op **Enter**.
+11d. Druk in Kladblok op **Ctrl+F**, typ `Voor v0.38.1 in de interne en de gesloten test (vervangt` en druk op **Enter**. Sluit het
+     zoekvenster. Selecteer met de muis het blok eronder, van `<nl-NL>` tot en met `</en-US>`, en druk op **Ctrl+C**.
+11e. Klik in Play Console in het vak **Releaseopmerkingen**, druk op **Ctrl+A** en dan op **Ctrl+V**.
+11f. **Volgende** > **Opslaan en publiceren**. Wacht tot er "Beschikbaar voor interne testers" staat.
+12. **Werk al je toestellen tegelijk bij**: **allebei je telefoons** (S26+ en OnePlus 5) naar 0.38.1 via de Play Store, en speel je ook
+    in Chrome op je pc, druk daar dan één keer op **Ctrl+F5**. Kijk bij het tandwiel: "Versie v0.38.1".
+
+Deel 4, jouw test:
+13. Typ in het zwarte venster `notepad C:\Users\piete\dont-slice-me\TESTLIJST-v0.38.1.md` en druk op **Enter**. Doe de testen per deel
+    en stuur me "test N ok" of wat je ziet. Gegevensveiligheid: er verandert niets, je vult niets opnieuw in.
+
+Deel 5, dezelfde versie naar de gesloten test "Alpha" (pas na jouw test, als jij het goed vindt):
+14. Play Console: **Testen en releasen** > **Testen** > **Gesloten test** > bij "Gesloten test - Alpha" **Track beheren**.
+15. Tab **Releases** > **Nieuwe release maken**.
+16. Klik **Toevoegen uit bibliotheek**, kies **17 (0.38.1)** en klik **Toevoegen aan release**. Kies niet 16 (0.38.0): je gesloten
+    testers slaan 0.38.0 over.
+17. Releaseopmerkingen: hetzelfde blok als in stap 11d (doe stap 11c tot en met 11e opnieuw als het niet meer op je klembord staat). Het
+    blok beschrijft heel v0.38, want je gesloten testers kregen 0.38.0 nooit.
+18. Klik **Volgende** en dan **Opslaan**.
+19. Open het **Publicatieoverzicht** (links in het menu) en klik **Wijzigingen ter beoordeling sturen**. Je ziet: "In beoordeling".
+    Na de controle door Google krijgen je testers de update.
+
+Deel 6, de schermafbeeldingen (niet verplicht): de vier bestanden `promo/screens/v0.38-1-<taal>.png` en `v0.38-2-<taal>.png` zijn opnieuw
+gemaakt met 0.38.1 (de gloeiende sterren en de nieuwe regels van de kist). Wil je ze tonen, volg dan deel 7 van "Wat jij moet doen bij
+v0.38" (stap 28 tot en met 30). Staan de oude van v0.38 al in je winkelvermelding, verwijder die dan eerst.
+
+Wat er in het spel verandert: in je Eetzaal (vanaf level 120) toont de Menukaart medailles in plaats van sterren, met "Nog ... levels
+tot ..." op elk kaartje zonder diamant; vanaf level 200 staan je Fruitsterren ook op de Menukaart, gloeit een gekochte ster geel en
+staat de Meesterkist in je keuken onder de Gereedschapskist; de Meesterkist heeft vijf nieuwe regels (Kalme keuken, Meesterschil, Snelle
+pluk, Goudader en Sapkracht; zelfde prijzen, de eerste stap 20.000 sap) en geen schakelaar meer. Oude spellen laden gewoon; er gaat niets
+verloren.
+
+**Productie met v0.38.1**: de productie van v0.38 gebeurt nu met deze versie. Als v0.37 in productie staat, volg je "Productie met v0.38"
+(stap P1 tot en met P6 hierboven) met versionName "0.38.1" en een versionCode hoger dan 17 (je laatste getal plus 1). Gebruik bij stap
+P4 en P5 het blok "Voor v0.38.1 in productie" (zoek in Kladblok `Voor v0.38.1 in productie (later`), niet dat van v0.38. Bij het tandwiel
+staat dan "Versie v0.38.1". De schakelaar "Meesterkist tijdelijk uit" bestaat in 0.38.1 al niet meer; bij stap P4 kijk je dus alleen
+of hij er nog altijd niet is.
 
 Voor de **productie**:
 12. **[BESLIST, 15 november: 3A, gebouwd in v0.32.12]** De Fruitmanden met wisselende prijs zijn weg; alleen Alles-in-één
@@ -1366,7 +1450,7 @@ Het service-account (zodat RevenueCat aankopen kan controleren):
 
 ## H. Productie aanvragen
 
-**Vanaf v0.36** volg je de productiestappen bij "Wat jij moet doen bij v0.36" (in deel 0, stap 29 tot en met 38: eerst de Google-regels lezen, dan de productieversie, app-ads.txt, het toestemmingsbericht, de aanvraag en de gefaseerde uitrol van 20 procent). Die vervangen stap 3 tot en met 5 hieronder. **v0.37** gaat pas naar productie na v0.36: volg dan "Productie met v0.37" (stap P1 tot en met P7, bij "Wat jij moet doen bij v0.37"). **v0.38** gaat pas naar productie na v0.37: volg dan "Productie met v0.38" (stap P1 tot en met P6, bij "Wat jij moet doen bij v0.38").
+**Vanaf v0.36** volg je de productiestappen bij "Wat jij moet doen bij v0.36" (in deel 0, stap 29 tot en met 38: eerst de Google-regels lezen, dan de productieversie, app-ads.txt, het toestemmingsbericht, de aanvraag en de gefaseerde uitrol van 20 procent). Die vervangen stap 3 tot en met 5 hieronder. **v0.37** gaat pas naar productie na v0.36: volg dan "Productie met v0.37" (stap P1 tot en met P7, bij "Wat jij moet doen bij v0.37"). **v0.38** gaat pas naar productie na v0.37: volg dan "Productie met v0.38" (stap P1 tot en met P6, bij "Wat jij moet doen bij v0.38"), en dat met versie **v0.38.1** (zie "Productie met v0.38.1", bij "Wat jij moet doen bij v0.38.1").
 
 Voorwaarden:
 - 14 dagen gesloten test met minstens 12 ingeschreven testers (deel F);

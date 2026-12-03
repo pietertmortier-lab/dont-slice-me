@@ -58,6 +58,50 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## Nieuw in v0.38.1: duidelijkere medailles, gloeiende Fruitsterren en een nieuwe Meesterkist
+
+Dit zijn de dingen uit jouw test van v0.38.0 (3 december 2026). Er is **geen server-update**: de server blijft versie 39, zoals je
+hem bij v0.38 klaarzette. De app wordt **versionCode 17** (v0.38.0 ging op als 16), versionName **0.38.1**. Eerst de interne test (jouw
+test), daarna de gesloten test "Alpha": je gesloten testers kregen 0.38.0 nooit, dus voor hen is 0.38.1 meteen heel v0.38. Alle stappen
+staan in `UITROL-STAPPEN.md` ("Wat jij moet doen bij v0.38.1", met exacte toetsen en commando's), je test in `TESTLIJST-v0.38.1.md`.
+
+**1. De Menukaart toont medailles (in je Eetzaal, vanaf level 120).** Wat op de kaartjes van je Menukaart als sterren stond, waren
+eigenlijk de medailles van dat fruit. Nu staat er een kleine medaille in de juiste kleur met het woord erbij (brons, zilver, goud of
+diamant), en onder elk kaartje zonder diamant een balkje met bijvoorbeeld **"Nog 7 levels tot goud"**. Bovenaan de Menukaart staat wat
+een medaille doet (je balk groeit 5% sneller en je krijgt 10% meer sap in gewone pogingen met dat fruit) en hoe je hem verdient: brons bij
+10, zilver bij 25, goud bij 50 en diamant bij 100 levels die je met dat fruit uitspeelt. Overal waar "ster" van een gerecht stond,
+staat nu "medaille" (ook in de Chefspecial, bij je pluimen en in de hulp). De regels en de getallen blijven precies gelijk. Op je fruitblad
+staat achter je medaille nu ook wat je nog nodig hebt, bijvoorbeeld "zilver · nog 15 tot goud". "Bronsen medaille" is "bronzen medaille".
+
+**2. Fruitsterren (vanaf level 200).** Een gekochte ster **gloeit nu geel** en is groter dan een lege ster; een lege ster is kleiner en
+doffer. Op elk kaartje van je Menukaart staan dezelfde Fruitsterren als op je fruitblad.
+
+**3. De Meesterkist staat onder de Gereedschapskist (vanaf level 200)**, als een eigen stukje in je keuken met de knop **"Open de
+Meesterkist"**.
+
+**4. Vijf nieuwe regels in de Meesterkist (jouw keuze van 3 december).** Ze geven meer sap en een kalmere keuken, alleen in je eigen
+gewone pogingen vanaf level 201. De prijzen blijven: de eerste vijf stappen van een regel kosten 20.000, 25.000, 31.300, 39.100 en 48.800 sap, daarna kost elke stap
+een kwart meer. Hoeveel stappen je mag kopen (5, plus één per meesterster en één per week dat je vastzit, hoogstens 40) blijft ook, maar elke
+regel heeft nu zijn eigen maximum:
+- **Kalme keuken** (hoogstens 40): rode lijnen 1,5% eerder, 1,5% meer tijd tussen de messen en gevaren 1% trager per niveau.
+- **Meesterschil** (hoogstens 20): 5% kans per niveau op een extra schil bij de start.
+- **Snelle pluk** (hoogstens 20): klontjes verschijnen 1,5% sneller per niveau.
+- **Goudader** (hoogstens 30): 1% meer gouden klontjes in plaats van witte per niveau (samen hoogstens 75% goud).
+- **Sapkracht** (hoogstens 40): elk klontje geeft 2% meer sap per niveau, ook op je levelbalk.
+
+De oude regels (Vroege lijn, Kalme kok, Later drukte, Trage gevaren en Diepe adem) zijn weg. Wie toch al stappen kocht, houdt ze: ze staan
+nu op de nieuwe regel op dezelfde plaats (Vroege lijn wordt Kalme keuken, Kalme kok Meesterschil, Later drukte Snelle pluk, Trage gevaren
+Goudader en Diepe adem Sapkracht). Stappen boven het nieuwe maximum krijg je één keer terug in sap, tegen hun prijs. De schakelaar
+**"Meesterkist tijdelijk uit"** is weg, zoals je vroeg.
+
+Wie het kaartje "Nieuw in v0.38" al zag, ziet het niet opnieuw. Oude spellen laden gewoon; er komt geen nieuw veld bij en er gaat niets
+verloren. **Werk al je toestellen tegelijk bij** naar 0.38.1.
+
+**Wat Claude testte.** De volledige automatische test van het spel (1.823 controles) op precies de versie die je uploadt: alles geslaagd in één keer, zonder foutmeldingen op de pagina. Daarbij zitten de nieuwe controles voor de medailles, de sterren en de Meesterkist. De server op een nagebootste server (niet op jouw Firebase-project) met versie 39: alle testen geslaagd. Oude spellen laden goed: 19 gevallen van v0.32.16 tot en met v0.37.1, en 4 gevallen met een spel van v0.38.0 (met Fruitsterren, Proviand en een Meesterkist). Daarbij krijg je sap terug voor stappen boven het nieuwe maximum van een regel, één keer. Het spel is twee keer opnieuw gebouwd: beide keren precies hetzelfde, en een derde keer verandert er niets.
+
+**Niet door Claude getest:** hoe het voelt (of de nieuwe kist genoeg helpt) en hoe de gloed van de sterren eruitziet op je eigen telefoons,
+de echte server (alleen een nagebootste), de Android-bouw, echte reclame en aankopen.
+
 ## Nieuw in v0.38.0: na level 200 gaat het verder (Meesterreeks, Fruitsterren, Proviand en de Meesterkist)
 
 Dit is de update die je op 1 december 2026 koos ("1, 2 en 3, werk het voorstel uit", en daarna alle voorgestelde antwoorden op de 15

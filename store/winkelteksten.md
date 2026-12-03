@@ -73,6 +73,12 @@ schermafbeeldingen per taal (niet verplicht): `promo/screens/v0.38-1-<taal>.png`
 `v0.38-2-<taal>.png` (de Meesterreeks met de Meesterkist), gemaakt met het echte spel van v0.38 op een nagebootst level 200. Er mogen
 er hoogstens 8 per taal staan: wil je ze tonen, verwijder dan eerst twee van v0.37 (UITROL-STAPPEN.md, "Wat jij moet doen bij v0.38",
 deel 7).
+v0.38.1 (3 december 2026): de dingen uit jouw test van v0.38.0 (medailles op de Menukaart, gloeiende Fruitsterren, de Meesterkist onder
+de Gereedschapskist en vijf nieuwe regels in de Meesterkist). De beschrijving, de korte beschrijving en de appnaam blijven dezelfde. De
+releaseopmerkingen voor de interne en de gesloten test staan in het blok van v0.38.1 hieronder; je gesloten testers kregen 0.38.0 nooit,
+dus dat blok beschrijft heel v0.38. Voor de productie (later) is er een eigen blok van v0.38.1, zonder de zin over testadvertenties. De
+vier schermafbeeldingen `promo/screens/v0.38-1-<taal>.png` en `v0.38-2-<taal>.png` zijn opnieuw gemaakt met 0.38.1 (de gloeiende sterren
+en de nieuwe regels van de kist).
 
 Kijk meteen ook bij **Winkelinstellingen** of het veld Website leeg is. Een oudere versie van dit bestand (10 november)
 noemde daar nog `https://pietertmortier-lab.github.io/dont-slice-me/`; staat dat er, maak het veld leeg (NIET NAGEKEKEN wat er nu staat).
@@ -518,6 +524,31 @@ Version 0.37: The Great Rescue, a new tournament every five weeks: swap fruit an
 </en-US>
 ```
 
+Voor v0.38.1 in de interne en de gesloten test (vervangt het blok van v0.38 bij die upload; hetzelfde blok in de interne test en
+in "Gesloten test - Alpha"; je gesloten testers kregen 0.38.0 nooit, dus het beschrijft heel v0.38; NL 500 en EN 470 tekens,
+max 500):
+
+```
+<nl-NL>
+Versie 0.38.1: na level 200 gaat het verder. In de Meesterreeks wordt elk level moeilijker, met elke 10 levels een meesterster en een Meesterlijst. Geef je fruit tot vijf sterren, neem Proviand mee en koop in de Meesterkist meer sap en een kalmere keuken. Alleen in je eigen pogingen. Nieuw: de Menukaart toont je medailles en hoeveel levels je nog mist. Gekochte sterren gloeien geel. Testadvertenties: je ziet alleen voorbeeldreclame van Google. Vind je een fout? Mail naar dont.slice.me@gmail.com.
+</nl-NL>
+<en-US>
+Version 0.38.1: the game goes on after level 200. In the Master series every level gets harder, with a master star every 10 levels and a Master list. Give your fruit up to five stars, take Supplies along and buy more juice and a calmer kitchen in the Master chest. Only in your own runs. New: the Menu shows your medals and how many levels you still need. Bought stars glow yellow. Test ads: you only see Google's sample ads. Found a bug? E-mail dont.slice.me@gmail.com.
+</en-US>
+```
+
+Voor v0.38.1 in productie (later, na de productie van v0.37; vervangt het blok van v0.38 in productie; zonder de zin over
+testadvertenties; NL 438 en EN 426 tekens, max 500):
+
+```
+<nl-NL>
+Versie 0.38.1: na level 200 gaat het verder. In de Meesterreeks wordt elk level moeilijker, met elke 10 levels een meesterster en een Meesterlijst. Geef je fruit tot vijf sterren, neem Proviand mee en koop in de Meesterkist meer sap en een kalmere keuken. Alleen in je eigen pogingen. Nieuw: de Menukaart toont je medailles en hoeveel levels je nog mist. Gekochte sterren gloeien geel. Vind je een fout? Mail naar dont.slice.me@gmail.com.
+</nl-NL>
+<en-US>
+Version 0.38.1: the game goes on after level 200. In the Master series every level gets harder, with a master star every 10 levels and a Master list. Give your fruit up to five stars, take Supplies along and buy more juice and a calmer kitchen in the Master chest. Only in your own runs. New: the Menu shows your medals and how many levels you still need. Bought stars glow yellow. Found a bug? E-mail dont.slice.me@gmail.com.
+</en-US>
+```
+
 Voor v0.38 in de interne en de gesloten test (vervangt het blok van v0.37 bij die upload; hetzelfde blok in de interne test en in
 "Gesloten test - Alpha"; NL 483 en EN 451 tekens, max 500):
 
@@ -582,7 +613,7 @@ Don't Slice Me! is on Google Play. Play live against your friends, save fruit in
 ## Controle (tekens geteld met een script)
 
 Appnaam NL 30, EN 28. Korte beschrijving NL 68, EN 70. Volledige beschrijving NL 2.270, EN 2.217 (max 4.000; nageteld na v0.32.9;
-met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500).
+met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500). Releaseopmerkingen v0.38.1 (test): NL 500, EN 470 (max 500). Releaseopmerkingen v0.38.1 (productie): NL 438, EN 426 (max 500).
 Winkelvermelding vanaf v0.36: korte beschrijving NL 78, EN 70 (max 80); volledige beschrijving NL 2.889, EN 2.822 (max 4.000).
 Winkelvermelding vanaf v0.37: korte beschrijving blijft NL 78, EN 70 (max 80); volledige beschrijving NL 2.893, EN 2.849 (max 4.000).
 Wat is er nieuw (eerste productieversie, vanaf v0.37): NL 183, EN 175 (max 500). Geen emoji.

@@ -5430,7 +5430,7 @@ function gainSap(v, bar) { // v0.31: v goes to the wallet, bar (default v) to th
   keepBar();
 }
 function stepDone() { // every step of a level (the last one completes it): calm again, the hunt's fork, a roll for a bonus, every eighth step a minigame
-  { G.inv = Math.max(G.inv, 1500 + mkBreath()); /* v0.38 MR38 E5a */ /* v0.37 WEG A14 */ G.levelT = 0; G.phase = 1; G.nextSlash = Math.max(G.nextSlash, 1500 + mkBreath()); /* v0.38 MR38 E5b */ }
+  { G.inv = Math.max(G.inv, 1500); /* v0.37 WEG A14 */ G.levelT = 0; G.phase = 1; G.nextSlash = Math.max(G.nextSlash, 1500); }
   G.forkMissed = false; if (G.mode === 'normal' && G.jachtBonus && curEvent() === 'jacht') for /* v0.33.1 (3C): forks only in the bonus run */ (let i = 0; i < (G.jachtBonus ? 3 : 1); i++) G.cubes.push(Object.assign(edgeSpawn(32, 24), { fork: true, r: 13, ph: Math.random() * TAU, gold: false, rot: rnd(-.3, .3), dead: false, t: 0 })); // the hunt: a gold fork per step
   if (interDue(G.level, G.stepIn) && G.mode !== 'duel' && G.mode !== 'chef') { const ik = interKindAt(G.level, G.stepIn); if (!lampKeep(ik)) G.interPending = ik; } // every eighth step opens a minigame (not in a duel or against the Chef); the Lampionvrucht may save it as a lantern
   if (G.dropAt < 0 && !G.drop && !dayRule('geenbonus') && R() < dropChance(G.level)) G.dropAt = G.t + rndR(5000, 30000); // each step rolls for its own bonus
@@ -5871,8 +5871,8 @@ function updateCubes(dt) {
   const f = fruitDef(), fair = duelFair(), mult = fair ? 1 : f.sapMult || 1; let plant = null; // v0.32: fair duels
   G.nextCube -= dt; if (G.sourRain > 0) G.sourRain -= dt;
   if (!G.inter && G.nextCube <= 0 && G.cubes.length < cubeCap()) {
-    G.nextCube = rndR(2600, 4200) * (fair ? 1 : (f.cubeRate || 1) * boost('cubes')) * modeCubeRate() * Math.max(.45, 1 - .0055 * (G.level - 1)) * (G.fever > 0 ? .5 : 1);
-    const gold = G.fever > 0 || G.sourRain > 0 || G.peachGold || R() < Math.min(.3, .15 + .0015 * (G.level - 1)) + (G.mode === 'sapstorm' && G.storm === 'kandij' ? .3 : 0) + (G.mode === 'rain' ? .15 : 0) + (hasPerk(4) ? .15 : 0);
+    G.nextCube = rndR(2600, 4200) * (fair ? 1 : (f.cubeRate || 1) * boost('cubes')) * modeCubeRate() * Math.max(.45, 1 - .0055 * (G.level - 1)) * (G.fever > 0 ? .5 : 1) * mkPickX(); /* v0.38.1 mk381 E18 */
+    const gold = G.fever > 0 || G.sourRain > 0 || G.peachGold || R() < mkGold(Math.min(.3, .15 + .0015 * (G.level - 1)) + (G.mode === 'sapstorm' && G.storm === 'kandij' ? .3 : 0) + (G.mode === 'rain' ? .15 : 0) + (hasPerk(4) ? .15 : 0)); /* v0.38.1 mk381 E17 */
     G.cubes.push(Object.assign(edgeSpawn(rndR(34, 46), 24), { ph: Math.random() * TAU, r: gold ? 14 : 11, gold, rot: rnd(-.3, .3), dead: false, t: 0 })); G.peachGold = false;
   }
   for (const c of G.cubes) {
@@ -5889,7 +5889,7 @@ function updateCubes(dt) {
     for (const b of G.bodies) if (Math.hypot(G.px + b.ox - c.x, G.py + b.oy - c.y) < b.r + c.r + 4) {
       if (c.fork) { c.dead = true; tourneyFork(c.x, c.y); break; } if (c.seed && c.t >= 0 && fsOf('aardbei') >= 5) G.inv = Math.max(G.inv, 400); /* v0.38 FS38 E8b */
       c.dead = true; if (!G.inter && !c.rain) G.combo++; if (f.peach && !fair && !c.rain && G.cubesRun % 10 === 9) G.peachGold = true; G.bestCombo = Math.max(G.bestCombo, G.combo); if (!G.inter && !c.rain && (G.combo === 3 || G.combo === 6 || G.combo === 10)) { addText(G.px, G.py - curR() - 30, `Combo ×${comboMult(G.combo)}!`, '#ffd54a'); track('combo', comboMult(G.combo)); }
-      const v0 = G.inter ? 0 : goldValue(c) * mult * (fair ? 1 : boost('sapMult') * masterSap() * (doubling() && soloRun() ? 2 : 1)) * G.dayMult * comboMult(G.combo) * (G.power && G.power.kind === 'dubbel' ? dubbelMult(G.level) : 1) * (G.fever > 0 ? 2 : 1), b0 = G.inter || c.sweet ? 0 : goldValue(c) * mult * (fair ? 1 : boost('sapMult') * masterSap()) * comboMult(G.combo) * (G.power && G.power.kind === 'dubbel' ? dubbelMult(G.level) : 1) * (G.fever > 0 ? 2 : 1), v = G.inter ? interPts(c) : Math.round(v0 * dishSapX()), bar = G.inter ? v : c.sweet ? 0 : Math.round(b0 * dishBarX()), pink = !G.inter && Math.round(v0) !== Math.round(b0); /* v0.33.0 (2B): the dish bonus (sap +10%, bar +5% per star) only in bonusRun(); pink keeps its meaning (more in the piggy bank than on the bar, without the dish) */ gainSap(v, dmBar(c, bar)); keurSapCube(v); /* v0.33.2 Proeverssap */ if (c.rain) { addText(c.x, c.y - 16, '+' + v + ' sap', PIGGY_COL); burst(c.x, c.y, 16, ['#ffd54a', '#fff2b0', '#e8a030'], 180); SFX.collect(); break; } /* v0.33.1 review F1: Gouden regen: wallet only */ G.cubesRun++; track('cube', v);
+      const v0 = G.inter ? 0 : goldValue(c) * mult * (fair ? 1 : boost('sapMult') * masterSap() * (doubling() && soloRun() ? 2 : 1)) * G.dayMult * comboMult(G.combo) * (G.power && G.power.kind === 'dubbel' ? dubbelMult(G.level) : 1) * (G.fever > 0 ? 2 : 1), b0 = G.inter || c.sweet ? 0 : goldValue(c) * mult * (fair ? 1 : boost('sapMult') * masterSap()) * comboMult(G.combo) * (G.power && G.power.kind === 'dubbel' ? dubbelMult(G.level) : 1) * (G.fever > 0 ? 2 : 1), v = G.inter ? interPts(c) : mkSapV(v0 * dishSapX()), bar = G.inter ? v : c.sweet ? 0 : mkBarV(b0 * dishBarX()) /* v0.38.1 mk381 E19a */, pink = !G.inter && Math.round(v0) !== Math.round(b0); /* v0.33.0 (2B): the dish bonus (sap +10%, bar +5% per star) only in bonusRun(); pink keeps its meaning (more in the piggy bank than on the bar, without the dish) */ gainSap(v, dmBar(c, bar)); keurSapCube(v); /* v0.33.2 Proeverssap */ if (c.rain) { addText(c.x, c.y - 16, '+' + v + ' sap', PIGGY_COL); burst(c.x, c.y, 16, ['#ffd54a', '#fff2b0', '#e8a030'], 180); SFX.collect(); break; } /* v0.33.1 review F1: Gouden regen: wallet only */ G.cubesRun++; track('cube', v);
       if (f.blok && !fair && !G.inter && G.cubesRun % 5 === 0) { G.magnetT = Math.max(G.magnetT || 0, 2000); addText(G.px, G.py - curR() - 26, 'Blokbes: 2 s magneetvingers', '#c06bd8'); } /* v0.37 puzzel E9f: every fifth cube 2 s of magnet fingers (Kokosmelk's pull) */
       if (f.passion && !fair && G.cubesRun % (20 - fsOf('passievrucht')) === 0) { spawnSeekers(G.px, G.py, 8, 3000, '#ffb34a'); G.passT = fsOf('passievrucht') >= 5 ? 3000 : 2000; /* v0.38 FS38 E10 */ setBodies(); addText(G.px, G.py - curR() - 26, 'Passie! Acht pitten vliegen uit', '#ffb34a'); SFX.squirt(); }
       if (f.bite && !fair && !G.biteGiven && G.cubesRun >= (fsOf('appel') >= 5 ? 10 : 15) /* v0.38 FS38 E5 */) { G.biteGiven = true; G.armor++; addText(G.px, G.py - curR() - 44, 'Hap vrij: je overleeft één snee', '#ffd54a'); }
@@ -6958,7 +6958,7 @@ function updateSeekers(dt) {
     k.t += dt; k.x += k.vx * dt / 1000; k.y += k.vy * dt / 1000; k.vx *= .992; k.vy *= .992;
     if (k.x < 10 || k.x > W - 10) k.vx *= -1; if (k.y < 50 || k.y > H - 10) k.vy *= -1; k.x = clamp(k.x, 10, W - 10); k.y = clamp(k.y, 50, H - 10);
     for (const c of G.cubes) if (!c.dead && !(c.seed && c.t < 0) && Math.hypot(c.x - k.x, c.y - k.y) < c.r + 10) {
-      c.dead = true; const fs = duelFair() ? 1 : (fruitDef().sapMult || 1) * masterSap(), v = G.inter ? interPts(c) : Math.round(goldValue(c) * fs * G.dayMult * dishSapX()), bar = G.inter ? v : Math.round(goldValue(c) * fs * dishBarX()), pink = !G.inter && Math.round(goldValue(c) * fs * G.dayMult) !== Math.round(goldValue(c) * fs); /* v0.33.0 */ gainSap(v, c.rain ? 0 : dmBar(c, bar)); if (!c.rain) { G.cubesRun++; track('cube', v); } /* v0.33.1 review F1: Gouden regen: wallet only */
+      c.dead = true; const fs = duelFair() ? 1 : (fruitDef().sapMult || 1) * masterSap(), v = G.inter ? interPts(c) : mkSapV(goldValue(c) * fs * G.dayMult * dishSapX()), bar = G.inter ? v : c.rain ? 0 : mkBarV(goldValue(c) * fs * dishBarX()) /* v0.38.1 mk381 E19b */, pink = !G.inter && Math.round(goldValue(c) * fs * G.dayMult) !== Math.round(goldValue(c) * fs); /* v0.33.0 */ gainSap(v, c.rain ? 0 : dmBar(c, bar)); if (!c.rain) { G.cubesRun++; track('cube', v); } /* v0.33.1 review F1: Gouden regen: wallet only */
       addText(c.x, c.y - 16, '+' + v, pink ? PIGGY_COL : k.col); burst(c.x, c.y, 8, ['#ffffff', k.col], 160); SFX.collect();
     }
   }
@@ -7041,7 +7041,7 @@ function update(real) {
       if (G.inter) { updateInter(G.inter.kind === 'kraam' ? real : dt) /* v0.37 kraam E2 */; updatePlayer(real); updateSlashes(dt); updateCubes(dt); updateFx(dt, real); break; } // the run's clock and level timer wait
       G.t += dt; G.levelT += dt; if (G.mode === 'duel') duelRecord(dt); if (!G.guestDone && G.mode === 'normal') { if (G.t >= GUEST_MIN_MS) zaalServe(); else if (!G.guestHint && G.t >= 1500 && G.t < 20000 && !(G.noteT > 0)) zaalHint(); } /* v0.33.0 Dagservice: 40 s of a bonus run serve a guest; k-fix: a waiting guest is named once */ if (G.mode === 'normal') zaalLevelStart(); /* v0.33.1: the run's Huisspecialiteit (its first frame), Gouden regen / Honingstart at each top level */
       if (G.mode === 'normal' && hasPerk(8) && G.t >= (G.shellGiven + 1) * 60000) { G.shellGiven++; if (G.armor < TOUGH_SHELL_CAP) { G.armor++; addText(G.px, G.py - curR() - 26, 'Taaie schil: +1', '#ffd54a'); SFX.collect(); } } // v0.31.4: only while you have fewer than 2 shells
-      updatePlayer(real); updateTricks(dt); updateCoach(real); updatePowers(dt); updateSpawner(dt); if (!(G.power && G.power.kind === 'honing')) { mrTick(); updateHazards(dt * mkHazX()); /* v0.38 MR38 E3 */ updateSlashes(G.power && G.power.kind === 'lepel' ? dt * .3 : dt); } updateCubes(dt); updateHazLabels(dt); updateMode(dt); updateFx(dt, real); break;
+      mkSchilTick(); /* v0.38.1 mk381 E20 */ updatePlayer(real); updateTricks(dt); updateCoach(real); updatePowers(dt); updateSpawner(dt); if (!(G.power && G.power.kind === 'honing')) { mrTick(); updateHazards(dt * mkHazX()); /* v0.38 MR38 E3 */ updateSlashes(G.power && G.power.kind === 'lepel' ? dt * .3 : dt); } updateCubes(dt); updateHazLabels(dt); updateMode(dt); updateFx(dt, real); break;
     }
     case 'hearts': { heartTick -= real; if (heartTick <= 0) { heartTick = 1000; heartsTick(); /* v0.36 TEKST F5 */ } updateFx(real * .3, real); break; }
     case 'dying': {
@@ -7878,7 +7878,7 @@ function buildFruitGrid() {
   const dp = iconPx('fruit-xl', 76); menuIcon(iconCanvas($('#detail-icon'), dp), menuSel, dp, !own);
   const lv = xpLevel(menuSel), xp = save.xp[menuSel] || 0, fl = fruitLevels(menuSel), md = fruitMedal(menuSel);
   $('#detail-name').textContent = f.name; const tb = fruitSapBonus(menuSel); void tb; traitFill(menuSel); /* v0.36 TEKST F6 */
-  $('#detail-xp').textContent = own ? `Niveau ${lv}${lv >= 5 ? ' (eigenschap versterkt)' : ` · ${xp}/${xpForLevel(lv + 1)} s tot sterker`} · ${fl} level${fl === 1 ? '' : 's'} uitgespeeld${md ? ` · ${md}` : ' · brons bij 10'}` : 'Speeltijd versterkt de eigenschap (niveau 5); uitgespeelde levels geven medailles, goud bij 50.';
+  $('#detail-xp').textContent = own ? `Niveau ${lv}${lv >= 5 ? ' (eigenschap versterkt)' : ` · ${xp}/${xpForLevel(lv + 1)} s tot sterker`} · ${fl} level${fl === 1 ? '' : 's'} uitgespeeld${f381XpTail(fl, md) /* v0.38.1 fix381 M5 */}` : 'Speeltijd versterkt de eigenschap (niveau 5); uitgespeelde levels geven medailles, goud bij 50.';
   const pd = $('#detail-pedia'), cs = $('#detail-cs'); pd.hidden = cs.hidden = !own; // v0.32.0: the Fruitpedia line (from the Album), play time in minutes, and the cross-section
   if (own) { pd.textContent = `${save.stats.cutsBy[menuSel] || 0}× gesneden · record ${fmtTime(save.bestBy[menuSel] || 0)} · ${Math.floor(xp / 60)} min gespeeld`; iconCanvas(cs, iconPx('fruit-s', 40)); drawCrossTo(cs, menuSel); }
   $('#detail-price').textContent = f.event && !own ? `Alleen via het Keukentoernooi: ${TEVENT[f.event].name}. Fragmenten: ${Math.min(3, TS().fragments[menuSel] || 0)}/3 (de vijfde mijlpaal of de Toernooiwinkel).` : own && !save.owned.includes(menuSel) && !HOOK.testAll ? (plusActive() && menuSel === fruitOfMonth() ? `Fruit van de maand: gratis te spelen zolang je Plus hebt (nog tot ${fmtDate(save.plus.until)}).` : `Seizoensfruit: je speelt ermee zolang Seizoen ${curSeason().n} loopt. Haal alle zes hoofdstukken en het blijft voor altijd van jou.`) : own ? (f.price ? `Ontgrendeld (${fmtSap(f.price)} sap).` : 'Gratis startfruit.') : levelLocked(menuSel) ? `Te koop vanaf level ${f.minLevel} (jij zit op ${save.level}). Kost ${fmtSap(f.price)} sap.` : f.late ? `Kost ${fmtSap(f.price)} sap ${eurHint(f.price)}${save.sap < f.price ? `, je hebt er ${fmtSap(save.sap)}` : ''}. Alleen voor sap.` : (save.sap < f.price ? `Kost ${fmtSap(f.price)} sap, je hebt er ${fmtSap(save.sap)}.` : `Kost ${fmtSap(f.price)} sap.`);
@@ -8519,7 +8519,7 @@ const PRIZE_WHAT = {
   pass: 'Fruitpas Premium: het tweede spoor van deze maand.',
   weekpas: 'Weekpas (betaald): onbeperkt tickets tot zondag 23 u en één extra fragment op zondag.', // v0.32.12: no reward gives a Weekpas any more (kept for older reward cards)
   fruits: 'Fruit: elk met een eigen eigenschap; je vindt ze bij Fruit.',
-  pl: 'Pluimen: krijg je voor gerechtsterren (10 per ster), gasten en chefbestellingen. Je geeft ze nooit uit en ze zijn nergens te koop; met genoeg pluimen en level stijg je in rang in de Eetzaal.', // v0.33.0
+  pl: 'Pluimen: krijg je voor de medailles op je Menukaart (10 per medaille), gasten en chefbestellingen. Je geeft ze nooit uit en ze zijn nergens te koop; met genoeg pluimen en level stijg je in rang in de Eetzaal.', // v0.33.0; v0.38.1 fix381 M4m (medailles)
 };
 const PRIZE_SRC = { Plus: 'Alleen met Plus.', 'Plus ×2': 'Met Plus krijg je dit dubbel; zonder Plus de helft.', betaald: 'Alleen met geld te koop.', pas: 'Alleen met de Fruitpas (betaald) of met Plus. Met alleen Plus krijg je 5 hartjes in plaats van gereedschap.' };
 const CHEF_WHAT = 'Chefstempel: haal alle drie de opdrachten van vandaag op; elke 7 stempels 1.000 sap en 3 hartjes.'; /* v0.37 WEG C6 (T10) */
@@ -8888,7 +8888,7 @@ function stamp(n, k) {
   if (!save.bounty.claimed && save.bounty.n === n && save.bounty.k === k) { save.bounty.claimed = true; got.push('premie van de dag: ' + giveReward({ heart: 2, sap: 200 })); }
   if (ORDER.includes(k) && rowCount(n) === ORDER.length) { markFresh('stempels'); SFX.fanfare(); const r = rowReward(n); if (fow) r.sap += 100; if (ROW_COMP[n]) compMark(ROW_COMP[n], 'w'); const rcb = rcRowBank(r); /* v0.36 reclame D29 E27 */ got.push(`Fruitmand van level ${n} vol: ` + giveReward(r)); G.levelBanner = Math.max(G.levelBanner, 3200); G.bannerTitle = 'FRUITMAND VOL'; G.levelNote = `Level ${n} met alle ${ORDER.length /* v0.36 TEKST S3 */} fruitsoorten · ${rewardText(rcb.rs)}${rcb.rb && rcb.rb.conv ? ' · ' + bankText(rcb.rb.conv, rcb.rb.sap) : ''}`; /* v0.36 reclame E27 */ SFX.go(); }
   for (const fam of Object.keys(FAMILIES)) { const done = (save.families[n] = save.families[n] || []); if (!done.includes(fam) && FAMILIES[fam].every(f => hasStamp(n, f))) { done.push(fam); save.sap += 60; got.push(`familie ${fam} op level ${n}: +60 sap`); } }
-  const after = fruitLevels(k); for (const [c, m, sap] of MEDALS) if (before < c && after >= c) { save.sap += sap; if (m === 'goud' || m === 'diamant') compMark(m + ':' + k, 'w'); got.push(`${FRUITS[k].name} ${m}: +${sap} sap`); G.note = `${FRUITS[k].name}: ${m}en medaille (${c} levels)`; G.noteT = 3500; zaalMedal(k); }
+  const after = fruitLevels(k); for (const [c, m, sap] of MEDALS) if (before < c && after >= c) { save.sap += sap; if (m === 'goud' || m === 'diamant') compMark(m + ':' + k, 'w'); got.push(`${FRUITS[k].name} ${m}: +${sap} sap`); G.note = `${FRUITS[k].name}: ${f381NoteMedal(m)} medaille (${c} levels)`; /* v0.38.1 fix381 M6 */ G.noteT = 3500; zaalMedal(k); }
   addText(G.px, G.py - curR() - 42, `Stempel ${FRUITS[k].name} · level ${n} (+${base})`, '#ffd54a'); addPassXp(2); track('stamp', { n, k }); store();
   return got;
 }
@@ -10614,7 +10614,7 @@ $('#gear-music').addEventListener('click', e => { const b = e.target.closest ? e
 const HOOK = window.dontsliceme = {
   difficulty, updateTricks,
   LVSND,
-  version: '0.38.0', freeze: false, /* v0.38 release (Na level 200): Fruitsterren (1 to 5 stars per owned fruit for sap from level 200, each star a little more of that fruit's own trait and fruit bonus, the fifth a fruit-specific extra), Proviand (Reserveschil, Noodschild and Kokspauze taken into a solo run for sap, paid when the run really starts, unused items refunded, two button items one after the other), the Meesterreeks (from level 201 a steeper endless curve with whole-step bars, a meesterster every 10 levels with 25,000 sap, the Meesterkist with five lines bought step by step, the Meesterlijst), the Nieuw in v0.38 card, all only in the player's own normal runs; SERVER_V 39 with cap mr1 */ /* v0.37.1 fix release: during the Fruitmarkt the other bonus cards are hidden and their timers pause, so the market's top row stays free (T1); Fruitmarkt purchases cost KRAAM_UP_COST 1 2 4 6 9 13 18 KU and at most one per new keukengang, save.kraam.bg (T2, Pieter B en 2) */ /* v0.37 release: De Grote Redding (a fruit puzzle week in the tournament rotation, 20 moves, red lines, the Messenblok, the Oefenplank, server replay pz1), De Fruitmarkt after each finished keukengang (sell fruit for sap, staff and stall upgrades that stay), the daily knife mode and the album removed with a one-time payout (weekend game on Seizoen, Los spelletje on Vandaag with a clear coin counter, Chefstempel from the three missions, set items at keukengang 2/4/6/8/10/20, Verzamel Trofeeen), one Eetzaal screen, the friends list refresh and the tasting card that waits for the menu; SERVER_V 38 */ /* v0.36 release: keukengangen (Kitchen courses) with the rest card and Gestopt, fruit discovery, the faster early knives, the level-scaled kitchen with presents, stars for every minigame (Rijpe kersen, Pannenkoeken), random duels with the 3-minute bot fallback and the Rivalentrofee, the mid-run duel challenge (D21) and instant friend requests (D22), the friends standing and pluimen, the first-start tour and hazard cards with clips, 3 free runs and one ad per 2 hearts lost (D31), Goudklontjes (D28); SERVER_V 37 */ /* v0.33.3 release: the ad counter (adcount333: the app counts the ads it really showed, daily totals on stats.html), the testers' bugs of 29 Nov (fix333: B1 a second contact never steals the fruit, B2 nothing to reach hides behind a status card, B3 every card text fits its card, B4 the playfield ends above the Android system bars), the screen.portrait report in npm run sync (C1) */ /* v0.33.1 release: De brigade, kitchen step 2 (ranks 3-6, silver and gold, Huisspecialiteit, Chefspecial, endless stars, Jacht 3C), with De deur */ /* v0.33.0 release: De deur, the Eetzaal behind a full kitchen (dishes, guests, Commis, Chef de partie, copper) */ /* v0.32.16 polish: English hit words, the price line from level 151 says the highest level, banner lines fit 320 px */ /* v0.32.15 sap prices: one price row per round of 30 levels, growing sap pots, euro doubler EUR 1,99 */ /* v0.32.14 Mes van de dag: the level bar counts cubes, 0.5 s rest, no level-100 prize in the daily */ /* v0.32.13 peer look: the friend's fruit in a live duel as their own phone draws it */ /* v0.32.12 shop: no tournament tickets for money (10 free a day), Fruitpas season line, only the Alles-in-een basket */ /* v0.32.11 live friend duel: aimed knives, claims (earliest touch wins), event log, settle verification (Stap B) */ /* v0.32.10 live friend duel: RTDB live view, one clock, one board, shared arena (Stap A) */ /* v0.32.9 delete account, names, Plus via Google Play, fair duels, Play invites */ /* v0.32.8 lobby 90 s, app-test fixes */ /* v0.32.7 Google Play fixes */ /* v0.32.6 big menu icons */ /* v0.32.5 live duel */ /* v0.32.4 geen cosmetica */ pollOff: false, DOUBLER_SAP, DOUBLER_MAX_H, BOOST_SAP_CAP, BUYING, doublerLeftMs, doublerRoom, doublerInfo, dblSapRow, dealRow, shopBlocked, fmtHm, TOUGH_SHELL_CAP, VIDEO_PER_LEVEL_DAY, videoLeft, videoDay, canContinueRun, heartVideoLevel, interPay, interLevel, interMult, interCeil, interTop, INTER_PAR_PAY, INTER_GOAL_PAY, INTER_MIN_BAR, INTER_TOP, INTER_TOP_LEVEL, INTER_SOLO_MAX, CANDLE_FL, SLIP_HOLD, SLIP_SLOW, APPLIANCES, APPLIANCE_KEYS, KITCHEN_TIERS, ORDER_POOL, ORDER_REWARDS, CHEFS, ensureKitchen, kitchenLevels, kitchenTier, kitchenTierName, kitchenRate, kitchenRateOf, kitchenReady, kitchenCollect, buyAppliance, kitchenScore, kitchenPayload, ensureOrders, claimOrder, openKitchen, tipFriend, drawKitchenScene, track, KITCHEN_CAP_MS, TIP_COST, TIP_SAP, FORM_NAMES, seasonById, seasonAt, curSeason, seasonNo, keepSeasonForm, SEASON_SERIES, CHEF_RULE_POOL, SEASON_WEEKS, ensureSeason, seasonWeek, seasonChapter, seasonForm, seasonFx, seasonFruitOk, seasonOver, chapterOpen, chapterBadge, chapterDate, chefLevel, startChef, chefFinish, startDuel, duelBot, botPos, ghostPos, duelPlayedToday, duelInit, setDuelOpp: o => { duelOpp = o; }, todayChallenges, canChallenge, applyNotes, challengeFriend, fetchRivals, checkRivals, DUEL_MS, DUEL_WIN_SAP, DUEL_LEVEL, CHEF_MS, CHAPTER_SAP, SEASON_SAP, RIVAL_SAP, GHOST_STEP, nemesis, NEMESIS, nemesisLine, nemesisName, spawnPattern, addFlow, feverStart, feverOn, FEVER_MS, FEVER_SLOW, REVENGE_AT, REVENGE_SAP, NEMESIS_SLOW, countHit, todayBadge, hubBadges, renderIcon, setFaceMood: m => { FACE_MOOD = m; board = null; }, faceMood: () => FACE_MOOD, store, mergeSaves, parseSave, adoptSave, cloudPush, cloudPull, linkWith, linkCodeNew, storedRev: () => storedRev, NET, openFriends, renderFriends, tryBefriend, syncProfile, fetchFriends, netTick, parseInvite, inviteLink, inviteText, FRIEND_SAP, god: false, testAll: false, aiFrozen: false, G, save, FRUITS, ORDER,
+  version: '0.38.1', freeze: false, /* v0.38.1 fix release (Pieter's playtest of v0.38.0): the Menukaart dish stars are medals (a medal disc and word, the levels to the next medal, the explanation), a bought Fruitster glows yellow-gold and is larger than an empty one, the Fruitsterren show on the Menukaart cards from level 200, the Meesterkist sits right under the Gereedschapskist, the five Meesterkist lines are new (Kalme keuken, Meesterschil, Snelle pluk, Goudader, Sapkracht; same slots, prices and cap, a maximum per line) and the test switch is gone; SERVER_V stays 39 */ /* v0.38 release (Na level 200): Fruitsterren (1 to 5 stars per owned fruit for sap from level 200, each star a little more of that fruit's own trait and fruit bonus, the fifth a fruit-specific extra), Proviand (Reserveschil, Noodschild and Kokspauze taken into a solo run for sap, paid when the run really starts, unused items refunded, two button items one after the other), the Meesterreeks (from level 201 a steeper endless curve with whole-step bars, a meesterster every 10 levels with 25,000 sap, the Meesterkist with five lines bought step by step, the Meesterlijst), the Nieuw in v0.38 card, all only in the player's own normal runs; SERVER_V 39 with cap mr1 */ /* v0.37.1 fix release: during the Fruitmarkt the other bonus cards are hidden and their timers pause, so the market's top row stays free (T1); Fruitmarkt purchases cost KRAAM_UP_COST 1 2 4 6 9 13 18 KU and at most one per new keukengang, save.kraam.bg (T2, Pieter B en 2) */ /* v0.37 release: De Grote Redding (a fruit puzzle week in the tournament rotation, 20 moves, red lines, the Messenblok, the Oefenplank, server replay pz1), De Fruitmarkt after each finished keukengang (sell fruit for sap, staff and stall upgrades that stay), the daily knife mode and the album removed with a one-time payout (weekend game on Seizoen, Los spelletje on Vandaag with a clear coin counter, Chefstempel from the three missions, set items at keukengang 2/4/6/8/10/20, Verzamel Trofeeen), one Eetzaal screen, the friends list refresh and the tasting card that waits for the menu; SERVER_V 38 */ /* v0.36 release: keukengangen (Kitchen courses) with the rest card and Gestopt, fruit discovery, the faster early knives, the level-scaled kitchen with presents, stars for every minigame (Rijpe kersen, Pannenkoeken), random duels with the 3-minute bot fallback and the Rivalentrofee, the mid-run duel challenge (D21) and instant friend requests (D22), the friends standing and pluimen, the first-start tour and hazard cards with clips, 3 free runs and one ad per 2 hearts lost (D31), Goudklontjes (D28); SERVER_V 37 */ /* v0.33.3 release: the ad counter (adcount333: the app counts the ads it really showed, daily totals on stats.html), the testers' bugs of 29 Nov (fix333: B1 a second contact never steals the fruit, B2 nothing to reach hides behind a status card, B3 every card text fits its card, B4 the playfield ends above the Android system bars), the screen.portrait report in npm run sync (C1) */ /* v0.33.1 release: De brigade, kitchen step 2 (ranks 3-6, silver and gold, Huisspecialiteit, Chefspecial, endless stars, Jacht 3C), with De deur */ /* v0.33.0 release: De deur, the Eetzaal behind a full kitchen (dishes, guests, Commis, Chef de partie, copper) */ /* v0.32.16 polish: English hit words, the price line from level 151 says the highest level, banner lines fit 320 px */ /* v0.32.15 sap prices: one price row per round of 30 levels, growing sap pots, euro doubler EUR 1,99 */ /* v0.32.14 Mes van de dag: the level bar counts cubes, 0.5 s rest, no level-100 prize in the daily */ /* v0.32.13 peer look: the friend's fruit in a live duel as their own phone draws it */ /* v0.32.12 shop: no tournament tickets for money (10 free a day), Fruitpas season line, only the Alles-in-een basket */ /* v0.32.11 live friend duel: aimed knives, claims (earliest touch wins), event log, settle verification (Stap B) */ /* v0.32.10 live friend duel: RTDB live view, one clock, one board, shared arena (Stap A) */ /* v0.32.9 delete account, names, Plus via Google Play, fair duels, Play invites */ /* v0.32.8 lobby 90 s, app-test fixes */ /* v0.32.7 Google Play fixes */ /* v0.32.6 big menu icons */ /* v0.32.5 live duel */ /* v0.32.4 geen cosmetica */ pollOff: false, DOUBLER_SAP, DOUBLER_MAX_H, BOOST_SAP_CAP, BUYING, doublerLeftMs, doublerRoom, doublerInfo, dblSapRow, dealRow, shopBlocked, fmtHm, TOUGH_SHELL_CAP, VIDEO_PER_LEVEL_DAY, videoLeft, videoDay, canContinueRun, heartVideoLevel, interPay, interLevel, interMult, interCeil, interTop, INTER_PAR_PAY, INTER_GOAL_PAY, INTER_MIN_BAR, INTER_TOP, INTER_TOP_LEVEL, INTER_SOLO_MAX, CANDLE_FL, SLIP_HOLD, SLIP_SLOW, APPLIANCES, APPLIANCE_KEYS, KITCHEN_TIERS, ORDER_POOL, ORDER_REWARDS, CHEFS, ensureKitchen, kitchenLevels, kitchenTier, kitchenTierName, kitchenRate, kitchenRateOf, kitchenReady, kitchenCollect, buyAppliance, kitchenScore, kitchenPayload, ensureOrders, claimOrder, openKitchen, tipFriend, drawKitchenScene, track, KITCHEN_CAP_MS, TIP_COST, TIP_SAP, FORM_NAMES, seasonById, seasonAt, curSeason, seasonNo, keepSeasonForm, SEASON_SERIES, CHEF_RULE_POOL, SEASON_WEEKS, ensureSeason, seasonWeek, seasonChapter, seasonForm, seasonFx, seasonFruitOk, seasonOver, chapterOpen, chapterBadge, chapterDate, chefLevel, startChef, chefFinish, startDuel, duelBot, botPos, ghostPos, duelPlayedToday, duelInit, setDuelOpp: o => { duelOpp = o; }, todayChallenges, canChallenge, applyNotes, challengeFriend, fetchRivals, checkRivals, DUEL_MS, DUEL_WIN_SAP, DUEL_LEVEL, CHEF_MS, CHAPTER_SAP, SEASON_SAP, RIVAL_SAP, GHOST_STEP, nemesis, NEMESIS, nemesisLine, nemesisName, spawnPattern, addFlow, feverStart, feverOn, FEVER_MS, FEVER_SLOW, REVENGE_AT, REVENGE_SAP, NEMESIS_SLOW, countHit, todayBadge, hubBadges, renderIcon, setFaceMood: m => { FACE_MOOD = m; board = null; }, faceMood: () => FACE_MOOD, store, mergeSaves, parseSave, adoptSave, cloudPush, cloudPull, linkWith, linkCodeNew, storedRev: () => storedRev, NET, openFriends, renderFriends, tryBefriend, syncProfile, fetchFriends, netTick, parseInvite, inviteLink, inviteText, FRIEND_SAP, god: false, testAll: false, aiFrozen: false, G, save, FRUITS, ORDER,
   get state() { return G.state; },
   get SEASON() { return curSeason(); }, // v0.30.3: the current season of the series
   start: (t, mode) => startRun(t, true, mode), theme: () => boardTheme, themeIndex, THEMES, WEEKEND, EXAM, weekendGame, weekendOpen, dayKey, weekKey, xpLevel, PERKS, perkAt, perkKitchen, hasPerk, maxHearts, HAZ,
@@ -12866,7 +12866,7 @@ const dishBarX = () => dishOn() ? 1 + DISH_BAR * G.dishStars : 1; // k-fix (revi
 const zaalOrderRw = i => { const r = Object.assign({}, ORDER_REWARDS[i] || { sap: 400 }); if (zaalRank() >= 4) r.sap = Math.max(r.sap, zRound10(levelGoal(Math.max(1, save.level)) * (ORDER_GROW[i] || 1))); if (zaalOpen()) r.pl = ORDER_PL; return r; }; // v0.33.1: from Chef the orders grow with your level
 function zaalMedal(k) { // a medal in a run: the dish gets its star at once (and the running bonus follows)
   if (!zaalOpen() || !DISH[k]) return; if (k === G.fruit) G.dishStars = zaalRunStars(); markFresh('keuken'); csCheck(); /* v0.33.1: the Chefspecial's star, in its week */
-  try { addText(G.px, G.py - curR() - 60, `Gerecht ${DISH[k]} ${'★'.repeat(dishStars(k))}`, '#ffd54a'); } catch (e) {}
+  try { addText(G.px, G.py - curR() - 60, f381DishMedalTxt(k, dishStars(k)), '#ffd54a'); /* v0.38.1 fix381 M4d */ } catch (e) {}
 }
 
 // ---- the Dagservice
@@ -12976,7 +12976,7 @@ function drawDining(c2, o) { // the dining room (340 x 170): tables with guests 
     c2.fillStyle = 'rgba(0,0,0,.25)'; c2.beginPath(); c2.ellipse(tx + 4, ty + 22, 22, 4, 0, 0, TAU); c2.fill();
     c2.fillStyle = '#5a3418'; c2.fillRect(tx + 2, ty + 2, 4, 20); c2.fillStyle = '#fff8ec'; c2.beginPath(); c2.ellipse(tx + 4, ty, 22, 6, 0, 0, TAU); c2.fill(); c2.fillStyle = '#e8dccb'; c2.fillRect(tx - 18, ty, 44, 6); c2.beginPath(); c2.ellipse(tx + 4, ty + 6, 22, 4, 0, 0, Math.PI); c2.fill();
     if (!q) continue; const bx = tx + 4, by = 58; c2.fillStyle = q.done ? '#5ad26e' : '#fff8ec'; c2.beginPath(); c2.roundRect(bx - 22, by - 14, 44, 30, 8); c2.fill(); c2.beginPath(); c2.moveTo(bx - 6, by + 16); c2.lineTo(bx - 14, by + 24); c2.lineTo(bx + 2, by + 16); c2.fill();
-    zaalIcon(c2, q.k, bx - 9, by, 22); for (let s = 0; s < q.s; s++) zStar(c2, bx + 6 + (s % 2) * 8, by - 5 + Math.floor(s / 2) * 9, 3.6, 1.6, q.done ? '#fff8ec' : '#e0a020');
+    zaalIcon(c2, q.k, bx - 9, by, 22); f381ZMedal(c2, bx + 11, by + 2, 6, q.s); /* v0.38.1 fix381 R1a: the guest's dish medal, not stars */
     if (q.done) { c2.strokeStyle = '#fff'; c2.lineWidth = 2.4; c2.beginPath(); c2.moveTo(bx + 11, by + 22); c2.lineTo(bx + 15, by + 26); c2.lineTo(bx + 23, by + 17); c2.stroke(); } }
   c2.fillStyle = '#5a3418'; c2.fillRect(316, 40, 24, 78); c2.fillStyle = '#a8703c'; c2.beginPath(); c2.roundRect(319, 56, 18, 34, 3); c2.fill(); c2.fillStyle = 'rgba(255,240,200,.85)'; c2.beginPath(); c2.arc(323, 73, 2, 0, TAU); c2.fill(); // the swing door back to the kitchen
   const name = (RANKS[rank] || RANKS[1]).name.toUpperCase() + (o.st > 0 ? ' ★' + o.st : ''); c2.fillStyle = 'rgba(0,0,0,.4)'; c2.beginPath(); c2.roundRect(w / 2 - 60, 6, 120, 20, 6); c2.fill(); c2.fillStyle = '#ffd54a'; c2.font = `800 11px ${FU}`; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(name, w / 2, 16);
@@ -13019,8 +13019,8 @@ function drawZaalOpen(c2, F) { // the opening scene (340 x 300): build, ribbon, 
       zaalIcon(c2, d.k, x + 3 + is / 2, y + ch / 2, is, on ? 1 : .3); if (!on) return;
       const tx = x + 6 + is, tw = cw - is - (st ? 9 : 25); let fs = st ? Math.min(12.5, ch * .32) : Math.min(11, ch * .62); c2.font = `800 ${fs}px ${FU}`; while (fs > 7 && c2.measureText(DISH[d.k]).width > tw) { fs -= .5; c2.font = `800 ${fs}px ${FU}`; }
       c2.fillStyle = '#2a1208'; c2.textAlign = 'left'; c2.textBaseline = 'middle'; c2.fillText(DISH[d.k], tx, st ? y + ch * .36 : y + ch / 2 + .5, tw);
-      if (st) { const R = Math.min(4.6, ch * .1); for (let s = 0; s < 4; s++) zStar(c2, tx + R + s * R * 2.5, y + ch * .72, R, R * .45, s < d.s ? '#e0a020' : 'rgba(0,0,0,.14)'); }
-      else { const R = Math.min(4.2, ch * .2); zStar(c2, x + cw - 6 - R, y + ch / 2, R, R * .45, '#e0a020'); c2.fillStyle = '#8a6410'; c2.font = `900 ${Math.min(10, ch * .55)}px ${FU}`; c2.textAlign = 'right'; c2.fillText(String(d.s), x + cw - 8 - 2 * R, y + ch / 2 + .5); } });
+      if (st) { const R = Math.min(4.6, ch * .1); f381ZMedalWord(c2, tx + R, y + ch * .74, R, d.s, tw); /* v0.38.1 fix381 R1b: the medal and its word, not four stars */ }
+      else { const R = Math.min(4.2, ch * .2); f381ZMedal(c2, x + cw - 6 - R, y + ch / 2 + R * .35, R, d.s); /* v0.38.1 fix381 R1c: the medal's colour, not a star and a count */ } });
     c2.fillStyle = 'rgba(255,244,228,.75)'; c2.font = `700 12px ${FU}`; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(n >= DISH_KEYS.length ? 'Alle gerechten staan op je kaart' : `Nog ${DISH_KEYS.length - n} te verdienen`, w / 2, 280, 300); c2.globalAlpha = 1;
     if (t >= rosaAt) { const p = Math.min(1, (t - rosaAt) / 300); c2.globalAlpha = p; c2.fillStyle = 'rgba(12,7,3,.82)'; c2.fillRect(10, 40, 320, 250); c2.fillStyle = '#fff4e4'; c2.beginPath(); c2.arc(70, 200, 26, 0, TAU); c2.fill(); c2.fillStyle = '#ffffff'; c2.beginPath(); c2.arc(58, 166, 12, 0, TAU); c2.arc(70, 160, 14, 0, TAU); c2.arc(82, 166, 12, 0, TAU); c2.fill(); c2.fillRect(56, 166, 28, 12); c2.fillStyle = '#2a1208'; c2.beginPath(); c2.arc(62, 198, 2.5, 0, TAU); c2.arc(78, 198, 2.5, 0, TAU); c2.fill(); c2.strokeStyle = '#2a1208'; c2.lineWidth = 2; c2.beginPath(); c2.arc(70, 206, 7, .2, Math.PI - .2); c2.stroke(); c2.fillStyle = 'rgba(255,120,120,.45)'; c2.beginPath(); c2.arc(55, 205, 4.5, 0, TAU); c2.arc(85, 205, 4.5, 0, TAU); c2.fill(); c2.fillStyle = '#e8343a'; c2.beginPath(); c2.moveTo(52, 222); c2.lineTo(88, 222); c2.lineTo(70, 238); c2.closePath(); c2.fill(); /* k-fix (U4): Rosa's cheeks and red neckerchief */
       c2.fillStyle = '#fff8ec'; c2.beginPath(); c2.roundRect(110, 150, 210, 70, 12); c2.fill(); c2.beginPath(); c2.moveTo(112, 190); c2.lineTo(96, 200); c2.lineTo(116, 204); c2.fill(); c2.fillStyle = '#2a1208'; c2.font = `800 12px ${FU}`; c2.textAlign = 'center'; c2.fillText('Chef Rosa', 215, 166); c2.font = `700 14px ${FD}`; c2.fillText('Welkom in de brigade,', 215, 186); c2.fillText('Commis!', 215, 205);
@@ -13091,7 +13091,7 @@ function zfnItem(key) { // the tiles of the two reward cards (functions you now 
   const disc = (c, css, col, txt) => { rwCenter(c, css); c.fillStyle = col; c.beginPath(); c.arc(0, 0, 24, 0, TAU); c.fill(); c.fillStyle = '#2a1208'; c.font = `900 13px ${FU}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 0, 1); };
   if (key === 'zaal') return { label: 'Eetzaal open', draw: (c, css) => { rwCenter(c, css); c.fillStyle = '#5a3418'; c.beginPath(); c.roundRect(-20, -24, 40, 46, [14, 14, 0, 0]); c.fill(); c.fillStyle = '#fff1b8'; c.beginPath(); c.roundRect(-15, -19, 30, 41, [11, 11, 0, 0]); c.fill(); c.fillStyle = '#e8343a'; c.fillRect(-22, 2, 18, 5); c.fillRect(4, 2, 18, 5); } };
   if (key === 'gasten') return { label: `${guestsPerDay(zaalRank())} gasten per dag`, draw: (c, css) => { rwCenter(c, css); c.fillStyle = '#fff8ec'; c.beginPath(); c.ellipse(0, 6, 24, 7, 0, 0, TAU); c.fill(); c.fillStyle = '#5a3418'; c.fillRect(-2, 8, 4, 16); c.fillStyle = '#ffd54a'; for (let i = -1; i <= 1; i++) { c.beginPath(); c.arc(i * 14, -10, 6, 0, TAU); c.fill(); } } };
-  if (key === 'menu') { const n = dishInfo().filter(d => d.s > 0).length; return { label: `${n} gerecht${n === 1 ? '' : 'en'} actief`, draw: (c, css) => { rwCenter(c, css); c.fillStyle = '#fff6e4'; c.beginPath(); c.roundRect(-18, -24, 36, 48, 5); c.fill(); for (let s = 0; s < 3; s++) zStar(c, -10 + s * 10, -8, 4.5, 2, '#e0a020'); c.fillStyle = '#c9a35a'; c.fillRect(-12, 6, 24, 3); c.fillRect(-12, 13, 18, 3); } }; }
+  if (key === 'menu') { const n = dishInfo().filter(d => d.s > 0).length; return { label: `${n} gerecht${n === 1 ? '' : 'en'} actief`, draw: (c, css) => { rwCenter(c, css); c.fillStyle = '#fff6e4'; c.beginPath(); c.roundRect(-18, -24, 36, 48, 5); c.fill(); for (let s = 0; s < 3; s++) f381ZMedal(c, -10 + s * 10, -6, 4.2, s + 1); /* v0.38.1 fix381 R1d: brons, zilver, goud */ c.fillStyle = '#c9a35a'; c.fillRect(-12, 6, 24, 3); c.fillRect(-12, 13, 18, 3); } }; }
   if (key === 'koelcel') return { label: `Koelcel: ${COPPER_CAP_H} uur`, draw: (c, css) => { rwCenter(c, css); drawClockIcon(c, 0, 0, 24); } };
   if (key === 'groei') return { label: `Meegroeien: nu +${String(copperPct()).replace('.', ',')}%`, draw: (c, css) => disc(c, css, ZAAL_METAL[1].a, '×2') };
   if (key === 'bar') return { label: 'De Bar: +1 hartje per dag', draw: (c, css) => { rwCenter(c, css); drawHeartIcon(c, 0, 0, 22); } };
@@ -13124,14 +13124,14 @@ function zaalHTML() {
   else rank += starBarHTML(); /* v0.33.1: after Sterrenchef the bar to the next star */
   rank += `${pluimRowHTML(stars, z.pl)}</div>`; /* v0.36 vrienden E4: Zo krijg je pluimen (D9) */
   const row = (g, old) => { const s = g.done ? g.s : Math.max(g.s, dishStars(g.k)), btn = !g.done ? `<button type="button" class="btn" data-zplay="${g.k}">Speel</button>` : g.paid ? '<button type="button" class="btn" disabled>Betaald</button>' : `<button type="button" class="btn primary" data-zpay="${escH(g.d + '|' + g.k)}">Ontvang</button>`;
-    return `<div class="mrow zg"><img class="zgi" src="${fruitIconUrl(g.k, 36)}" alt=""><div class="mt"><b>${dishName(g.k)}</b> <span class="zst">${'★'.repeat(s)}</span><div class="small">${old ? `Nog te ontvangen van een vorige dag · +${fmtSap(g.sap)} sap · +${g.pl} pluimen` : g.done ? `Tafel ${g.i} · +${fmtSap(g.sap)} sap · +${g.pl} pluimen` : `Tafel ${g.i} · 40 s met ${FRUITS[g.k].name}`}</div></div>${btn}</div>`; };
+    return `<div class="mrow zg"><img class="zgi" src="${fruitIconUrl(g.k, 36)}" alt=""><div class="mt"><b>${dishName(g.k)}</b> ${f381Badge(s, false) /* v0.38.1 fix381 M4b */}<div class="small">${old ? `Nog te ontvangen van een vorige dag · +${fmtSap(g.sap)} sap · +${g.pl} pluimen` : g.done ? `Tafel ${g.i} · +${fmtSap(g.sap)} sap · +${g.pl} pluimen` : `Tafel ${g.i} · 40 s met ${FRUITS[g.k].name}`}</div></div>${btn}</div>`; };
   let svc = `<div class="sec" id="zaal-guests"><h3>${ico('today')}Dagservice · ${served}/${today.length} geserveerd</h3>`;
   svc += today.length ? today.map(g => row(g, false)).join('') : `<div class="small">Nog geen gasten: speel 10 levels met één fruit dat je hebt, dan staat zijn eerste gerecht op je kaart.</div>`;
   svc += owed.map(g => row(g, true)).join('');
   if (r >= 2) { const due = barDue(), had = String(z.bar || '') >= d; svc += `<div class="mrow"><div class="mt"><b>${r >= 6 ? 'De Gouden Zaal' : 'De Bar'}</b><div class="small">${r >= 6 ? 'Alle gasten van vandaag geserveerd: +2 hartjes en een reeksschild.' : 'Alle gasten van vandaag geserveerd: +1 hartje.'}</div></div><button type="button" class="btn${due ? ' primary' : ''}" id="btn-zaal-bar"${due ? '' : ' disabled'}>${had ? 'Ontvangen' : due ? 'Ontvang' : `${served}/${today.length}`}</button></div>`; }
   svc += `<div class="small">Serveer een gast met een gewone poging van minstens 40 seconden met dat fruit. Elke dag om 7 uur komen er nieuwe gasten; een gemiste dag stapelt niet op.</div></div>`;
-  const cards = info.map(x => `<button type="button" class="zdish s${x.s}" data-dish="${x.k}"><img src="${fruitIconUrl(x.k, 40)}" alt=""><b>${dishName(x.k)}</b>${x.s ? `<span class="zst">${zaalStarTxt(x.s)}</span><small>${x.k === 'drakenvrucht' ? 'geen speelbonus' : x.s === 4 ? 'Meestergerecht' : `balk +${x.s * 5}% · sap +${x.s * 10}%`}</small>` : `<span class="mbar"><i style="width:${Math.round(100 * x.n / 10)}%"></i></span><small>Nog ${x.next} level${x.next === 1 ? '' : 's'}</small>`}</button>`).join('');
-  const menu = `<div class="sec" id="zaal-menu"><h3>${ico('album')}Menukaart · ${got.length}/${DISH_KEYS.length} gerechten</h3><div class="small">Per ster groeit je balk 5% sneller en krijg je 10% meer sap in gewone pogingen met dat fruit (niet in duels, toernooien of de Jacht-bonusrun). De Drakenbowl geeft pluimen, maar geen speelbonus.</div>${'' /* v0.37 WEG C7 (T3) */}${newStars ? `<div class="small zsoon">+${newStars} nieuwe ster${newStars === 1 ? '' : 'ren'} sinds je vorige bezoek.</div>` : ''}<div class="zmenu">${cards}</div></div>`;
+  const cards = info.map(x => f381Card(x)).join(''); /* v0.38.1 fix381 M1/M2/F1: a medal badge and word instead of the stars, the way to the next medal on every card below diamant, the Fruitsterren of an owned fruit from level 200 */
+  const menu = `<div class="sec" id="zaal-menu"><h3>${ico('album')}Menukaart · ${got.length}/${DISH_KEYS.length} gerechten</h3>${f381MenuHelpHTML() /* v0.38.1 fix381 M3 */}${'' /* v0.37 WEG C7 (T3) */}${newStars ? `<div class="small zsoon">${f381NewTxt(newStars) /* v0.38.1 fix381 M4a */}</div>` : ''}<div class="zmenu">${cards}</div></div>`;
   if (newStars) { z.cel.stars = stars; store(); }
   return scene + rank + svc + keurHTML() /* v0.33.2 Weekkeuring */ + brigadeHTML() + menu; /* v0.33.1: Huisspecialiteit, snijplank, Chefspecial */
 }
@@ -13150,7 +13150,7 @@ function zaalWire(el) { // the handlers of the own kitchen view (both views and 
 }
 function openZaalBox() { // the game's own sheet: what is behind the door, and (when it can open) Bouw de eetzaal
   const n = zaalLevels(), info = dishInfo(), dishes = info.filter(d => d.s > 0).length, stars = dishStarSum(info), cost = rankSap(1), ready = zaalReady(), short = cost - save.sap;
-  const what = `<div class="small">Je krijgt:</div><div class="small">· de Menukaart: ${dishes} gerecht${dishes === 1 ? '' : 'en'} met samen ${stars} ster${stars === 1 ? '' : 'ren'} uit je fruitmedailles</div><div class="small">· elke dag ${GUESTS_PER_DAY} gasten die betalen in sap en pluimen</div><div class="small">· je eerste koksrang: Commis</div>`;
+  const what = `<div class="small">Je krijgt:</div><div class="small">· de Menukaart: ${dishes} gerecht${dishes === 1 ? '' : 'en'} ${f381DoorTxt(dishes, stars) /* v0.38.1 fix381 M4c */}</div><div class="small">· elke dag ${GUESTS_PER_DAY} gasten die betalen in sap en pluimen</div><div class="small">· je eerste koksrang: Commis</div>`;
   $('#zaalbox-title').textContent = 'De Eetzaal';
   $('#zaalbox-body').innerHTML = ready ? what + `<div class="row"><button type="button" class="btn${short > 0 ? '' : ' primary'}" id="btn-zaal-build"${short > 0 ? ' disabled' : ''}>Bouw de eetzaal · ${fmtSap(cost)} sap</button><button type="button" class="btn ghost" id="btn-zaal-later">Nog niet</button></div>${short > 0 ? `<div class="small">Je hebt nog ${fmtSap(short)} sap tekort.</div>` : ''}`
     : `<div class="small"><b>Vanaf level ${ZAAL_OPEN_LV} en een volle keuken (${n}/20).</b></div><div class="small">Je kunt er al ${dishes} gerecht${dishes === 1 ? '' : 'en'} koken.</div>` + what + `<div class="row"><button type="button" class="btn ghost" id="btn-zaal-later">Oké</button></div>`;
@@ -13838,7 +13838,7 @@ function csEnsure() {
 }
 function csCheck() { const z = zaalRaw(); if (!z || zaalRank() < 4) return false; const c = csEnsure(); if (!c || !c.k || c.done || c.w !== weekKey() || dishStars(c.k) < c.s) return false; c.done = 1; markFresh('keuken'); store(); return true; }
 function csDue() { if (zaalRank() < 4) return false; const z = zaalRaw(), c = z && z.cs; return !!(c && typeof c === 'object' && c.k && c.done && String(z.csW || '') < String(c.w)); }
-function csClaim() { if (!csDue()) return false; const z = zaal(); z.csW = z.cs.w; const kb = keurPlate(2) ? 2 : 0; /* v0.33.2: two plates (v0.33.2 int2-fix1, Pieter D3: kb for the card) */ giveReward(Object.assign({}, CS_RW, kb ? { bord: kb } : {}), 'Chefspecial', `Gerecht ${DISH[z.cs.k]} ${'★'.repeat(z.cs.s)}`); track('claim', 'cs'); store(); return true; }
+function csClaim() { if (!csDue()) return false; const z = zaal(); z.csW = z.cs.w; const kb = keurPlate(2) ? 2 : 0; /* v0.33.2: two plates (v0.33.2 int2-fix1, Pieter D3: kb for the card) */ giveReward(Object.assign({}, CS_RW, kb ? { bord: kb } : {}), 'Chefspecial', f381DishMedalTxt(z.cs.k, z.cs.s)); /* v0.38.1 fix381 M4e */ track('claim', 'cs'); store(); return true; }
 
 // ---- endless stars (Sterrenchef): one per 250 pluimen above 1.800, claimed one by one; each polishes the gold kitchen (+5%, up to 10)
 function starsEarned(info) { return zaalRank() >= 6 ? Math.max(0, Math.floor((zaalPl(info) - STAR_FROM) / STAR_PL)) : 0; }
@@ -13907,7 +13907,7 @@ function brigadeZfn(key, disc) { // the tiles of the new cards (functions you no
   if (key === 'koelcel2') return { label: `Grote koelcel: ${METAL_CAP_H[2]} uur`, draw: ic(c => drawClockIcon(c, 0, 0, 24)) };
   if (key === 'groei3') return { label: `Sap ×${METAL_X[3]}`, draw: (c, css) => disc(c, css, ZAAL_METAL[3].a, `×${METAL_X[3]}`) };
   if (key === 'plank') return { label: 'Snijplank: elke dag een startboost', draw: ic(c => drawShieldIcon(c, 0, 0, 22)) };
-  if (key === 'cs') return { label: 'Chefspecial: elke week', draw: ic(c => { c.fillStyle = '#fff6e4'; c.beginPath(); c.roundRect(-18, -24, 36, 48, 5); c.fill(); zStar(c, 0, -2, 12, 5, '#e0a020'); }) };
+  if (key === 'cs') return { label: 'Chefspecial: elke week', draw: ic(c => { c.fillStyle = '#fff6e4'; c.beginPath(); c.roundRect(-18, -24, 36, 48, 5); c.fill(); f381ZMedal(c, 0, 1, 10, 3); /* v0.38.1 fix381 R1e: a medal, not a star */ }) };
   if (key === 'orders') return { label: 'Bestellingen groeien mee', draw: ic(c => { c.fillStyle = '#fff6e4'; c.beginPath(); c.roundRect(-16, -22, 32, 44, 4); c.fill(); c.fillStyle = '#5ad26e'; c.beginPath(); c.moveTo(-8, 8); c.lineTo(0, -6); c.lineTo(8, 8); c.closePath(); c.fill(); }) };
   if (key === 'gzaal') return { label: 'De Gouden Zaal: +2 hartjes en een reeksschild per dag', draw: ic(c => { drawHeartIcon(c, -8, 0, 16); drawShieldIcon(c, 10, 4, 14); }) };
   if (key === 'sterren') return { label: 'Sterren zonder einde', draw: ic(c => zStar(c, 0, 0, 22, 9, '#ffd54a')) };
@@ -13940,11 +13940,11 @@ function brigadeHTML() { // the new sections between the Dagservice and the Menu
       PLANK_KINDS.map(x => `<button type="button" class="btn${x === k ? ' on' : ' ghost'}" data-zpk="${x}" aria-pressed="${x === k}">${POWERS[x].name}</button>`).join('') + '</div>' +
       `<div class="mrow"><div class="mt"><b>Vandaag: 1 ${POWERS[k].name}</b><div class="small">${due ? 'Klaar: haal hem op met Ontvang alles of hier.' : took ? 'Vandaag opgehaald. Morgen om 7 uur weer een.' : full ? `Je hebt er al ${BOOST_SAP_CAP}: gebruik er eerst een.` : ''}</div></div><button type="button" class="btn${due ? ' primary' : ''}" id="btn-zaal-plank"${due ? '' : ' disabled'}>${due ? 'Ontvang' : took ? 'Ontvangen' : 'Vol'}</button></div></div>`;
     csCheck(); const c = csEnsure(); out += `<div class="sec" id="zaal-cs"><h3>${ico('album')}Chefspecial · deze week</h3>`;
-    if (!c || !c.k) out += '<div class="small">Al je gerechten hebben hun vier sterren: deze week geen Chefspecial.</div>';
+    if (!c || !c.k) out += '<div class="small">' + F381_T.none + '</div>'; /* v0.38.1 fix381 M4f */
     else { const n = dishCounts()[c.k] || 0, left = Math.max(0, STAR_AT[c.s - 1] - n), paid = String((z && z.csW) || '') >= c.w, due2 = csDue();
-      out += `<div class="mrow zg"><img class="zgi" src="${fruitIconUrl(c.k, 36)}" alt=""><div class="mt"><b>Geef de ${DISH[c.k]} zijn ${ORD_NL[c.s]} ster</b><div class="small">${c.done ? (paid ? 'Ontvangen. Maandag komt er een nieuwe.' : 'Gelukt! Haal je prijs op met Ontvang alles.') : `Nog ${left} level${left === 1 ? '' : 's'} met ${FRUITS[c.k].name}`}</div></div>` +
+      out += `<div class="mrow zg"><img class="zgi" src="${fruitIconUrl(c.k, 36)}" alt=""><div class="mt"><b>${f381CsTitle(c.k, c.s) /* v0.38.1 fix381 M4g */}</b><div class="small">${c.done ? (paid ? 'Ontvangen. Maandag komt er een nieuwe.' : 'Gelukt! Haal je prijs op met Ontvang alles.') : `Nog ${left} level${left === 1 ? '' : 's'} met ${FRUITS[c.k].name}`}</div></div>` +
         (c.done ? `<button type="button" class="btn${due2 ? ' primary' : ''}" id="btn-zaal-cs"${due2 ? '' : ' disabled'}>${due2 ? 'Ontvang' : 'Ontvangen'}</button>` : `<button type="button" class="btn" data-zplay="${c.k}">Speel</button>`) + '</div>'; }
-    out += '<div class="small">Prijs: 2 hartjes, 1 reeksschild en 40 pluimen. Elke maandag een nieuwe, altijd een gerecht van je eigen kaart; de ster telt alleen in zijn week.</div></div>'; }
+    out += '<div class="small">' + F381_T.csFoot + '</div></div>'; /* v0.38.1 fix381 M4h */ }
   return out;
 }
 function brigadeWire(el, on) {
@@ -14645,8 +14645,8 @@ const HELP_H_ZAAL = tkS('De Eetzaal', 'The Dining Room'), HELP_H_KEUR = tkS('De 
 const HELP_ZAAL = [
   tkI('Waar:', 'Where:', 'achter je keuken (Vandaag › Keuken) gaat een deur open.', 'behind your kitchen (Today › Kitchen) a door opens.'),
   tkI('Openen:', 'Opening:', 'vanaf level 120 met een volle keuken, voor 60.000 sap.', 'from level 120 with a full kitchen, for 60,000 juice.'),
-  tkI('Sterren:', 'Stars:', 'uit je fruitmedailles (10, 25, 50 en 100 levels met dat fruit).', 'from your fruit medals (10, 25, 50 and 100 levels with that fruit).'),
-  tkI('Per ster:', 'Per star:', 'gewone pogingen met dat fruit: balk +5% en sap +10% (de Drakenbowl niet).', 'normal runs with that fruit: bar +5% and juice +10% (not the Dragon bowl).'),
+  tkI('Medailles:', 'Medals:', 'bij 10, 25, 50 en 100 levels met dat fruit (brons tot diamant).', 'at 10, 25, 50 and 100 levels with that fruit (bronze to diamond).'), /* v0.38.1 fix381 M4i */
+  tkI('Per medaille:', 'Per medal:', /* v0.38.1 fix381 M4j */ 'gewone pogingen met dat fruit: balk +5% en sap +10% (de Drakenbowl niet).', 'normal runs with that fruit: bar +5% and juice +10% (not the Dragon bowl).'),
   tkI('Gasten:', 'Guests:', 'elke dag 3 (4 vanaf Chef, 5 vanaf Sterrenchef).', '3 every day (4 from Chef, 5 from Star chef).'),
   tkI('Serveren:', 'Serving:', 'een gewone poging van 40 s met hun fruit.', 'a normal run of 40 s with their fruit.'),
   tkI('Betaling:', 'Payment:', 'sap dat meegroeit met je level, en pluimen; dat haal je op met Ontvang alles.', 'juice that grows with your level, and compliments; collect it with Collect all.'),
@@ -17130,7 +17130,7 @@ function pluimCardSpec() {
   const z = zaalRaw(), cs = z && z.cs && typeof z.cs === 'object' ? z.cs : null, csDone = !!cs && cs.w === weekKey() && !!cs.done;
   let tg = 0; try { tg = keurGiven(); } catch (e) {}
   const items = [
-    { b: 'Gerechtsterren:', t: `${PL_PER_STAR} per ster (nu ${s} ${s === 1 ? 'ster' : 'sterren'}: ${fmtSap(s * PL_PER_STAR)})` },
+    f381PlItem(s), /* v0.38.1 fix381 M4k: Medailles: 10 per medaille */
     { b: 'Gasten:', t: `${GUEST_PL + 1} tot ${GUEST_PL + 4} per gast (${gb ? `vandaag ${ga} van ${gb}` : 'vandaag nog geen gasten'})` },
     { b: 'Bestellingen:', t: `${ORDER_PL} per briefje, alle drie +${ORDER_ALL_PL} (deze week ${oa} van 3)` },
     { b: 'Chefspecial:', t: r >= 4 ? `${CS_RW.pl} per week (${csDone ? 'deze week gehaald' : 'deze week nog niet'})` : `${CS_RW.pl} per week, vanaf Chef` },
@@ -17143,7 +17143,7 @@ function pluimCardSpec() {
     foot: `Vandaag: +${fmtSap(pluimToday())} pluimen · samen ${fmtSap(zaalPl(info))}`, acts: [['Oké', () => {}, true]] };
 }
 function pluimRowHTML(stars, pl) { // E4: the Eetzaal's grey line becomes a row that opens the card
-  return `<button type="button" class="linkrow" id="zaal-plinfo"><span class="t">Zo krijg je pluimen<small>Vandaag +${fmtSap(pluimToday())} · uit sterren ${fmtSap(stars * PL_PER_STAR)} · de rest ${fmtSap(pl || 0)}</small></span><span class="chev">›</span></button>`;
+  return `<button type="button" class="linkrow" id="zaal-plinfo"><span class="t">Zo krijg je pluimen<small>Vandaag +${fmtSap(pluimToday())} · uit medailles ${fmtSap(stars * PL_PER_STAR)}${'' /* v0.38.1 fix381 M4l */} · de rest ${fmtSap(pl || 0)}</small></span><span class="chev">›</span></button>`;
 }
 function pluimOpen() { try { uxMarkSeen('p:card'); } catch (e) {} return uxOpen(Object.assign(pluimCardSpec(), { key: 'p:row', lane: 'now' })); }
 function keurPlPay(a, v) { // E5: the Monday stamp pays 10 / 20 / 35 pluimen once per verdict week; the reward card shows the tile (showReward, no second card)
@@ -21097,8 +21097,11 @@ Object.assign(HOOK, { pv: { CORE: PVCORE, items: PV_ITEMS.slice(), price: (id, l
    - The rules live in the pure core MRCORE (tools/v038/mr38/mr-core.src.js, embedded verbatim below): the curve past level 200 (knots up to
      L400, then MR.TAIL 0.9995 a level without end, R16), the whole-step bar, meestersterren (+25,000 every 10 levels), the five kist lines,
      prices 20,000 x 1.25^(step-1), cap min(40, 5 + meestersterren + waiting steps) (R15, R17), norm/merge with the R22 wallet charge.
-   - Gates (API.md 3): mrCurveOn() = v38Master() (normal runs past 200, Probeerbeurt in, Jacht bonus run out); mkOn() adds !G.solo and the
-     test switch G.mkOffTest (R31, only when MR_TESTSWITCH); mk(k) reads the run's copy G.mkRun (runStart 45 reads only its mode argument, R21).
+   - Gates (API.md 3): mrCurveOn() = v38Master() (normal runs past 200, Probeerbeurt in, Jacht bonus run out); mkOn() adds !G.solo (v0.38.1,
+     DECISIONS T: no test switch any more); mk(k) reads the run's copy G.mkRun (runStart 45 reads only its mode argument, R21).
+   - v0.38.1 mk381 (S/v0381/DECISIONS.md "MK decided"): the five slots hold new lines: lijn Kalme keuken (MRPACE + the hazard clock E3), kok
+     Meesterschil (E20: one roll on the run's first played frame), drukte Snelle pluk (E18 spawn interval), gevaar Goudader (E17 gold roll),
+     adem Sapkracht (E19 cube sap on wallet and bar, rounding carried). Per-line maxima; norm 102 refunds steps above a maximum (exact price).
    - Off (V36.v38.off('mr'), BP-5): the curve, the hazard room, the whole-step bar, banners, menu row, badge, friend-row stars, kitchen link,
      retro pay, gang star pay, the waiting clock, Nu te doen, cards, help topic and mrK in the profile are all off: the v0.37 game exactly.
      Save shapes are still repaired (norm/merge only fix shapes then).
@@ -21130,10 +21133,19 @@ var MRCORE = (() => {
     WHOLE_STEPS: true, STAR_EVERY: 10, STAR_SAP: 25000, RETRO_MAX: 10, FROM: 200,   // curve, bar and kist effects only when G.level > FROM
     TAIL_FROM: 400, TAIL: 0.9995,                          // R16: after L400 every value tightens 0.05% a level, without end
   });
-  // ---- the Meesterkist (meesterreeks.md 6; R15, R17) ----
+  // ---- the Meesterkist (meesterreeks.md 6; R15, R17). v0.38.1 mk381 (S/v0381/DECISIONS.md "MK decided"): new lines in the five old save slots ----
+  // The slot keys stay (save shape, merge, R22 extra(), koppelcode and the server's mrK = the step total are unchanged); each slot holds a new line:
+  //   lijn = Kalme keuken (warning x(1 + .015 n), knife interval x(1 + .015 n), hazard clock x(1 - .01 n)), kok = Meesterschil (one roll at the
+  //   run start, chance .05 n, at most +1 armour), drukte = Snelle pluk (cube spawn interval / (1 + .015 n)), gevaar = Goudader (+.01 n gold chance
+  //   outside the level part's min(.30), the total never above .75), adem = Sapkracht (cube sap x(1 + .02 n) on the wallet and the bar).
   const MK = deepFreeze({
     LINES: ['lijn', 'kok', 'drukte', 'gevaar', 'adem'],
-    LIJN: .01, KOK: .01, RUSH: 400, HAZ: .01, ADEM: 200,   // per step: warning +1%, interval +1%, 2nd-5th knife +0.4 s, hazard clock -1%, rest +0.2 s
+    MAX: { lijn: 40, kok: 20, drukte: 20, gevaar: 30, adem: 40 },   // per-line maximum (v0.38.1 mk381); the cap below still limits every line
+    CALM_TELE: .015, CALM_INT: .015, CALM_HAZ: .01,        // lijn: Kalme keuken
+    SCHIL: .05,                                            // kok: Meesterschil chance per step
+    PICK: .015,                                            // drukte: Snelle pluk (measured: S/v0381/build/mk381/ECONOMY.md)
+    GOLD: .01, GOLD_MAX: .75,                              // gevaar: Goudader
+    SAP: .02,                                              // adem: Sapkracht
     BASE: 20000, GROW: 1.25,                               // step k costs round100(20,000 x 1.25^(k-1))
     CAP0: 5, CAP_MAX: 40, CAP_WAIT_D: 7, CAPX_MAX: 35,     // cap = min(40, 5 + meestersterren + waiting steps); capX 0..35
     LV: 200,                                               // buying opens at save.level >= 200 (effects only in levels 201+)
@@ -21152,37 +21164,49 @@ var MRCORE = (() => {
   // the v0.36 helper, verbatim (index.html:3779): linear between knots, flat after the last
   const paceAt = (A, n) => { let i = 1; while (i < A.length - 1 && n > A[i][0]) i++; const [a, va] = A[i - 1], [b, vb] = A[i]; return n >= b ? vb : va + (vb - va) * (n - a) / (b - a); };
   const tail = n => n > MR.TAIL_FROM ? Math.pow(MR.TAIL, n - MR.TAIL_FROM) : 1;     // mrTail
-  // effective kist steps of one line: kist may be an object { lijn: 3, ... } or a function k -> steps (the client's live mk(k)); min(owned, 40)
-  const eff = (kist, k) => Math.min(int0(typeof kist === 'function' ? kist(k) : kist && kist[k]), MK.CAP_MAX);
+  // the maximum of one line (0 for a key that is no line); v0.38.1 mk381
+  const lineMax = k => Object.prototype.hasOwnProperty.call(MK.MAX, k) ? MK.MAX[k] : 0;
+  // effective kist steps of one line: kist may be an object { lijn: 3, ... } or a function k -> steps (the client's live mk(k)); min(owned, line max)
+  const eff = (kist, k) => Math.min(int0(typeof kist === 'function' ? kist(k) : kist && kist[k]), lineMax(k));
 
   // ---- MRPACE (same shape as the game's PACE, so difficulty() needs no other change; meesterreeks.md 3.1, E1) ----
-  function pace(kist) {
-    const rush = () => MK.RUSH * eff(kist, 'drukte');
+  function pace(kist) { // v0.38.1 mk381: Kalme keuken (slot lijn) carries the warning and the interval; the knife-count moments have no kist term
     return {
-      tele: n => paceAt(MR.TELE, n) * tail(n) * (1 + MK.LIJN * eff(kist, 'lijn')),
-      interval: n => paceAt(MR.INTERVAL, n) * tail(n) * (1 + MK.KOK * eff(kist, 'kok')),
+      tele: n => paceAt(MR.TELE, n) * tail(n) * (1 + MK.CALM_TELE * eff(kist, 'lijn')),
+      interval: n => paceAt(MR.INTERVAL, n) * tail(n) * (1 + MK.CALM_INT * eff(kist, 'lijn')),
       dur: n => paceAt(MR.DUR, n) * tail(n),
-      twoAt: n => paceAt(MR.TWO, n) * tail(n) + rush(),
-      threeAt: n => paceAt(MR.THREE, n) * tail(n) + rush(),
-      fourAt: n => n < MR.FOUR_FROM ? Infinity : paceAt(MR.FOUR, n) * tail(n) + rush(),
-      fiveAt: n => n < MR.FIVE_FROM ? Infinity : paceAt(MR.FIVE, n) * tail(n) + rush(),
+      twoAt: n => paceAt(MR.TWO, n) * tail(n),
+      threeAt: n => paceAt(MR.THREE, n) * tail(n),
+      fourAt: n => n < MR.FOUR_FROM ? Infinity : paceAt(MR.FOUR, n) * tail(n),
+      fiveAt: n => n < MR.FIVE_FROM ? Infinity : paceAt(MR.FIVE, n) * tail(n),
     };
   }
   const BASE = pace(null);                                                   // the curve without a kist
   const hazGap = L => paceAt(MR.HAZGAP, L) * tail(L);                        // E2: replaces the v0.36 gap in Meesterreeks runs
-  const hazX = kist => 1 - MK.HAZ * eff(kist, 'gevaar');                     // E3: updateHazards(dt * mkHazX())
-  const breath = kist => MK.ADEM * eff(kist, 'adem');                        // E5: stepDone rest 1500 + mkBreath()
+  const hazX = kist => 1 - MK.CALM_HAZ * eff(kist, 'lijn');                 // E3: updateHazards(dt * mkHazX()) (Kalme keuken)
+  // ---- v0.38.1 mk381: the other four lines (the client hooks E17-E20 call them with the run's kist, mk) ----
+  const sapX = kist => 1 + MK.SAP * eff(kist, 'adem');                      // Sapkracht: cube sap factor (wallet and bar)
+  const gold = (kist, p) => { const n = eff(kist, 'gevaar'), q = +p || 0; return n > 0 ? Math.max(q, Math.min(MK.GOLD_MAX, q + MK.GOLD * n)) : q; };   // Goudader
+  const pickX = kist => 1 / (1 + MK.PICK * eff(kist, 'drukte'));            // Snelle pluk: factor on the cube spawn interval
+  const schilP = kist => Math.min(1, MK.SCHIL * eff(kist, 'kok'));          // Meesterschil: the chance of the one roll at the run start
+  const schilRoll = (kist, r) => +r < schilP(kist);                          // r in [0, 1) is the caller's (the game's R()); never true at 0 steps
+  // Sapkracht's rounding: the game rounds every cube's sap; a 2% step on a 3-sap cube would round away, so the rounding remainder is carried to
+  // the next cube of the run (c = the carry, -.5 <= c < .5): the run's total keeps the exact factor. Returns { v, c }.
+  const sapRound = (x, c) => { const t = (+x || 0) + (+c || 0), v = Math.round(t); return { v, c: t - v }; };
+  // v0.38.1 mk381 review fix (MK-E1): a cube pays the plain game's value p = Math.round(x) plus the extra p x .02n; only the extra is carried.
+  // So 0 steps stay the plain game, no cube pays less than p, and a run pays its plain sum x (1 + .02n) within 1 sap (wallet and bar). { v, c }
+  const sapPay = (x, kist, c) => { const p = Math.round(+x || 0), n = eff(kist, 'adem'); if (n <= 0) return { v: p, c: +c || 0 }; const r = sapRound(p * MK.SAP * n, c); return { v: p + r.v, c: r.c }; };
   // reading aid of meesterreeks.md 6.3: the highest level >= 200 whose unhelped warning is still at least t ms
   const eqLevel = t => { let L = MR.FROM; while (L < 100000 && BASE.tele(L + 1) >= t) L++; return L; };
 
-  // ---- gates (SPEC 4.1, R1; API.md 3). st = { mode, jachtBonus, solo, level, mkOffTest, mkRun }; off = V36.v38.off('mr') ----
+  // ---- gates (SPEC 4.1, R1; API.md 3). st = { mode, jachtBonus, solo, level, mkRun }; off = V36.v38.off('mr'). v0.38.1 (DECISIONS T): no test switch ----
   const curveOn = (st, off) => !off && !!st && st.mode === 'normal' && !st.jachtBonus && +st.level > MR.FROM;   // v38Master / mrCurveOn (Probeerbeurt IN)
-  const kistOn = (st, off) => curveOn(st, off) && !st.solo && !st.mkOffTest;                                    // mkOn
+  const kistOn = (st, off) => curveOn(st, off) && !st.solo;                                                       // mkOn
   const mk = (st, k, off) => kistOn(st, off) && st.mkRun ? eff(st.mkRun, k) : 0;                               // mk(k)
   // the runStart hook (order 45, R21): reads only its mode argument and the save; G.mkRun = a copy of the five lines, or null
-  const runStartKist = (mode, sv) => (mode || 'normal') === 'normal' ? MK.LINES.reduce((o, k) => (o[k] = sv && sv.mr && plain(sv.mr.kist) ? Math.min(int0(sv.mr.kist[k]), MK.CAP_MAX) : 0, o), {}) : null;
+  const runStartKist = (mode, sv) => (mode || 'normal') === 'normal' ? MK.LINES.reduce((o, k) => (o[k] = sv && sv.mr && plain(sv.mr.kist) ? Math.min(int0(sv.mr.kist[k]), lineMax(k)) : 0, o), {}) : null;
   const snapGet = run => run ? MK.LINES.map(k => eff(run, k)) : 0;           // snap 45: 5 numbers
-  const snapSet = v => Array.isArray(v) && v.length === MK.LINES.length ? MK.LINES.reduce((o, k, i) => (o[k] = Math.min(int0(v[i]), MK.CAP_MAX), o), {}) : null;
+  const snapSet = v => Array.isArray(v) && v.length === MK.LINES.length ? MK.LINES.reduce((o, k, i) => (o[k] = Math.min(int0(v[i]), lineMax(k)), o), {}) : null;
 
   // ---- the second hazard from L240 (meesterreeks.md 3.3; E4). hazards = [{ kind, phase }] ----
   function hazRoom(on, level, hazards) {
@@ -21235,8 +21259,8 @@ var MRCORE = (() => {
   // ---- kist prices, caps and buying (meesterreeks.md 6.3, 7.1; SPEC 9.2) ----
   const price = k => (k >= 1 && k <= MK.CAP_MAX ? Math.round(MK.BASE * Math.pow(MK.GROW, k - 1) / 100) * 100 : 0);
   const lineTo = c => { let s = 0; for (let k = 1; k <= Math.min(int0(c), MK.CAP_MAX); k++) s += price(k); return s; };   // one line, steps 1..c
-  const block = c => MK.LINES.length * price(c);                           // the five lines' step c (what a new cap step opens)
-  const toCap = c => MK.LINES.length * lineTo(c);                          // all five lines up to step c: 821,000 at 5, 34.3 M at 20, 323 M at 30
+  const block = c => MK.LINES.reduce((a, k) => a + (int0(c) <= lineMax(k) ? price(c) : 0), 0);   // the lines' step c (what a new cap step opens; v0.38.1: lines below c are full)
+  const toCap = c => MK.LINES.reduce((a, k) => a + lineTo(Math.min(int0(c), lineMax(k))), 0);    // every line up to step c (or its max): 821,000 at 5, 34.3 M at 20
   const cap = (level, capX) => Math.min(MK.CAP_MAX, MK.CAP0 + stars(level) + Math.min(int0(capX), MK.CAPX_MAX));
   const total = kist => MK.LINES.reduce((a, k) => a + eff(kist, k), 0);    // mkTotal (profile mrK, run start text)
   const capSeen = (mr, level) => { const c = cap(level, mr.capX); if (c > int0(mr.cap)) { mr.cap = c; return c; } return 0; };   // new cap for the dot / Nu te doen (CHANGES mr)
@@ -21246,6 +21270,7 @@ var MRCORE = (() => {
     const r = (ok, why) => ({ ok, why, step, price: p, cap: c, own });
     if (!MK.LINES.includes(k)) return r(false, 'line');
     if (!st || int0(st.level) < MK.LV) return r(false, 'level');
+    if (own >= lineMax(k)) return r(false, 'max');                         // v0.38.1 mk381: the line is full
     if (own >= c) return r(false, 'cap');
     if (expectStep !== undefined && int0(expectStep) !== own) return r(false, 'stale');
     if (!(+st.sap >= p)) return r(false, 'sap');
@@ -21257,13 +21282,18 @@ var MRCORE = (() => {
   const defaults = () => ({ v: 0, paid: 0, kist: { lijn: 0, kok: 0, drukte: 0, gevaar: 0, adem: 0 }, cap: 0, capT: 0, capX: 0 });
   const BAD_KEY = { __proto__: 1, constructor: 1, prototype: 1 };
   const clampI = (v, max) => Math.min(max, int0(v));
+  const steps = x => { if (typeof x !== 'number' && !(typeof x === 'string' && x.trim() !== '')) return null; const n = Math.floor(+x); return isFinite(n) ? n : null; };
   function normKist(k) {
     const out = { lijn: 0, kok: 0, drukte: 0, gevaar: 0, adem: 0 }; if (!plain(k)) return out;
-    for (const key of Object.keys(k)) { if (BAD_KEY[key] === 1 || !/^[a-z][a-z0-9]{0,15}$/.test(key)) continue; const x = k[key];
-      if (typeof x !== 'number' && !(typeof x === 'string' && x.trim() !== '')) continue; const n = Math.floor(+x); if (!isFinite(n)) continue;
-      if (MK.LINES.includes(key)) out[key] = Math.max(0, Math.min(MK.CAP_MAX, n)); else if (n >= 1) out[key] = Math.min(MK.CAP_MAX, n); }   // unknown keys kept, ignored
+    for (const key of Object.keys(k)) { if (BAD_KEY[key] === 1 || !/^[a-z][a-z0-9]{0,15}$/.test(key)) continue; const n = steps(k[key]); if (n === null) continue;
+      if (MK.LINES.includes(key)) out[key] = Math.max(0, Math.min(lineMax(key), n)); else if (n >= 1) out[key] = Math.min(MK.CAP_MAX, n); }   // unknown keys kept, ignored
     return out;
   }
+  // v0.38.1 mk381: the sap to refund for steps above a line's new maximum, at their exact price (norm 102 pays it into the wallet BEFORE normKist
+  // clamps; the clamp and the refund are stored together, so a second load refunds nothing). Steps above 40 were never sold.
+  function excess(k) { if (!plain(k)) return 0; let s = 0;
+    for (const key of MK.LINES) { const n = steps(k[key]); if (n === null) continue; for (let i = lineMax(key) + 1; i <= Math.min(n, MK.CAP_MAX); i++) s += price(i); }
+    return s; }
   function norm(mr, now) {
     if (!plain(mr)) return defaults();
     const t = Math.max(0, +now || 0), cT = +mr.capT;
@@ -21303,12 +21333,12 @@ var MRCORE = (() => {
   }
 
   // ---- texts (meesterreeks.md 13; R8: EN "step", NL "niveau") ----
-  const NAMES = deepFreeze({
-    lijn: { nl: 'Vroege lijn', en: 'Early line', line: ['Rode lijnen verschijnen 1% eerder per niveau.', 'Red lines appear 1% earlier per step.'] },
-    kok: { nl: 'Kalme kok', en: 'Calm chef', line: ['Messen komen 1% minder snel na elkaar per niveau.', 'Knives come 1% less often per step.'] },
-    drukte: { nl: 'Later drukte', en: 'Later rush', line: ['Twee, drie, vier of vijf messen tegelijk komen 0,4 s later per niveau.', 'Two, three, four or five knives at once come 0.4 s later per step.'] },
-    gevaar: { nl: 'Trage gevaren', en: 'Slow hazards', line: ['Keukengevaren bewegen 1% trager per niveau en komen iets minder vaak.', 'Kitchen hazards move 1% slower per step and come a little less often.'] },
-    adem: { nl: 'Diepe adem', en: 'Deep breath', line: ['Na elke stap 0,2 s langer rust per niveau.', 'After every step 0.2 s more rest for each chest step.'] },
+  const NAMES = deepFreeze({ // v0.38.1 mk381: the new lines in the old slots (shown in the order of MK.LINES)
+    lijn: { nl: 'Kalme keuken', en: 'Calm kitchen', line: ['Rode lijnen 1,5% eerder, 1,5% meer tijd tussen de messen en gevaren 1% trager per niveau.', 'Red lines 1.5% earlier, 1.5% more time between knives and hazards 1% slower per step.'] },
+    kok: { nl: 'Meesterschil', en: 'Master peel', line: ['5% kans per niveau op een extra schil bij de start.', '5% chance per step of an extra peel at the start.'] },
+    drukte: { nl: 'Snelle pluk', en: 'Quick pick', line: ['Klontjes verschijnen 1,5% sneller per niveau.', 'Cubes appear 1.5% faster per step.'] },
+    gevaar: { nl: 'Goudader', en: 'Gold vein', line: ['1% meer gouden klontjes in plaats van witte per niveau.', '1% more gold cubes instead of white ones per step.'] },
+    adem: { nl: 'Sapkracht', en: 'Juice power', line: ['Elk klontje geeft 2% meer sap per niveau, ook op je levelbalk.', 'Every cube gives 2% more juice per step, on your level bar too.'] },
   });
   const starWord = (k, l) => l === 'en' ? (k === 1 ? 'master star' : 'master stars') : (k === 1 ? 'meesterster' : 'meestersterren');
   const T = {
@@ -21321,7 +21351,8 @@ var MRCORE = (() => {
     bought: (k, n, l) => l === 'en' ? `${NAMES[k].en} step ${n}` : `${NAMES[k].nl} niveau ${n}`,
     locked: (L, n, l) => l === 'en' ? `Next master star (level ${L}) opens step ${n}` : `Volgende meesterster (level ${L}) opent niveau ${n}`,
     gangStar: (k, sap, l) => l === 'en' ? `Master star ${k}! +${fmt(sap, l)} juice` : `Meesterster ${k}! +${fmt(sap, l)} sap`,
-    gangCap: (c, l) => l === 'en' ? `Master chest: every line can now go up to step ${c}` : `Meesterkist: elke regel kan nu tot niveau ${c}`,
+    gangCap: (c, l) => l === 'en' ? `Master chest: step ${c} is open` : `Meesterkist: niveau ${c} is open`,   // v0.38.1 mk381: lines have own maxima now ("elke regel" was no longer true)
+    runSchil: l => l === 'en' ? 'Master peel: +1 peel' : 'Meesterschil: +1 schil',                                   // v0.38.1 mk381: the roll won
     retro: (k, sap, l) => l === 'en' ? `Master series: you had already earned ${k} ${starWord(k, l)} · +${fmt(sap, l)} juice` : `Meesterreeks: je had al ${k} ${starWord(k, l)} verdiend · +${fmt(sap, l)} sap`,
     todo: (n, l) => l === 'en' ? `Master chest: step ${n} is open` : `Meesterkist: niveau ${n} is open`,
     listRow: (p, name, L, k, n, l) => l === 'en' ? `${p}. ${name} · level ${L} · ${k} stars · chest ${n}` : `${p}. ${name} · level ${L} · ${k} sterren · kist ${n}`,
@@ -21330,25 +21361,31 @@ var MRCORE = (() => {
   };
   Object.freeze(T);
 
-  const api = { V: 'MR38-r2', MR, MK, SRV, HAZ_FROM36, paceAt, tail, eff, pace, BASE, hazGap, hazX, breath, eqLevel, curveOn, kistOn, mk, runStartKist, snapGet, snapSet,
+  const api = { V: 'MR38-r3 mk381b', MR, MK, SRV, HAZ_FROM36, paceAt, tail, lineMax, eff, pace, BASE, hazGap, hazX, sapX, gold, pickX, schilP, schilRoll, sapRound, sapPay, eqLevel, curveOn, kistOn, mk, runStartKist, snapGet, snapSet,
     hazRoom, haz2Kind, wholeStep, stars, nextStarLevel, sync, waitStep, price, lineTo, block, toCap, cap, total, capSeen, can, buy,
-    defaults, normKist, norm, extra, merge, chargeWallet, srvMr, srvMrL, srvMrK, srvTop, NAMES, T, fmt };
+    defaults, normKist, excess, norm, extra, merge, chargeWallet, srvMr, srvMrL, srvMrK, srvTop, NAMES, T, fmt };
   return Object.freeze(api);
 })();
 /* v0.38 MR38 CORE END */
-var MR_TESTSWITCH = true; /* v0.38 MR38 R31 test build */ // R31: the "Meesterkist tijdelijk uit" switch on the Kist tab. Every build is a test build until
-// the production step: patch-mr38-production.py (run by VERSIE38's production wrapper, with native/bridge.js ADMOB.testing) sets it false.
-function mrTestOn() { // HOOK.mrTestSwitch: tests force it on / off. Fail safe (review MR38C-4 / RP-4): in the app the switch also needs the bridge's test ads
-  // (FV_NATIVE.adsTesting, native/bridge.js ADMOB.testing, which the v0.37 production step sets false), so a Google Play production build never shows it
-  if (HOOK.mrTestSwitch !== undefined) return !!HOOK.mrTestSwitch; const N = window.FV_NATIVE; return MR_TESTSWITCH && !(N && N.adsTesting === false); }
+var MR_TESTSWITCH = true; /* v0.38 MR38 R31 test build */ // v0.38.1 (DECISIONS T): the "Meesterkist tijdelijk uit" switch is gone (no row, no
+// G.mkOffTest gate, nothing reads this flag). The line stays only because the production step (patch-mr38-production.py, called by
+// patch-v038-production.py) and its checks flip exactly this text; it changes nothing in the game.
 var MRPACE = MRCORE.pace(k => mk(k)); // same shape as PACE; carries the kist factors (E1 returns it from paceFor)
-var MRS = { retro: null, tab: 'kist', view: 'all', list: null, listAt: 0, listBusy: false, wallet: [], errs: 0 }; // MR38 state (HOOK.mrState())
+var MRS = { retro: null, tab: 'kist', view: 'all', list: null, listAt: 0, listBusy: false, wallet: [], refund: [], errs: 0 }; // MR38 state (HOOK.mrState()); refund: v0.38.1 mk381
 function mrOff() { return V36.v38.off('mr'); }
 function mrCurveOn() { return v38Master(); }                                            // the area spec's name (API.md 3)
-function mkOn() { return v38Master() && !G.solo && !(G.mkOffTest && mrTestOn()); } // R31: the test switch only counts in the test build
-function mk(k) { return mkOn() && G.mkRun ? Math.min(G.mkRun[k] | 0, MRCORE.MK.CAP_MAX) : 0; }
-function mkHazX() { return MRCORE.hazX(mk); }                                           // E3: the hazard clock (Trage gevaren)
-function mkBreath() { return MRCORE.breath(mk); }                                       // E5: rest after a step (Diepe adem)
+function mkOn() { return v38Master() && !G.solo; } // v0.38.1 (DECISIONS T): no test switch; an old G.mkOffTest / saved flag is never read
+function mk(k) { return mkOn() && G.mkRun ? Math.min(G.mkRun[k] | 0, MRCORE.lineMax(k)) : 0; }
+function mkHazX() { return MRCORE.hazX(mk); }                                           // E3: the hazard clock (v0.38.1: Kalme keuken)
+// ---- v0.38.1 mk381: the hooks of the new lines (each is exactly 1 / the plain value at 0 steps, below 201, in duels, tournaments, the Jacht bonus run, solo, mr off)
+function mkGold(p) { return MRCORE.gold(mk, p); }                                       // E17 Goudader: the gold chance of a new cube (<= .75)
+function mkPickX() { return MRCORE.pickX(mk); }                                         // E18 Snelle pluk: factor on the cube spawn interval
+function mkSapX() { return MRCORE.sapX(mk); }                                           // Sapkracht factor (E19 through mkSapV / mkBarV)
+function mkSapV(x) { if (mk('adem') <= 0) return Math.round(x); const r = MRCORE.sapPay(x, mk, G.mkSapC); G.mkSapC = r.c; return r.v; } // E19: wallet (review fix MK-E1: plain value + carried extra)
+function mkBarV(x) { if (mk('adem') <= 0) return Math.round(x); const r = MRCORE.sapPay(x, mk, G.mkBarC); G.mkBarC = r.c; return r.v; } // E19: bar (review fix MK-E1)
+function mkSchilTick() { // E20 Meesterschil: one roll per run on its first played frame (the Jacht bonus run / solo are known then; a D21 resume never rolls)
+  if (!G.mkSchil) return; G.mkSchil = false; if (!mkOn() || mk('kok') <= 0 || !MRCORE.schilRoll(mk, R())) return;
+  G.armor++; G.mkSchilWon = true; addText(G.px, G.py - curR() - 26, MRCORE.T.runSchil('nl'), '#ffd54a'); SFX.collect(); }
 function mrStars(lv) { return MRCORE.stars(lv); }
 function mkCap() { const m = save.mr || {}; return MRCORE.cap(save.level, m.capX); }
 function mkPrice(s) { return MRCORE.price(s); }
@@ -21364,7 +21401,7 @@ function mrTick() { // E3: the run-start text "Meesterkist: N stappen" at START_
   if (!(G.mrTxtAt > 0) || G.t < G.mrTxtAt) return;
   if (G.noteT > 0 && G.note) { if (G.t > G.mrTxtAt + 15000) G.mrTxtAt = 0; return; }
   G.mrTxtAt = 0; const n = MRCORE.total(G.mkRun); if (n <= 0) return;
-  if (!mkOn()) { if (G.mkOffTest && mrTestOn() && v38Master() && !G.solo) { G.note = 'Meesterkist uit (test)'; G.noteT = 2000; } return; }
+  if (!mkOn()) return;
   G.note = mrRunText(n); G.noteT = 2000; }
 function mrRunText(n) { return `Meesterkist: ${n} ${n === 1 ? 'stap' : 'stappen'}`; }
 function mrStarWord(k) { return k === 1 ? 'meesterster' : 'meestersterren'; }
@@ -21393,12 +21430,12 @@ function buyMk(k, expect) { // one kist step: level >= 200, below the cap, enoug
   save.sap = st.sap; m.kist = st.kist; store(); track('mk', { k, lv: r.step });
   const N = MRCORE.NAMES[k]; showReward({ note: `${N.nl} niveau ${r.step}` }, 'Meesterkist', mrNowText(k, r.step) || N.line[0]); return true; }
 function mrNowText(k, n) { // the effect of n steps at the player's level (meesterreeks.md 13 "line now"), '' at 0 steps
-  n = Math.min(n | 0, MRCORE.MK.CAP_MAX); if (n <= 0) return ''; const L = Math.max(MRCORE.MR.FROM + 1, save.level | 0), B = MRCORE.BASE, dec = v => String(Math.round(v * 10) / 10).replace('.', ',');
-  if (k === 'lijn') return `Op level ${L}: rode lijn ${Math.round(B.tele(L))} → ${Math.round(B.tele(L) * (1 + MRCORE.MK.LIJN * n))} ms`;
-  if (k === 'kok') return `Op level ${L}: messen om de ${Math.round(B.interval(L))} → ${Math.round(B.interval(L) * (1 + MRCORE.MK.KOK * n))} ms`;
-  if (k === 'drukte') return `Twee of meer messen tegelijk: ${dec(MRCORE.MK.RUSH * n / 1000)} s later`;
-  if (k === 'gevaar') return `Gevaren: ${Math.round(MRCORE.MK.HAZ * n * 100)}% trager`;
-  if (k === 'adem') return `Na elke stap: ${dec(MRCORE.MK.ADEM * n / 1000)} s langer rust`;
+  n = Math.min(n | 0, MRCORE.lineMax(k)); if (n <= 0) return ''; const L = Math.max(MRCORE.MR.FROM + 1, save.level | 0), B = MRCORE.BASE, M = MRCORE.MK, K = { [k]: n }, pc = v => String(Math.round(v * 1000) / 10).replace('.', ',');
+  if (k === 'lijn') return `Op level ${L}: rode lijn ${Math.round(B.tele(L))} → ${Math.round(MRCORE.pace(K).tele(L))} ms, ${pc(M.CALM_INT * n)}% meer tijd tussen de messen, gevaren ${pc(M.CALM_HAZ * n)}% trager`; // v0.38.1 mk381 (review fix P1: the knife interval, not the knife speed)
+  if (k === 'kok') return `Kans op een extra schil bij de start: ${pc(MRCORE.schilP(K))}%`;
+  if (k === 'drukte') return `Klontjes verschijnen ${pc(M.PICK * n)}% sneller`;
+  if (k === 'gevaar') { const p = Math.min(.3, .15 + .0015 * (L - 1)) + (hasPerk(4) ? .15 : 0); return `Gouden klontjes: ${pc(p)}% → ${pc(MRCORE.gold(K, p))}%`; } // the E17 roll of a normal run (Goudoog perk 4)
+  if (k === 'adem') return `Elk klontje: ${pc(M.SAP * n)}% meer sap, ook op je levelbalk`;
   return ''; }
 function mrNewCap() { if (mrOff() || (save.level | 0) < MRCORE.MK.LV || !save.mr) return 0; const c = mkCap(); return c > (save.mr.cap | 0) ? c : 0; } // a cap the player has not looked at
 function mrMenuPaint() { // E9: the violet badge in the stats line, the menu row above Blijvende bonussen (R5), its dot
@@ -21424,14 +21461,13 @@ function mrRender() {
   if (MRS.tab === 'kist') { const c = MRCORE.capSeen(save.mr, save.level); if (c) { store(); try { mrMenuPaint(); } catch (e) {} } }
   body.innerHTML = MRS.tab === 'lijst' ? mrListHTML() : mrKistHTML(); if (lang === 'en') trTree(box); }
 function mrKistHTML() {
-  const m = save.mr, cap = mkCap(), M = MRCORE.MK, test = mrTestOn();
-  const rows = M.LINES.map(k => { const N = MRCORE.NAMES[k], own = m.kist[k] | 0, step = own + 1, p = mkPrice(step), now = mrNowText(k, own); let act;
-    if (own >= M.CAP_MAX) act = '<span class="small mr-full">Alles gekocht</span>';
+  const m = save.mr, cap = mkCap(), M = MRCORE.MK;
+  const rows = M.LINES.map(k => { const N = MRCORE.NAMES[k], own = m.kist[k] | 0, step = own + 1, p = mkPrice(step), now = mrNowText(k, own), top = MRCORE.lineMax(k), c = Math.min(cap, top); let act;
+    if (own >= top) act = '<span class="small mr-full">Alles gekocht</span>'; // v0.38.1 mk381: each line has its own maximum
     else if (own >= cap) act = `<span class="small mr-lock">Volgende meesterster (level ${MRCORE.nextStarLevel(save.level)}) opent niveau ${cap + 1}</span>`;
     else { const can = save.sap >= p, armed = v38Armed('mk:' + k); act = `<button type="button" class="btn${can ? ' primary' : ''}" data-mrbuy="${k}" data-step="${own}" ${can ? '' : 'disabled'}>${armed ? escH(V38T.SURE) : `Koop · ${fmtSap(p)} sap`}</button>`; }
-    return `<div class="mrow mr-line" data-mk="${k}"><div class="mt"><b>${escH(N.nl)} · niveau ${own}/${cap}</b><div class="small">${escH(N.line[0])}</div>${now ? `<div class="small mr-now">${escH(now)}</div>` : ''}</div>${act}</div>`; }).join('');
-  return `<div class="small mr-head">Blijvende hulp voor de Meesterreeks. Werkt alleen in je eigen gewone pogingen vanaf level 201. Elke stap kost 25% meer.</div>` + rows +
-    (test ? `<div class="mrow mr-test${G.mkOffTest ? ' on' : ''}"><div class="mt"><b>Meesterkist tijdelijk uit</b><div class="small">Alleen in de testversie: speel hetzelfde level met en zonder kist.</div>${G.mkOffTest ? '<div class="small mr-now">Nu: de kist staat uit in je pogingen.</div>' : ''}</div><button type="button" class="btn${G.mkOffTest ? ' primary' : ' ghost'}" data-mrtest="1">${G.mkOffTest ? 'Zet aan' : 'Zet uit'}</button></div>` : '') +
+    return `<div class="mrow mr-line" data-mk="${k}"><div class="mt"><b>${escH(N.nl)} · niveau ${own}/${c}</b><div class="small">${escH(N.line[0])}</div>${now ? `<div class="small mr-now">${escH(now)}</div>` : ''}</div>${act}</div>`; }).join('');
+  return `<div class="small mr-head">${MR_KIST_HEAD}</div>` + rows +
     `<div class="small mr-fair">${escH(V38T.FAIR)}</div>`; }
 function mrTopLoad(force) { // the Meesterlijst: NET.call('mrtop') only with cap mr1, cached 5 minutes in memory (meesterreeks.md 8.3)
   if (MRS.listBusy || !NET.on() || (!force && MRS.list && nowMs() - MRS.listAt < 5 * 60000)) return null; MRS.listBusy = true;
@@ -21465,12 +21501,11 @@ function mrListHTML() {
     SHEETS.push('mrbox'); MODALS.push('mrbox'); UX_BLOCK.push('mrbox');
     box.addEventListener('click', e => {
       if (e.target === box) { closeSheets(); return; }
-      const t = e.target && e.target.closest ? e.target.closest('[data-mrtab],[data-mrview],[data-mrbuy],[data-mrtest],[data-mrreload]') : null; if (!t) return;
+      const t = e.target && e.target.closest ? e.target.closest('[data-mrtab],[data-mrview],[data-mrbuy],[data-mrreload]') : null; if (!t) return;
       SFX.click();
       if (t.dataset.mrtab) { MRS.tab = t.dataset.mrtab === 'lijst' ? 'lijst' : 'kist'; mrRender(); if (MRS.tab === 'lijst') mrTopLoad(); return; }
       if (t.dataset.mrview) { MRS.view = t.dataset.mrview === 'friends' ? 'friends' : 'all'; mrRender(); if (MRS.view === 'all') mrTopLoad(); return; }
       if (t.dataset.mrreload) { mrReload(); return; }
-      if (t.dataset.mrtest) { if (mrTestOn()) G.mkOffTest = !G.mkOffTest; mrRender(); return; }
       if (t.dataset.mrbuy) { const k = t.dataset.mrbuy, ex = +t.dataset.step;
         if (!v38Confirm('mk:' + k)) { mrRender(); setTimeout(() => { const b = document.getElementById('mrbox'); if (b && !b.hidden && MRS.tab === 'kist') mrRender(); }, V38C.CONFIRM_MS + 60); return; }
         buyMk(k, ex); mrRender(); try { mrMenuPaint(); } catch (x) {} } });
@@ -21492,7 +21527,12 @@ function mrListHTML() {
 { const base = goTo; goTo = function (k) { if (k === 'mr:kist' || k === 'mr:lijst') { if (G.state !== 'menu' || curScreen !== 'scr-menu') { try { openMenu(); } catch (e) {} } openMr(k === 'mr:lijst' ? 'lijst' : 'kist'); return; } return base.apply(this, arguments); }; } // v0.32 goTo
 // ---- registrations (API.md 2)
 V36.add('norm', 'mr', 102, () => { // shapes always; the retro meesterster pay only with 'mr' on (BP-5; meesterreeks.md 9.3)
+  mkRefund(save); /* v0.38.1 mk381: steps above a line's maximum back at their price, before the clamp (also with 'mr' off: the clamp always runs) */
   save.mr = MRCORE.norm(save.mr, nowMs()); if (!mrOff()) mrSync({ retro: true }); });
+function mkRefund(sv) { // v0.38.1 mk381 (and DECISIONS T: the v0.38.0 test switch flag is dropped, the kist is never off on load)
+  if (!sv || typeof sv !== 'object') return 0; delete sv.mkOffTest; if (sv.mr && typeof sv.mr === 'object') delete sv.mr.mkOffTest; delete G.mkOffTest;
+  const x = sv.mr && typeof sv.mr === 'object' ? MRCORE.excess(sv.mr.kist) : 0; if (!(x > 0)) return 0;
+  sv.sap = (Number(sv.sap) || 0) + x; sv.mr.kist = MRCORE.normKist(sv.mr.kist); MRS.refund.push({ x, sap: sv.sap }); if (MRS.refund.length > 10) MRS.refund.shift(); return x; }
 V36.add('merge', 'mr', 102, { post: (r, other) => { // per-key max; the merged wallet pays for the steps only the other save had (R22)
   if (!r || typeof r !== 'object' || !other || typeof other !== 'object') return; const m = MRCORE.merge(r.mr, other.mr, nowMs()); r.mr = m.mr;
   if (m.extra > 0 && !V36.v38.off('wallet')) { const before = Number(r.sap) || 0; r.sap = MRCORE.chargeWallet(before, m.extra); MRS.wallet.push({ before, x: m.extra, sap: r.sap }); if (MRS.wallet.length > 10) MRS.wallet.shift(); } } });
@@ -21501,26 +21541,28 @@ V36.fill('wallet38', 'mr', 20, (a, b) => MRCORE.extra(a && a.mr && a.mr.kist, b 
 // in memory, and the next store() keeps m's wallet (the paid mark survives as a max): the card said +X sap that was gone. The same retro pay goes
 // into m itself (after KERN38's and PV38's tkLinkWallet wrappers), so the stored wallet holds it once and the in-memory pay (card, seen key) matches it.
 { const base = tkLinkWallet; tkLinkWallet = function (m, d, mine) { const r = base.apply(this, arguments);
-  try { if (m && typeof m === 'object' && !mrOff()) { if (!m.mr || typeof m.mr !== 'object') m.mr = MRCORE.defaults(); const p = MRCORE.sync(m.mr, m.level, nowMs(), { retro: true });
+  try { mkRefund(m); /* v0.38.1 mk381: the stored m gets the refund too (as the retro pay below) */ if (m && typeof m === 'object' && !mrOff()) { if (!m.mr || typeof m.mr !== 'object') m.mr = MRCORE.defaults(); const p = MRCORE.sync(m.mr, m.level, nowMs(), { retro: true });
     if (p && p.sap > 0) { m.sap = (Number(m.sap) || 0) + p.sap; MRS.wallet.push({ via: 'link-retro', x: p.sap, sap: m.sap }); if (MRS.wallet.length > 10) MRS.wallet.shift(); } } } catch (e) { v38Err('mr', 'tkLinkWallet', e); } return r; }; }
 V36.add('runStart', 'mr', 45, (type, free, mode) => { // R21: reads only its mode argument and the save, never writes the save
-  G.mkRun = MRCORE.runStartKist(mode, save); G.mrTxtAt = (mode || 'normal') === 'normal' && !V36.resuming ? V38C.START_TEXT_GAP_MS : 0; G.mrGang = null; });
+  G.mkRun = MRCORE.runStartKist(mode, save); G.mrTxtAt = (mode || 'normal') === 'normal' && !V36.resuming ? V38C.START_TEXT_GAP_MS : 0; G.mrGang = null;
+  G.mkSchil = (mode || 'normal') === 'normal' && !V36.resuming; G.mkSchilWon = false; G.mkSapC = 0; G.mkBarC = 0; }); // v0.38.1 mk381: the Meesterschil roll is due (E20), the Sapkracht carries
 V36.add('snap', 'mr', 45, { k: 'mr', get: () => MRCORE.snapGet(G.mkRun), set: v => { G.mkRun = MRCORE.snapSet(v); } }); // a D21 resume keeps the kist it started with
 V36.add('runEnd', 'mr', 45, n => { // R15 waiting step: the end of a Meesterreeks run (not the Probeerbeurt, not the coin game); at most +1 per check
   if (n !== 1 || !v38Master() || G.trial || G.solo || !save.mr) return; const w = MRCORE.waitStep(save.mr, nowMs(), { master: true, trial: !!G.trial }); if (w !== 'none') store(); });
 V36.fill('gangrow', 'mr', 40, ctx => { const x = G.mrGang; if (mrOff() || !x || !ctx || x.g !== ctx.g || !(x.sap > 0)) return null; // "Meesterster 1! +25.000 sap"
-  return { list: [`Meesterster ${x.k}! +${fmtSap(x.sap)} sap`, `Meesterkist: elke regel kan nu tot niveau ${x.cap}`], short: `Meesterster ${x.k}` }; });
+  return { list: [`Meesterster ${x.k}! +${fmtSap(x.sap)} sap`, `Meesterkist: niveau ${x.cap} is open`], short: `Meesterster ${x.k}` }; }); // v0.38.1 mk381: = MRCORE.T.gangCap
 V36.fill('new38', 'mr', 10, ctx => mrOff() || !ctx || (ctx.level | 0) < MRCORE.MK.LV ? null : { nl: MRCORE.T.new38('nl'), en: MRCORE.T.new38('en') });
 V36.fill('help', 'meesterreeks', 64 /* LEAD-DECISIONS-p1 1: first free >= 60 (v0.36 duels 60, FS 62, PV 63); rebase371 */, () => mrOff() || (save.level | 0) < MRCORE.MK.LV ? null : { id: 'meesterreeks', after: 'gangen', h: 'Meesterreeks', items: MR_HELP });
 var MR_HELP = [['Wat:', 'na level 200 gaan de levels eindeloos door en wordt elk level wat moeilijker. Vanaf level 220 komen er soms vier messen tegelijk, vanaf level 250 vijf.'],
   ['Balk:', 'in de Meesterreeks bewaart je balk alleen hele stappen. Haal je een stap, dan blijft die.'],
   ['Meestersterren:', 'elke 10 levels een meesterster en 25.000 sap.'],
-  ['Meesterkist:', 'blijvende hulp, alleen in je eigen gewone pogingen vanaf level 201. Elke stap kost 25% meer. Elke meesterster opent een stap meer, en ook een week spelen zonder nieuwe meesterster.'],
+  ['Meesterkist:', 'meer sap per klontje, meer gouden klontjes, vaker klontjes, kans op een extra schil en een kalmere keuken. Alleen in je eigen gewone pogingen vanaf level 201. Elke stap kost 25% meer. Elke meesterster opent een stap meer, en ook een week spelen zonder nieuwe meesterster.'], // v0.38.1 mk381
   ['Meesterlijst:', 'wie komt het verst. Naast elke naam staan de gekochte Meesterkist-stappen. Geen prijzen.']];
 v38Intro('mr', () => mrOff() || (save.level | 0) < MRCORE.MK.LV ? null : { solo: true, title: 'Nieuw: de Meesterreeks', items: MR_INTRO.map(t => ({ t })), back: 0, acts: [['Oké', null, true]] },
   () => !mrOff() && (save.level | 0) >= MRCORE.MK.LV);
 var MR_INTRO = ['Na level 200 gaan de levels eindeloos door en wordt elk level moeilijker.', 'Elke 10 levels: een meesterster en 25.000 sap.',
-  'De Meesterkist maakt de Meesterreeks wat makkelijker. Hij werkt alleen in je eigen pogingen vanaf level 201.', 'In de Meesterlijst zie je wie het verst komt.'];
+  'De Meesterkist geeft meer sap en een kalmere keuken. Hij werkt alleen in je eigen pogingen vanaf level 201.' /* v0.38.1 mk381 */, 'In de Meesterlijst zie je wie het verst komt.'];
+var MR_KIST_HEAD = 'Meer sap en een kalmere keuken in de Meesterreeks. Werkt alleen in je eigen gewone pogingen vanaf level 201. Elke stap kost 25% meer.'; // v0.38.1 mk381
 v38Intro('mr-retro', () => { const x = mrRetro(); if (mrOff() || !x) return null; return { solo: true, title: 'Meestersterren',
   items: [{ t: `Meesterreeks: je had al ${x.k} ${mrStarWord(x.k)} verdiend · +${fmtSap(x.sap)} sap` }], back: 0, acts: [['Oké', null, true]] }; }, () => !mrOff() && !!mrRetro());
 uxDeriveAdd('mr:start', V38C.INTRO_PRIO, 'menu', () => uxOfferOk() && mrStartWant(), () => ({ screens: ['scr-menu'], solo: true, once: true, title: 'Welkom in de Meesterreeks!',
@@ -21533,27 +21575,26 @@ function mrStartWant() { // after the first Meesterreeks level on new ground; on
 { const st = document.createElement('style'); st.id = 'mr38-css';
   st.textContent = '#mrbox{z-index:8}#mrbox .sheet{gap:8px}#mrbox .closex{position:sticky;top:0;align-self:flex-end;margin:-11px -4px -39px 0;z-index:2}#mrbox h2{margin:0 48px 2px 0}' +
     '.mr-views,#mrbox .mr-tabs{display:flex;gap:6px}.mr-views .btn,#mrbox .mr-tabs .btn{flex:1 1 0;margin:0;min-width:0}' +
-    '#mrbox .mr-line,#mrbox .mr-test{flex-wrap:wrap;padding:6px 0;border-top:1px solid rgba(255,235,210,.12)}#mrbox .mr-line .btn{margin-left:auto}' +
+    '#mrbox .mr-line{flex-wrap:wrap;padding:6px 0;border-top:1px solid rgba(255,235,210,.12)}#mrbox .mr-line .btn{margin-left:auto}' +
     '#mrbox .mr-lock,#mrbox .mr-full{flex:1 1 100%;color:var(--ink-dim)}#mrbox .mr-now{color:var(--sugar)}#mrbox .mr-row.me b{color:var(--sugar)}' +
     '#mrbox .mr-head,#mrbox .mr-fair,#mrbox .mr-foot{color:var(--ink-dim)}.mr-badge{display:inline-flex;align-items:center;gap:2px;margin-left:4px;white-space:nowrap;vertical-align:middle}' +
     '.mr-badge[hidden]{display:none}#btn-mr .mr-ico{display:inline-flex;flex:0 0 auto}' +
     '#mrbox .mr-tabs .btn,#mrbox .mr-views .btn{font-size:16px;padding:8px 10px;box-shadow:none}#mrbox .mt{text-align:left}' +
-    '#mrbox .mr-line .btn,#mrbox .mr-test .btn{font-size:14px;padding:8px 12px;margin-left:auto;align-self:center;white-space:nowrap}' +
+    '#mrbox .mr-line .btn{font-size:14px;padding:8px 12px;margin-left:auto;align-self:center;white-space:nowrap}' +
     '#mrbox .mr-row{padding:5px 0;border-top:1px solid rgba(255,235,210,.12);gap:8px}#mrbox .mr-pl{flex:0 0 auto;min-width:26px;font-weight:700;text-align:right}' +
     '#mrbox .mr-nm{overflow-wrap:anywhere}#mrbox .mr-st{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;white-space:nowrap}' +
-    '#mrbox .mr-reload{align-self:center;font-size:14px;padding:7px 16px;margin-top:2px}#mrbox .mr-test.on b{color:var(--sugar)}' +
-    '@media (max-width:359px){#mrbox .mr-line .mt,#mrbox .mr-test .mt{flex:1 1 100%}#mrbox .mr-line .btn,#mrbox .mr-test .btn{margin-left:0}}';
+    '#mrbox .mr-reload{align-self:center;font-size:14px;padding:7px 16px;margin-top:2px}' +
+    '@media (max-width:359px){#mrbox .mr-line .mt{flex:1 1 100%}#mrbox .mr-line .btn{margin-left:0}}';
   document.head.appendChild(st); }
 TX({ 'Meesterreeks': 'Master series', 'Meesterkist': 'Master chest', 'Meesterlijst': 'Master list', 'Kist': 'Chest', 'Lijst': 'List', 'Iedereen': 'Everyone', 'Vrienden': 'Friends',
   'MEESTERREEKS!': 'MASTER SERIES!', 'Elk level wordt moeilijker · Meesterkist in het menu': 'Every level gets harder · Master chest in the menu',
   'Meesterkist en Meesterlijst': 'Master chest and Master list', 'Na level 200 wordt elk level moeilijker. Bereid je voor met de Meesterkist.': 'After level 200 every level gets harder. Get ready with the Master chest.',
-  'Blijvende hulp voor de Meesterreeks. Werkt alleen in je eigen gewone pogingen vanaf level 201. Elke stap kost 25% meer.': 'Lasting help for the Master series. Only works in your own normal runs from level 201. Each step costs 25% more.',
-  'Alles gekocht': 'All bought', 'Meesterkist tijdelijk uit': 'Master chest off for now', 'Alleen in de testversie: speel hetzelfde level met en zonder kist.': 'Test version only: play the same level with and without the chest.',
-  'Zet aan': 'Turn on', 'Zet uit': 'Turn off', 'Nu: de kist staat uit in je pogingen.': 'Now: the chest is off in your runs.', 'Meesterkist uit (test)': 'Master chest off (test)',
+  [MR_KIST_HEAD]: 'More juice and a calmer kitchen in the Master series. Only works in your own normal runs from level 201. Each step costs 25% more.', // v0.38.1 mk381
+  'Alles gekocht': 'All bought', [MRCORE.T.runSchil('nl')]: MRCORE.T.runSchil('en'),
   'Vernieuwen': 'Refresh', 'De lijst laadt nu niet. Probeer het zo meteen nog eens.': 'The list does not load right now. Try again in a moment.', 'Meesterkist: voor de levels na 200': 'Master chest: for the levels after 200', 'Spelen · Meesterreeks': 'Play · Master series',
   'Nieuw: de Meesterreeks': 'New: the Master series', 'Na level 200 gaan de levels eindeloos door en wordt elk level moeilijker.': 'After level 200 levels go on forever and each one gets harder.',
   'Elke 10 levels: een meesterster en 25.000 sap.': 'Every 10 levels: a master star and 25,000 juice.',
-  'De Meesterkist maakt de Meesterreeks wat makkelijker. Hij werkt alleen in je eigen pogingen vanaf level 201.': 'The Master chest makes the Master series a bit easier. It only works in your own runs from level 201.',
+  [MR_INTRO[2]]: 'The Master chest gives more juice and a calmer kitchen. It only works in your own runs from level 201.',
   'In de Meesterlijst zie je wie het verst komt.': 'The Master list shows who gets furthest.', 'Meestersterren': 'Master stars',
   'Welkom in de Meesterreeks!': 'Welcome to the Master series!', 'Je balk bewaart hier alleen hele stappen. Haal je een stap, dan blijft die.': 'Here your bar keeps whole steps only. Finish a step and it stays.',
   'Nog niemand voorbij level 200. Jij kunt de eerste zijn!': 'Nobody past level 200 yet. You could be the first!', 'De lijst van iedereen komt binnenkort.': 'The list of everyone is coming soon.',
@@ -21562,37 +21603,147 @@ TX({ 'Meesterreeks': 'Master series', 'Meesterkist': 'Master chest', 'Meesterlij
   'Wat:': 'What:', 'Balk:': 'Bar:', 'Meestersterren:': 'Master stars:', 'Meesterkist:': 'Master chest:', 'Meesterlijst:': 'Master list:',
   [MR_HELP[0][1]]: 'after level 200 levels go on forever and each level gets a little harder. From level 220 four knives can come at once, from level 250 five.',
   [MR_HELP[1][1]]: 'in the Master series your bar keeps whole steps only. Finish a step and it stays.', [MR_HELP[2][1]]: 'every 10 levels a master star and 25,000 juice.',
-  [MR_HELP[3][1]]: 'lasting help, only in your own normal runs from level 201. Each step costs 25% more. Every master star opens one more step, and so does a week of play without a new master star.',
+  [MR_HELP[3][1]]: 'more juice per cube, more gold cubes, cubes more often, a chance of an extra peel and a calmer kitchen. Only in your own normal runs from level 201. Each step costs 25% more. Every master star opens one more step, and so does a week of play without a new master star.',
   [MR_HELP[4][1]]: 'who gets furthest. Next to each name you see the Master chest steps bought. No prizes.' });
 { const add = {}; for (const k of MRCORE.MK.LINES) { const N = MRCORE.NAMES[k]; add[N.nl] = N.en; add[N.line[0]] = N.line[1]; } TX(add); }
 EN_RX.unshift( // v0.38 MR38: texts with numbers (the core's EN texts; Dutch numbers become English through enNum)
   [/^Meesterreeks · (\d+) (meesterster|meestersterren) · ([\d.]+) sap nodig$/, m => `Master series · ${m[1]} master star${m[1] === '1' ? '' : 's'} · ${m[3]} juice needed`],
   [/^Meesterreeks · level (\d+)(?: · (\d+) (?:meesterster|meestersterren))?$/, m => `Master series · level ${m[1]}` + (m[2] ? ` · ${m[2]} master star${m[2] === '1' ? '' : 's'}` : '')],
   [/^Meesterkist: (\d+) (stap|stappen)$/, m => `Master chest: ${m[1]} step${m[1] === '1' ? '' : 's'}`],
-  [/^(Vroege lijn|Kalme kok|Later drukte|Trage gevaren|Diepe adem) · niveau (\d+)\/(\d+)$/, m => `${tr(m[1])} · step ${m[2]}/${m[3]}`],
-  [/^(Vroege lijn|Kalme kok|Later drukte|Trage gevaren|Diepe adem) niveau (\d+)$/, m => `${tr(m[1])} step ${m[2]}`],
+  [/^(Kalme keuken|Meesterschil|Snelle pluk|Goudader|Sapkracht) · niveau (\d+)\/(\d+)$/, m => `${tr(m[1])} · step ${m[2]}/${m[3]}`], // v0.38.1 mk381 names
+  [/^(Kalme keuken|Meesterschil|Snelle pluk|Goudader|Sapkracht) niveau (\d+)$/, m => `${tr(m[1])} step ${m[2]}`],
   [/^Volgende meesterster \(level (\d+)\) opent niveau (\d+)$/, m => `Next master star (level ${m[1]}) opens step ${m[2]}`],
   [/^Meesterster (\d+)! \+([\d.]+) sap$/, m => `Master star ${m[1]}! +${m[2]} juice`], [/^Meesterster (\d+)$/, m => `Master star ${m[1]}`],
-  [/^Meesterkist: elke regel kan nu tot niveau (\d+)$/, m => `Master chest: every line can now go up to step ${m[1]}`],
   [/^Meesterreeks: je had al (\d+) (?:meesterster|meestersterren) verdiend · \+([\d.]+) sap$/, m => `Master series: you had already earned ${m[1]} master star${m[1] === '1' ? '' : 's'} · +${m[2]} juice`],
   [/^Meesterkist: niveau (\d+) is open$/, m => `Master chest: step ${m[1]} is open`],
   [/^level (\d+) · (\d+) (ster|sterren) · kist (\d+)$/, m => `level ${m[1]} · ${m[2]} star${m[2] === '1' ? '' : 's'} · chest ${m[4]}`],
   [/^Je zit op (.+)\. Stop je, dan blijven je level en je hele stappen bewaard\.$/, m => `You are at ${m[1]}. If you stop, your level and your finished steps are kept.`], // E16
   [/^Jij: plaats (\d+) · level (\d+)$/, m => `You: place ${m[1]} · level ${m[2]}`],
-  [/^Op level (\d+): rode lijn (\d+) → (\d+) ms$/, m => `At level ${m[1]}: red line ${m[2]} → ${m[3]} ms`],
-  [/^Op level (\d+): messen om de (\d+) → (\d+) ms$/, m => `At level ${m[1]}: a knife every ${m[2]} → ${m[3]} ms`],
-  [/^Twee of meer messen tegelijk: ([\d,]+) s later$/, m => `Two or more knives at once: ${m[1]} s later`],
-  [/^Gevaren: (\d+)% trager$/, m => `Hazards: ${m[1]}% slower`], [/^Na elke stap: ([\d,]+) s langer rust$/, m => `After every step: ${m[1]} s more rest`],
+  // v0.38.1 mk381: mrNowText of the new lines (Dutch decimal commas become points)
+  [/^Op level (\d+): rode lijn (\d+) → (\d+) ms, ([\d,]+)% meer tijd tussen de messen, gevaren ([\d,]+)% trager$/, m => `At level ${m[1]}: red line ${m[2]} → ${m[3]} ms, ${m[4].replace(',', '.')}% more time between knives, hazards ${m[5].replace(',', '.')}% slower`],
+  [/^Kans op een extra schil bij de start: ([\d,]+)%$/, m => `Chance of an extra peel at the start: ${m[1].replace(',', '.')}%`],
+  [/^Klontjes verschijnen ([\d,]+)% sneller$/, m => `Cubes appear ${m[1].replace(',', '.')}% faster`],
+  [/^Gouden klontjes: ([\d,]+)% → ([\d,]+)%$/, m => `Gold cubes: ${m[1].replace(',', '.')}% → ${m[2].replace(',', '.')}%`],
+  [/^Elk klontje: ([\d,]+)% meer sap, ook op je levelbalk$/, m => `Every cube: ${m[1].replace(',', '.')}% more juice, on your level bar too`],
   [/^(\d+) (meesterster|meestersterren)$/, m => `${m[1]} master star${m[1] === '1' ? '' : 's'}`],
   [/^Level (\d+) · (\d+) (?:meesterster|meestersterren) · (.+)$/, m => { const t = tr(`Level ${m[1]} · ${m[3]}`); return t.replace(/^Level (\d+)/, `Level $1 · ${m[2]} master star${m[2] === '1' ? '' : 's'}`); }]);
 TR_MEMO.clear();
-Object.assign(HOOK, { MR: MRCORE.MR, MK: MRCORE.MK, MRCORE, MRPACE, mrSync, buyMk, mrTop: mrTopLoad, mrReload, mrTestOn, mrRender, mkTotal, mkCap, mkPrice, openMr, mrClose,
-  mrCurveOn, mkOn, mk, mkHazX, mkBreath, mrWholeStep, mrHazRoom, mrHaz2Kind, mrStarTxt, mrBannerTitle, mrBannerNote, mrMenuPaint, mrNowText, mrTick,
+Object.assign(HOOK, { MR: MRCORE.MR, MK: MRCORE.MK, MRCORE, MRPACE, mrSync, buyMk, mrTop: mrTopLoad, mrReload, mrRender, mkTotal, mkCap, mkPrice, openMr, mrClose,
+  mrCurveOn, mkOn, mk, mkHazX, mkGold, mkPickX, mkSapX, mkSapV, mkBarV, mkSchilTick, mkRefund, mrWholeStep, mrHazRoom, mrHaz2Kind, mrStarTxt, mrBannerTitle, mrBannerNote, mrMenuPaint, mrNowText, mrTick,
   mrRetro, mrPayload: () => profilePayload(), mrSig: () => profileSignature(),
-  mrState: () => ({ retro: MRS.retro ? Object.assign({}, MRS.retro) : null, tab: MRS.tab, view: MRS.view, list: MRS.list ? JSON.parse(JSON.stringify(MRS.list)) : null, wallet: MRS.wallet.map(x => Object.assign({}, x)),
+  mrState: () => ({ retro: MRS.retro ? Object.assign({}, MRS.retro) : null, tab: MRS.tab, view: MRS.view, list: MRS.list ? JSON.parse(JSON.stringify(MRS.list)) : null, wallet: MRS.wallet.map(x => Object.assign({}, x)), refund: MRS.refund.map(x => Object.assign({}, x)),
     mkRun: G.mkRun ? Object.assign({}, G.mkRun) : null, on: { curve: mrCurveOn(), kist: mkOn() }, cap: mkCap(), total: mkTotal() }) });
 /* v0.38 MR38 BLOCK END */
 /* v0.38 SLOT MR38 */
+/* v0.38.1 FIX381 BLOCK BEGIN: Pieter's playtest of v0.38.0 (3 Dec 2026; S/v0381/DECISIONS.md M, F, K, S). M: the Menukaart "stars" were the
+   fruit medals all along, so a dish now shows its medal (a small round badge in the medal's colour and the word), the way to the next medal on every
+   card below diamant ("Nog 7 levels tot goud"), how a medal is earned, and every "ster" of a dish is called a medaille (NL and EN; the canvas
+   art of the Eetzaal draws the medal too, fix381 review R1). F: from level 200
+   an owned fruit's card shows its five Fruitsterren exactly as its fruit sheet does. K: the Meesterkist is a section of its own right under the
+   Gereedschapskist. S: a bought Fruitster glows yellow-gold and is bigger than an empty one. K and S are wrappers (MR38 kkKitHTML, KERN38 v38StarSVG),
+   so no text of a v0.38 component block changes. Nothing is saved: the medals stay computed from the stamps (zaal.cel.stars keeps counting them), the
+   Fruitsterren come from save.fstars. Uses only declarations of the base, FIX37, KERN38, FS38 and MR38 (the two wrappers take the current functions
+   while the page loads); loads nothing; no per-frame cost (the stars are static DOM). */
+const F381_MEDALS = ['brons', 'zilver', 'goud', 'diamant'], F381_AT = [10, 25, 50, 100]; // = STAR_MEDALS / STAR_AT (and MEDALS, ascending)
+const F381_ADJ = { brons: 'bronzen', zilver: 'zilveren', goud: 'gouden', diamant: 'diamanten' }, F381_EN = { brons: 'bronze', zilver: 'silver', goud: 'gold', diamant: 'diamond' };
+const F381_COL = { brons: ['#d08a4a', '#7a4318', '#f6c79a'], zilver: ['#dfe4ea', '#66707c', '#ffffff'], goud: ['#f2c94c', '#94660a', '#fff3b0'], diamant: ['#9ae8ff', '#24779a', '#effcff'] }; // fill, rim, shine
+const F381_T = {
+  menu1: 'Per medaille groeit je balk 5% sneller en krijg je 10% meer sap in gewone pogingen met dat fruit (niet in duels, toernooien of de Jacht-bonusrun). De Drakenbowl geeft pluimen, maar geen speelbonus.',
+  menu2: 'Een medaille verdien je met levels die je uitspeelt met dat fruit: brons bij 10, zilver bij 25, goud bij 50, diamant bij 100. Elk level telt één keer per fruit.',
+  none: 'Al je gerechten hebben hun diamanten medaille: deze week geen Chefspecial.',
+  csFoot: 'Prijs: 2 hartjes, 1 reeksschild en 40 pluimen. Elke maandag een nieuwe, altijd een gerecht van je eigen kaart; de medaille telt alleen in zijn week.',
+  pl: 'Pluimen: krijg je voor de medailles op je Menukaart (10 per medaille), gasten en chefbestellingen. Je geeft ze nooit uit en ze zijn nergens te koop; met genoeg pluimen en level stijg je in rang in de Eetzaal.',
+  mr1: 'Blijvende hulp voor de levels na 200.', mrGo: 'Open de Meesterkist' };
+// ---- medals (M1, M2, M5, M6)
+function f381Next(n) { n = Math.max(0, Math.floor(+n) || 0); for (let i = 0; i < F381_AT.length; i++) if (n < F381_AT[i]) return { m: F381_MEDALS[i], left: F381_AT[i] - n, from: i ? F381_AT[i - 1] : 0, at: F381_AT[i] }; return null; } // null at diamant
+function f381NextTxt(left, m) { return `Nog ${left} level${left === 1 ? '' : 's'} tot ${m}`; }
+function f381MedalSVG(m, size) { const c = F381_COL[m] || F381_COL.brons, s = Math.max(8, Math.min(40, Math.round(+size || 14))); // a small round medal on a ribbon (original art)
+  return '<svg class="zmd-i" viewBox="0 0 16 16" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false"><path d="M4.2 0.8h3l1.5 5.4H5.7z" fill="#c8413a"/><path d="M8.8 0.8h3L10.3 6.2H7.3z" fill="#3a6fc8"/>'
+    + '<circle cx="8" cy="10.2" r="5" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="1.3"/><circle cx="8" cy="10.2" r="2.7" fill="none" stroke="' + c[1] + '" stroke-width=".7" opacity=".55"/><path d="M5.6 8.6a2.9 2.9 0 0 1 2.2-1.5" fill="none" stroke="' + c[2] + '" stroke-width="1.1" stroke-linecap="round"/></svg>'; }
+function f381Badge(s, word) { s = Math.max(0, Math.min(4, Math.floor(+s) || 0)); if (!s) return ''; const m = F381_MEDALS[s - 1]; // s = dishStars (1..4) = the medal
+  return `<span class="zmd zmd-${m}" data-medal="${m}" data-s="${s}"${word ? '' : ` title="${m}"`}>${f381MedalSVG(m, word ? 13 : 15)}${word ? `<span class="zmd-w">${m}</span>` : ''}</span>`; }
+function f381DishMedalTxt(k, s) { const m = F381_MEDALS[Math.max(1, Math.min(4, s | 0)) - 1]; return `Gerecht ${DISH[k]} · ${F381_ADJ[m]} medaille`; } // the in-run float and the Chefspecial's reward line
+function f381CsTitle(k, s) { const m = F381_MEDALS[Math.max(1, Math.min(4, s | 0)) - 1]; return `Geef de ${DISH[k]} zijn ${F381_ADJ[m]} medaille`; }
+function f381XpTail(fl, md) { const nx = f381Next(fl); return (md ? ` · ${md}` : '') + (nx ? ` · nog ${nx.left} tot ${nx.m}` : ''); } // the fruit sheet #detail-xp after "N levels uitgespeeld"
+function f381NoteMedal(m) { return F381_ADJ[m] || m; } // stamp(): "bronzen medaille" (was "bronsen")
+// ---- the medal in canvas art (fix381 review R1: the Dagservice guest bubbles, the opening Menukaart and the Menukaart / Chefspecial reward tiles drew
+// stars for it): the medal of f381MedalSVG on a canvas, a ribbon and a disc in the medal's colour, (x, y) = the disc's centre, R its radius
+function f381ZMedal(c2, x, y, R, s) { s = Math.max(0, Math.min(4, Math.floor(+s) || 0)); if (!s || !(R > 0)) return false; const c = F381_COL[F381_MEDALS[s - 1]], T2 = Math.PI * 2;
+  c2.save(); c2.fillStyle = '#c8413a'; c2.beginPath(); c2.moveTo(x - R * .95, y - R * 1.75); c2.lineTo(x - R * .25, y - R * 1.75); c2.lineTo(x + R * .1, y - R * .6); c2.lineTo(x - R * .6, y - R * .6); c2.closePath(); c2.fill();
+  c2.fillStyle = '#3a6fc8'; c2.beginPath(); c2.moveTo(x + R * .25, y - R * 1.75); c2.lineTo(x + R * .95, y - R * 1.75); c2.lineTo(x + R * .6, y - R * .6); c2.lineTo(x - R * .1, y - R * .6); c2.closePath(); c2.fill();
+  c2.fillStyle = c[0]; c2.strokeStyle = c[1]; c2.lineWidth = Math.max(.6, R * .26); c2.beginPath(); c2.arc(x, y, R, 0, T2); c2.fill(); c2.stroke();
+  c2.globalAlpha *= .55; c2.lineWidth = Math.max(.4, R * .14); c2.beginPath(); c2.arc(x, y, R * .54, 0, T2); c2.stroke(); c2.restore();
+  c2.save(); c2.strokeStyle = c[2]; c2.lineWidth = Math.max(.5, R * .22); c2.lineCap = 'round'; c2.beginPath(); c2.arc(x, y, R * .62, Math.PI * 1.08, Math.PI * 1.42); c2.stroke(); c2.restore(); return true; }
+function f381ZMedalWord(c2, x, y, R, s, maxW) { // the opening Menukaart card: the medal and its word (canvas text goes through tr: goud -> gold)
+  if (!f381ZMedal(c2, x, y, R, s)) return false; c2.fillStyle = '#8a6410'; c2.font = `800 ${Math.max(7, Math.min(11, R * 2.3))}px ${FU}`; c2.textAlign = 'left'; c2.textBaseline = 'middle';
+  c2.fillText(F381_MEDALS[Math.min(4, s | 0) - 1], x + R * 1.6, y + .5, Math.max(10, (+maxW || 60) - R * 1.6)); return true; }
+// ---- the Fruitsterren on a Menukaart card (F1): the condition and the drawing of the fruit sheet's #detail-fs (FS38 fsDetail)
+function f381FsShow(k) { try { return fsVis() && !!FSCORE.IS[k] && Array.isArray(save.owned) && save.owned.includes(k); } catch (e) { return false; } }
+function f381FsStars(k) { if (!f381FsShow(k)) return ''; const n = fsSt(save.fstars && save.fstars[k]); let h = '';
+  for (let i = 1; i <= FSCORE.C.MAX; i++) h += v38StarSVG('fruit', 10, i <= n ? FRUITS[k].juice[0] : ''); // 10 px: five stars and the pill's padding fit a 3-column card at 320 px (fix381 review P1)
+  return `<span class="zfs" role="img" aria-label="Fruitsterren ${n}/5" data-fs="${n}">${h}</span>`; }
+function f381FsPaint() { let m = 0; for (const c of document.querySelectorAll('#zaal-menu .zdish[data-dish]')) { const o = c.querySelector('.zfs'), h = f381FsStars(c.dataset.dish); if (o) o.remove(); if (h) { c.insertAdjacentHTML('beforeend', h); m++; } } return m; }
+// ---- the Menukaart (M1-M3, F1)
+function f381Card(x) { // x = a dishInfo() row { k, name, n, s, next }; 'Meestergerecht' with a soft hyphen (one word wider than a 320 px card; EN through tr)
+  const nx = x.s < 4 ? { m: F381_MEDALS[x.s], left: x.next, from: x.s ? F381_AT[x.s - 1] : 0, at: F381_AT[x.s] } : null;
+  const pct = nx ? Math.max(0, Math.min(100, Math.round(100 * (x.n - nx.from) / (nx.at - nx.from)))) : 100;
+  const bonus = x.s ? `<small>${x.k === 'drakenvrucht' ? 'geen speelbonus' : x.s === 4 ? (lang === 'en' ? tr('Meestergerecht') : 'Meester\u00adgerecht') : `balk +${x.s * 5}% · sap +${x.s * 10}%`}</small>` : '';
+  const prog = nx ? `<span class="mbar"><i style="width:${pct}%"></i></span><small class="znext">${f381NextTxt(nx.left, nx.m)}</small>` : '';
+  return `<button type="button" class="zdish s${x.s}" data-dish="${x.k}"><img src="${fruitIconUrl(x.k, 40)}" alt=""><b>${dishName(x.k)}</b>${f381Badge(x.s, true)}${bonus}${prog}${f381FsStars(x.k)}</button>`; }
+function f381MenuHelpHTML() { return `<div class="small">${F381_T.menu1}</div><div class="small zmhow">${F381_T.menu2}</div>`; }
+function f381NewTxt(n) { return `+${n} nieuwe medaille${n === 1 ? '' : 's'} sinds je vorige bezoek.`; }
+function f381DoorTxt(dishes, n) { return `met samen ${n} medaille${n === 1 ? '' : 's'}`; }
+function f381PlItem(s) { return { b: 'Medailles:', t: `${PL_PER_STAR} per medaille (nu ${s} ${s === 1 ? 'medaille' : 'medailles'}: ${fmtSap(s * PL_PER_STAR)})` }; }
+{ const base = fsBuy; fsBuy = function () { const r = base.apply(this, arguments); try { f381FsPaint(); } catch (e) {} return r; }; } // FS38 fsBuy: a star bought on the sheet opened from a card shows on that card at once
+// ---- the Meesterkist under the Gereedschapskist (K1, K2)
+if (typeof F37_ORDER === 'object' && Array.isArray(F37_ORDER.k2) && !F37_ORDER.k2.includes('kk-mr')) { const i = F37_ORDER.k2.indexOf('kk-kit'); if (i >= 0) F37_ORDER.k2.splice(i + 1, 0, 'kk-mr'); else F37_ORDER.k2.push('kk-mr'); } // FIX37 one Eetzaal screen: kk-mr right after kk-kit (absent below 200 / mr off: pick() skips it)
+function f381KkMrHTML() { const K = save.mr && save.mr.kist && typeof save.mr.kist === 'object' ? save.mr.kist : {}, n = MRCORE.MK.LINES.reduce((a, k) => a + Math.max(0, K[k] | 0), 0);
+  return `<div class="sec" id="kk-mr"><h3>${ico('shop')}Meesterkist</h3><div class="small">${F381_T.mr1}</div>${n ? `<div class="small">${n} ${n === 1 ? 'stap' : 'stappen'} gekocht</div>` : ''}`
+    + `<button type="button" class="linkrow" data-mrgo="kist">${v38StarSVG('meester', 22)}<span class="t">${F381_T.mrGo}</span><span class="chev">›</span></button></div>`; }
+{ const base = kkKitHTML; kkKitHTML = function () { const h = base.apply(this, arguments); // MR38 kkKitHTML (outermost): its link row, the last part and absent below 200 / mr off, becomes the section (K2)
+  try { const i = typeof h === 'string' ? h.lastIndexOf('<div class="sec" id="kk-mr">') : -1; return i < 0 ? h : h.slice(0, i) + f381KkMrHTML(); } catch (e) { return h; } }; }
+// ---- the Fruitster (S1, S2; Pieter: a bought star looked dull and smaller than an empty one). KERN38's v38StarSVG is wrapped: 'meester' goes to it
+// unchanged; a bought fruit star is full size and glows yellow-gold for every fruit (warm fill, light gold rim, a hot centre, the drop-shadow glow of
+// .v38star-lit); an empty one is the same box with the path at 80 %, a thin light outline and low opacity. The fill argument now only says 'bought'.
+const f381StarV38 = v38StarSVG, F381_STAR = 'M12 2.6l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z'; // the KERN38 path
+function f381StarSVG(kind, size, fill) {
+  if (kind === 'meester') return f381StarV38(kind, size, fill);
+  const s = Math.max(8, Math.min(96, Math.round(+size || 18))), empty = fill === '' || fill === null || fill === false, P = F381_STAR;
+  const head = '<svg class="v38star v38star-fruit' + (empty ? ' v38star-empty' : ' v38star-lit') + '" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true" focusable="false">';
+  if (empty) return head + '<path d="' + P + '" transform="translate(12 12) scale(.8) translate(-12 -12)" fill="none" stroke="#fff4e4" stroke-width="1.4" stroke-linejoin="round" opacity=".45"/></svg>';
+  return head + '<path d="' + P + '" fill="#ffc72a" stroke="#fff1a6" stroke-width="1.1" stroke-linejoin="round"/><path d="' + P + '" transform="translate(12 11.6) scale(.5) translate(-12 -11.6)" fill="#fff6c2" opacity=".85"/></svg>'; }
+v38StarSVG = f381StarSVG; if (HOOK.V38) HOOK.V38.star = f381StarSVG; // every caller (FS38 sheet, badges, cards; MR38 'meester') looks the name up at call time
+// ---- look (no ids: many stars and medals on one page)
+{ const st = document.createElement('style'); st.id = 'f381-css';
+  st.textContent = '.v38star-lit{filter:drop-shadow(0 0 1.2px rgba(255,232,110,.95)) drop-shadow(0 0 3px rgba(255,186,36,.6))}'
+    + '.zdish .zmd{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;line-height:1.1;color:#6b4708}.zdish .zmd-i{flex:0 0 auto}.zdish .zmd-w{white-space:nowrap}'
+    + '.zdish.s4 .zmd-diamant .zmd-w{color:#1f6f8f}.zdish small.znext{color:#8a6410}.zdish.s0 small.znext{color:var(--ink-dim)}'
+    + '.zdish:not(.s0) .mbar{background:rgba(110,70,10,.2)}.zdish:not(.s0) .mbar i{background:#e0a020}'
+    + '.zdish .zfs{display:inline-flex;align-items:center;gap:1px;margin-top:3px;padding:2px 3px;border-radius:8px;background:#2f1a0e;max-width:100%}.zdish .zfs svg{flex:0 0 auto}.zdish.s0 .zfs{background:rgba(0,0,0,.28)}'
+    + '.zg .zmd{display:inline-flex;vertical-align:-0.2em}';
+  document.head.appendChild(st); }
+// ---- English (fixed texts through TX, numbers through EN_RX in front of the older rules)
+TX({ [F381_T.menu1]: 'Each medal fills your bar 5% faster and gives 10% more juice in normal runs with that fruit (not in duels, tournaments or the Hunt bonus run). The Dragon bowl gives compliments, but no play bonus.',
+  [F381_T.menu2]: 'You earn a medal with levels you clear with that fruit: bronze at 10, silver at 25, gold at 50, diamond at 100. Each level counts once per fruit.',
+  [F381_T.none]: 'All your dishes have their diamond medal: no Chef special this week.',
+  [F381_T.csFoot]: 'Prize: 2 hearts, 1 streak shield and 40 compliments. A new one every Monday, always a dish from your own menu; the medal only counts in its week.',
+  [F381_T.pl]: 'Compliments: you get them for the medals on your Menu (10 per medal), guests and chef orders. You never spend them and they are never for sale; with enough compliments and level you rise in rank in the Dining Room.',
+  [F381_T.mr1]: 'Lasting help for the levels after 200.', 'Meester\u00adgerecht': 'Master dish' /* the card's NL soft-hyphen form (fix381 review R3) */, [F381_T.mrGo]: 'Open the Master chest', 'Medailles:': 'Medals:', 'Per medaille:': 'Per medal:',
+  'bij 10, 25, 50 en 100 levels met dat fruit (brons tot diamant).': 'at 10, 25, 50 and 100 levels with that fruit (bronze to diamond).' });
+EN_RX.unshift( // v0.38.1 fix381: in front of every older rule (the older "Nog N levels" / "Gerecht X ★" / "... sterren" rules stay for older texts)
+  [/^Nog (\d+) levels? tot (brons|zilver|goud|diamant)$/, m => `${m[1]} more level${m[1] === '1' ? '' : 's'} to ${F381_EN[m[2]]}`],
+  [/^\+(\d+) nieuwe medailles? sinds je vorige bezoek\.$/, m => `+${m[1]} new medal${m[1] === '1' ? '' : 's'} since your last visit.`],
+  [/^· de Menukaart: (\d+) gerechte?n? met samen (\d+) medailles?$/, m => `· the Menu: ${m[1]} dish${m[1] === '1' ? '' : 'es'} with ${m[2]} medal${m[2] === '1' ? '' : 's'} together`],
+  [/^(\d+) per medaille \(nu (\d+) medailles?: ([\d.]+)\)$/, m => `${m[1]} per medal (now ${m[2]} medal${m[2] === '1' ? '' : 's'}: ${m[3]})`],
+  [/^Vandaag \+([\d.]+) · uit medailles ([\d.]+) · de rest ([\d.]+)$/, m => `Today +${m[1]} · from medals ${m[2]} · the rest ${m[3]}`],
+  [/^Gerecht (.+) · (bronzen|zilveren|gouden|diamanten) medaille$/, m => `Dish ${tr(m[1])} · ${F381_EN[F381_MEDALS.find(x => F381_ADJ[x] === m[2])]} medal`],
+  [/^Geef de (.+) zijn (bronzen|zilveren|gouden|diamanten) medaille$/, m => `Give the ${tr(m[1])} its ${F381_EN[F381_MEDALS.find(x => F381_ADJ[x] === m[2])]} medal`],
+  [/^(.+): (bronzen|zilveren|gouden|diamanten) medaille \((\d+) levels\)$/, m => isFruitName(m[1]) ? `${tr(m[1])}: ${F381_EN[F381_MEDALS.find(x => F381_ADJ[x] === m[2])]} medal (${m[3]} levels)` : m[0]],
+  [/^(\d+) (stap|stappen) gekocht$/, m => `${m[1]} step${m[1] === '1' ? '' : 's'} bought`],
+  [/^(Niveau \d+.*) · nog (\d+) tot (brons|zilver|goud|diamant)$/, m => `${tr(m[1])} · ${m[2]} more to ${F381_EN[m[3]]}`]);
+TR_MEMO.clear();
+HOOK.F381 = { next: f381Next, badge: f381Badge, zMedal: f381ZMedal, card: f381Card, fsStars: f381FsStars, fsShow: f381FsShow, fsPaint: f381FsPaint, kkMr: f381KkMrHTML, star: f381StarSVG, xpTail: f381XpTail, T: F381_T, MEDALS: F381_MEDALS, AT: F381_AT };
+/* v0.38.1 FIX381 BLOCK END */
 /* v0.38 SLOT INT38 */
 
 function boot(hot) {

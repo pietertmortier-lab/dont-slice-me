@@ -103,13 +103,16 @@
         prepareAd(kind, true).then(fin, () => fin(false)); });
       if (ready !== true) return inter; // no consent, no ad, or not ready in time: never block the player, never pay a reward (a late ad keeps loading for next time)
       if (!may()) return inter; // the game stopped waiting (it went on, or a run is going): never show
+      if (inter && typeof o.holdMs === 'function') { // v0.38.2 ads382 R4: the game keeps "Reclame laden..." up until no finger has touched the screen for 1 s
+        for (;;) { let h = 0; try { h = +o.holdMs() || 0; } catch (e) { h = 0; } if (!(h > 0) || !may()) break; await new Promise(res => setTimeout(res, Math.min(100, h))); }
+        if (!may()) return inter; } // a tap, the background or the game's own backstop during the hold: never show
       prep[inter ? 'interstitial' : 'rewarded'] = null; // this loaded ad is used now
       try {
         if (typeof o.onShow === 'function') o.onShow();
-        if (inter) { const end = first(AdMob, [EV.iDismissed, EV.iFailShow], 120000); await AdMob.showInterstitial(); await end; return true; }
+        if (inter) { const end = first(AdMob, [EV.iDismissed, EV.iFailShow], 120000); await AdMob.showInterstitial(); if ((await end) === 'timeout') tok.timedOut = true; return true; } // v0.38.2 ads382 R5: no end event in 120 s
         let rewarded = false; const off = listen(AdMob, EV.reward, () => { rewarded = true; });
         const end = first(AdMob, [EV.rDismissed, EV.rFailShow], 180000);
-        await AdMob.showRewardVideoAd(); await end; off(); return rewarded;
+        await AdMob.showRewardVideoAd(); const how = await end; off(); if (how === 'timeout') tok.timedOut = true; return rewarded; // v0.38.2 ads382 R5: the game waits for a tap
       } catch (e) { console.warn('ad', placement, e); return false; }
     },
     // v0.32.11 D12: start loading an ad of this kind in the background (cached); resolves true when one is ready.

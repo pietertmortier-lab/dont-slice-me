@@ -3832,7 +3832,7 @@ function powerInfo(k, n) {
 // offers a rewarded ad (+1), a refill for sap or (simulated) money, or (simulated) unlimited hearts for a day.
 const UNL_BLOCK = 10; // minutes of unlimited hearts per activation: once a day, after a video (v0.31.0; was 30 at any time)
 const MAX_HEARTS = 3, HEART_REGEN_MS = 60 * 60000, HEART_SLOT_SAP = [10000, 25000]; // two permanent extra slots
-const FREE_RUNS = 3, AD_AFTER_RUNS = 3, AD_HEARTS_PER = 2, AD_GAP_MS = 180000, AD_CLOCK_SLACK_MS = 60000, PECH_MS = 8000, PECH_PER_DAY = 3, HEART_BANK_X = 2; let AD_GANG_AT_END = false; /* v0.36 reclame E0: D14 free runs, D31 (1 Dec, overrides D15 in part) one ad per AD_HEARTS_PER hearts lost (2; 1 scales it back up), Q2 none in the first 3 runs and 3 minutes apart, the Pech-hartje, D29 heart bank; O27 the keukengang ad at the end of the run (production) */
+const FREE_RUNS = 3, AD_AFTER_RUNS = 3, AD_HEARTS_PER = 2, AD_GAP_MS = 180000, AD_CLOCK_SLACK_MS = 60000, PECH_MS = 8000, PECH_PER_DAY = 1, HEART_BANK_X = 1, HEART_BANK_SAP_MAX = 1000; /* v0.38.2 hart382 H-A/H2b/H3b (S/v0382/DECISIONS.md H): won hearts only fill empty places up to maxHearts(), a won heart that does not fit is at most 1.000 sap, one Pech-hartje a day (were 2 x max, heartSapPrice(0), 3) */ let AD_GANG_AT_END = true; /* v0.38.2 ads382 R3: the keukengang ad only when the run is over, in every build (the test build too) */ /* v0.36 reclame E0: D14 free runs, D31 (1 Dec, overrides D15 in part) one ad per AD_HEARTS_PER hearts lost (2; 1 scales it back up), Q2 none in the first 3 runs and 3 minutes apart, the Pech-hartje, D29 heart bank; O27 the keukengang ad at the end of the run (production) */
 const HEART_SAP = { base: 300, atBase: 3, step: 100, top: 1500, perDay: 5 }; // v0.31.12 (decision 3 + Pieter 5 Nov): 300, 300, 300, 400, 500 sap, at most 5 a day; legal fallback (decision 12, option a) = { step: 0, perDay: 3 }
 const HEART_VALUE_SAP = 300, WEEKEND_HEARTS = 3; // decision 1: a heart is worth 300 sap (old minutes of unlimited hearts are paid out at that rate); the weekend prize is 3 hearts (was 30 minutes)
 /* v0.32.15 sap prices BEGIN: Pieter's choices 1A-4A (15 Nov 2026). One row per round of 30 levels, by your highest level (save.level); round 6
@@ -4769,7 +4769,7 @@ $('#btn-navhint').addEventListener('click', () => { SFX.click(); $('#navhint').h
 // game-over goes back to where the duel started; leaving a game-over settles the run first.
 function navBack() {
   if (G.state === 'dying') { try { history.pushState({ s: 'play' }, ''); } catch (e) {} return; }
-  if (G.state === 'ad') { if (adBack) { const b = adBack, gp = !!(ADS.pending && ADS.pending.placement === 'gangend'); adBack = null; adThen = null; ADS.pending = null; G.state = b.state; showScreen(b.screen); if (gp) ADS.gangBack(true); /* v0.36 reclame E17 */ } else { try { history.pushState({ s: 'scr-ad' }, ''); } catch (e) {} } return; }
+  if (G.state === 'ad') { if (adBack) { const b = adBack, gp = !!(ADS.pending && ADS.pending.placement === 'gangend'); adBack = null; adThen = null; ADS.pending = null; G.state = b.state; showScreen(b.screen); if (gp) ADS.gangBack(true); /* v0.36 reclame E17 */ } else { if (ads382Back()) return; /* v0.38.2 ads382 R6 */ try { history.pushState({ s: 'scr-ad' }, ''); } catch (e) {} } return; }
   if (G.state === 'play') { pause(); return; }
   if (!$('#askbox').hidden) { askDone(false); return; } if ($('#pnbox') && !$('#pnbox').hidden) { pnClose(); return; } /* p332 */
   if ($('#pmbox') && !$('#pmbox').hidden) { pmClose(); return; } /* v0.33.2 F1: the Meld/Blokkeer panel closes first (also the app's back button); back from Vrienden > Vrienden now leaves the tab */
@@ -7881,7 +7881,7 @@ function buildFruitGrid() {
   $('#detail-xp').textContent = own ? `Niveau ${lv}${lv >= 5 ? ' (eigenschap versterkt)' : ` · ${xp}/${xpForLevel(lv + 1)} s tot sterker`} · ${fl} level${fl === 1 ? '' : 's'} uitgespeeld${f381XpTail(fl, md) /* v0.38.1 fix381 M5 */}` : 'Speeltijd versterkt de eigenschap (niveau 5); uitgespeelde levels geven medailles, goud bij 50.';
   const pd = $('#detail-pedia'), cs = $('#detail-cs'); pd.hidden = cs.hidden = !own; // v0.32.0: the Fruitpedia line (from the Album), play time in minutes, and the cross-section
   if (own) { pd.textContent = `${save.stats.cutsBy[menuSel] || 0}× gesneden · record ${fmtTime(save.bestBy[menuSel] || 0)} · ${Math.floor(xp / 60)} min gespeeld`; iconCanvas(cs, iconPx('fruit-s', 40)); drawCrossTo(cs, menuSel); }
-  $('#detail-price').textContent = f.event && !own ? `Alleen via het Keukentoernooi: ${TEVENT[f.event].name}. Fragmenten: ${Math.min(3, TS().fragments[menuSel] || 0)}/3 (de vijfde mijlpaal of de Toernooiwinkel).` : own && !save.owned.includes(menuSel) && !HOOK.testAll ? (plusActive() && menuSel === fruitOfMonth() ? `Fruit van de maand: gratis te spelen zolang je Plus hebt (nog tot ${fmtDate(save.plus.until)}).` : `Seizoensfruit: je speelt ermee zolang Seizoen ${curSeason().n} loopt. Haal alle zes hoofdstukken en het blijft voor altijd van jou.`) : own ? (f.price ? `Ontgrendeld (${fmtSap(f.price)} sap).` : 'Gratis startfruit.') : levelLocked(menuSel) ? `Te koop vanaf level ${f.minLevel} (jij zit op ${save.level}). Kost ${fmtSap(f.price)} sap.` : f.late ? `Kost ${fmtSap(f.price)} sap ${eurHint(f.price)}${save.sap < f.price ? `, je hebt er ${fmtSap(save.sap)}` : ''}. Alleen voor sap.` : (save.sap < f.price ? `Kost ${fmtSap(f.price)} sap, je hebt er ${fmtSap(save.sap)}.` : `Kost ${fmtSap(f.price)} sap.`);
+  $('#detail-price').textContent = f.event && !own ? toerPriceTxt(menuSel, f) /* v0.38.2 toer382 */ : own && !save.owned.includes(menuSel) && !HOOK.testAll ? (plusActive() && menuSel === fruitOfMonth() ? `Fruit van de maand: gratis te spelen zolang je Plus hebt (nog tot ${fmtDate(save.plus.until)}).` : `Seizoensfruit: je speelt ermee zolang Seizoen ${curSeason().n} loopt. Haal alle zes hoofdstukken en het blijft voor altijd van jou.`) : own ? (f.price ? `Ontgrendeld (${fmtSap(f.price)} sap).` : 'Gratis startfruit.') : levelLocked(menuSel) ? `Te koop vanaf level ${f.minLevel} (jij zit op ${save.level}). Kost ${fmtSap(f.price)} sap.` : f.late ? `Kost ${fmtSap(f.price)} sap ${eurHint(f.price)}${save.sap < f.price ? `, je hebt er ${fmtSap(save.sap)}` : ''}. Alleen voor sap.` : (save.sap < f.price ? `Kost ${fmtSap(f.price)} sap, je hebt er ${fmtSap(save.sap)}.` : `Kost ${fmtSap(f.price)} sap.`);
   const b = $('#btn-choose'); b.className = 'btn' + (own && save.fruit === menuSel ? ' primary' : '');
   b.textContent = own ? (save.fruit === menuSel ? 'Gekozen' : 'Kies') : f.event ? `Toernooi · ${Math.min(3, TS().fragments[menuSel] || 0)}/3 fragmenten` : levelLocked(menuSel) ? `Vanaf level ${f.minLevel}` : `Koop · ${fmtSap(f.price)} sap${f.late ? ' ' + eurHint(f.price).replace(' ', ' ') : ''}`; b.disabled = !own && (!!f.event || save.sap < f.price || levelLocked(menuSel));
   const keep = $('#btn-keep'), loan = own && !save.owned.includes(menuSel) && !HOOK.testAll, monthLoan = loan && plusActive() && menuSel === fruitOfMonth(); keep.hidden = !monthLoan; keep.textContent = `Houden · ${fmtSap(f.price)} sap`; keep.disabled = save.sap < f.price; // the Plus month fruit can be bought to keep
@@ -8035,6 +8035,7 @@ window.addEventListener('keyup', e => keys.delete(e.key));
 function toLogical(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left - ax) / S, y: (e.clientY - r.top - ay) / S }; }
 canvas.addEventListener('pointerdown', e => {
   AU.init(); if (G.state !== 'play') return; if (drag && drag.id !== e.pointerId && lampOn() && save.lampions.length) { lampGo(true); e.preventDefault(); return; } /* a second finger lets a lantern rise; the first keeps steering */ const p = toLogical(e); if (arOn()) arTap(p); else ldfxOvTap(p); /* ld332 C6 */
+  if (kraamOn()) { katDown(e); return; } /* v0.38.2 kat382 E1: in the Fruitmarkt a press works the Fruitkatapult (tap a crate, tap a customer, pull the catapult); it never steers the fruit */
   if (fx333Down(e, p)) return; /* v0.33.3 fix333 B1: a palm or the base of the thumb never takes the fruit from the finger that steers */
   drag = { id: e.pointerId, lx: p.x, ly: p.y, off: { x: (mirrored() ? W - G.tx : G.tx) - p.x, y: G.ty - p.y }, sx: p.x, sy: p.y, b0: fx333Band(p.y) }; fx333MovedAt = performance.now(); /* v0.33.3 fix333 B1: no jump in a mirrored kitchen; B4 review F2: b0, no jump when a finger lands near the bottom bar */
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault();
@@ -8226,14 +8227,14 @@ const ADS = {
     const inter = slot.kind === 'interstitial', back = { state: G.state, screen: curScreen };
     if (window.FV_NATIVE && window.FV_NATIVE.showAd) { // the app: a visible loading screen that takes no taps; the bridge shows the video only while this request still waits (never over a run); then() at most once
       const tok = { cancelled: false, shown: false }, p = this.pending = { placement, kind: slot.kind, tok, back }, wait = inter ? this.WAIT_MS : this.WAIT_REWARDED_MS; let wd = 0;
-      const finish = ok => { if (this.pending !== p) return; this.pending = null; clearTimeout(wd); if (G.state !== 'ad') return; if (ok || inter) then(); else { G.state = back.state; showScreen(back.screen); } }; // a skipped reward video returns to where it was
+      const finish = ok => { if (this.pending !== p) return; this.pending = null; clearTimeout(wd); if (G.state !== 'ad') return; if (ok || inter) then(); else { G.state = back.state; showScreen(back.screen); if (!tok.shown) ads382NoVideo(); /* v0.38.2 ads382 R6 */ } }; // a skipped reward video returns to where it was
       adBack = null; adThen = null; adKind = slot.kind; G.state = 'ad'; adT = 1e9;
-      $('#ad-title').textContent = inter ? 'Reclame laden...' : 'Filmpje laden...'; $('#ad-what').textContent = inter ? 'Even geduld. Is de reclame er niet binnen 4 seconden, dan ga je gewoon verder.' : 'Even geduld, het filmpje komt zo.'; $('#ad-count').textContent = '...'; showScreen('scr-ad');
+      $('#ad-title').textContent = inter ? 'Reclame laden...' : 'Filmpje laden...'; $('#ad-what').textContent = inter ? (rcOn('rcAds') ? ADS382_WAIT /* v0.38.2 ads382 review F4: with RECLAME's rules this screen comes right after the cut, before the result */ : 'Even geduld. Is de reclame er niet binnen 4 seconden, dan ga je gewoon verder.') : 'Even geduld, het filmpje komt zo.'; $('#ad-count').textContent = '...'; showScreen('scr-ad');
       const N0 = window.FV_NATIVE, held = () => { try { return !!(N0 && typeof N0.consentOpen === 'function' && N0.consentOpen()); } catch (e) { return false; } }; let wasHeld = false;
       const watch = () => { if (this.pending !== p || tok.shown) return; if (held()) { wasHeld = true; wd = setTimeout(watch, 250); return; } if (wasHeld) { wasHeld = false; wd = setTimeout(watch, wait + 1000); return; } tok.cancelled = true; adqMiss(tok, placement); /* v0.33.3 adcount333: not shown in time (the game's backstop) */ finish(false); };
       wd = setTimeout(watch, wait + 1000); // the bridge gives up after `wait`; this is the game's own backstop. v0.32.11 D12 (R4 review fix): while Google's consent form is open (opened by this request) nothing runs out; the wait starts again when it closes
-      let r; try { r = window.FV_NATIVE.showAd(slot.kind, placement, { token: tok, waitMs: wait, canShow: () => this.pending === p && !tok.cancelled && G.state === 'ad' && !document.hidden, onShow: () => { tok.shown = true; adqShown(tok, slot.kind, placement); /* v0.33.3 adcount333: shown (counted once) */ ADS.mark(); /* v0.36 reclame E10 */ } }); } catch (e) { r = false; }
-      Promise.resolve(r).then(ok => { if (!tok.cancelled) { adqEnd(tok, slot.kind, placement, !!ok); finish(!!ok); } }, () => { if (!tok.cancelled) { adqEnd(tok, slot.kind, placement, false); finish(false); } }); /* v0.33.3 adcount333: adRok, or a miss without onShow (never for a request the game dropped) */
+      let r; try { r = window.FV_NATIVE.showAd(slot.kind, placement, { token: tok, waitMs: wait, holdMs: inter ? ads382Hold(performance.now()) : null /* v0.38.2 ads382 R4 */, canShow: () => this.pending === p && !tok.cancelled && G.state === 'ad' && !document.hidden, onShow: () => { tok.shown = true; adqShown(tok, slot.kind, placement); /* v0.33.3 adcount333: shown (counted once) */ ADS.mark(); /* v0.36 reclame E10 */ } }); } catch (e) { r = false; }
+      Promise.resolve(r).then(ok => { if (!tok.cancelled) { adqEnd(tok, slot.kind, placement, !!ok); if (tok.timedOut && !inter && ads382Late(p, () => finish(!!ok))) return; /* v0.38.2 ads382 R5 */ finish(!!ok); } }, () => { if (!tok.cancelled) { adqEnd(tok, slot.kind, placement, false); finish(false); } }); /* v0.33.3 adcount333: adRok, or a miss without onShow (never for a request the game dropped) */
       return true;
     }
     this.pending = { placement, kind: slot.kind, sim: true }; this.mark(); /* v0.36 reclame E10 */ // the web: the game's own 3 s simulation (the tick and the back button end the mark)
@@ -9230,7 +9231,7 @@ function TS() { const t = save.tourney || (save.tourney = {}); if (t.kept === un
 let PZ_CUT = '2026-W49'; const EV4 = ['sapstorm', 'nacht', 'estafette', 'jacht'], EV5 = ['fruitpuzzel', 'sapstorm', 'nacht', 'estafette', 'jacht']; // PZ_CUT: set at release
 const wkAbs = key => { const [y, w] = String(key).split('-W').map(Number), j4 = Date.UTC(y, 0, 4), d = (new Date(j4).getUTCDay() + 6) % 7; return Math.round((j4 - d * 86400000) / 604800000) + w - 1; }; // Mondays since 1970: no year-wrap repeat
 const eventOfWeek4 = key => EV4[parseInt(String(key).split('-W')[1], 10) % 4];
-const eventOfWeek = key => wkAbs(key) < wkAbs(PZ_CUT) ? eventOfWeek4(key) : EV5[(wkAbs(key) - wkAbs(PZ_CUT)) % 5];
+const eventOfWeek = key => wkAbs(key) < wkAbs(PZ_CUT) ? eventOfWeek4(key) : 'fruitpuzzel'; // v0.38.2 toer382 (DECISIONS T1): from PZ_CUT on every week is De Grote Redding; EV5 stays for history (v0.38.1 ran it from PZ_CUT)
 // v0.37 puzzel PZCUT END
 const curEvent = () => eventOfWeek(weekKey());
 const divisionFor = lv => lv <= 20 ? 'hout' : lv <= 50 ? 'koper' : lv <= 90 ? 'zilver' : lv <= 140 ? 'goud' : 'diamant';
@@ -9257,12 +9258,12 @@ function ensureTourney() {
 }
 function closeTourneyWeek(t) { // the result of the week that just ended. v0.30.4, the practice ladder: no rank prizes, no promotion or
   // relegation, no world top. Kept: the Week pass's Sunday fragment (a bought good), the hunt meter (until v0.38a) and the Maandkroon (participation).
-  const ev = eventOfWeek(t.week), played = ev === 'jacht' ? t.vorken > 0 : t.rounds > 0, div = tourneyDivision();
+  const ev = toerWeekEv(t) /* v0.38.2 toer382: the event this device played that week */, played = ev === 'jacht' ? t.vorken > 0 : t.rounds > 0, div = tourneyDivision();
   t.division = ''; // from the next week the division follows the level again (owner question 9); the result keeps the one played in
-  if (!played) { t.streak = 0; t.result = t.weekpass === t.week ? { week: t.week, ev, rank: 50, div, prize: { fragment: 1, fruitKey: TEVENT[ev].fruit }, note: 'Weekpas: het fragment van zondag', promoted: false, degraded: false, shown: false } : null; return; } // v0.32.12: a paid Weekpas gives its Sunday fragment also without a round
+  if (!played) { t.streak = 0; t.result = t.weekpass === t.week ? { week: t.week, ev, rank: 50, div, prize: { fragment: 1, fruitKey: toerEvFruit(ev) /* v0.38.2 toer382 RF F3 */ }, note: 'Weekpas: het fragment van zondag', promoted: false, degraded: false, shown: false } : null; return; } // v0.32.12: a paid Weekpas gives its Sunday fragment also without a round
   const score = ev === 'jacht' ? t.vorken : t.best, rank = tourneyRankFor(t.week, ev, div, score), prize = {};
   if (rank <= 10) save.stats.ladderTop10 = (save.stats.ladderTop10 || 0) + 1; // v0.32.1: the Inhaler sticker's second way, also offline
-  if (t.weekpass === t.week) { prize.fragment = 1; prize.fruitKey = TEVENT[ev].fruit; }
+  if (t.weekpass === t.week) { prize.fragment = 1; prize.fruitKey = toerEvFruit(ev) /* v0.38.2 toer382 RF F3 */; }
   let note = `Plaats ${rank} van 50 op de Oefenladder`;
   if (ev === 'jacht' && meterOf(t.week, 1) + t.vorken >= COMMUNITY_GOAL) /* v0.33.1: the closed week's own meter (communityTotal() read the new week) */ { prize.sap = (prize.sap || 0) + 1000; note += ' · de meter is vol: +1.000 sap voor iedereen'; }
   t.streak = t.lastPlayed && weekStartMs(t.week) - weekStartMs(t.lastPlayed) <= 8 * 86400000 ? t.streak + 1 : 1; t.lastPlayed = t.week;
@@ -9273,13 +9274,13 @@ const tourneyPrizeNow = p0 => { const p = Object.assign({}, p0 || {}); if (p.hat
 // v0.30.4: the rank note shows under the pop-up title; a result that v0.30.3 or earlier computed but did not show yet still pays as
 // computed (owner question 10), without its old note: that named a division, promotion and the world top, which the practice ladder no longer has
 function showTourneyResult() { const t = TS(); if (!t.result || t.result.shown) return; t.result.shown = true; const r = t.result, p = tourneyPrizeNow(r.prize); giveReward(Object.keys(p).length ? p : { note: 'Oefenladder' }, `Weekresultaat ${TEVENT[r.ev].name}`, / op de Oefenladder/.test(r.note || '') ? String(r.note).replace(' · vier weken op rij: Maandkroon', ' · vier weken op rij: 2.000 sap en 2 Toernooimunten') : ''); store(); }
-function addFragment(k, n) { const t = TS(); t.fragments[k] = (t.fragments[k] || 0) + (n || 1); if (t.fragments[k] >= 3 && !save.owned.includes(k)) { save.owned.push(k); markFresh('fruit'); showReward({ fruit: k }, 'Evenementsfruit compleet', FRUITS[k].trait); } store(); }
+function addFragment(k, n) { const t = TS(); t.fragments[k] = (t.fragments[k] || 0) + (n || 1); if (t.fragments[k] >= 3 && !save.owned.includes(k)) { save.owned.push(k); markFresh('fruit'); showReward({ fruit: k }, 'Toernooifruit compleet' /* v0.38.2 toer382 RF P3 */, FRUITS[k].trait); } store(); }
 const hasTicket = () => { const t = TS(); return t.tickets > 0 || t.kept > 0; }; // v0.32.12: a Weekpas no longer gives unlimited tickets (it became sap)
 const ticketsHeld = () => { const t = TS(); return t.tickets + t.kept; }; // today's free and video tickets plus the kept ones
 function useTicket() { const t = ensureTourney(); if (t.tickets > 0) t.tickets--; else if (t.kept > 0) t.kept--; else return false; store(); return true; } // today's tickets first
 // v0.32.12 (1A): no ticket for sap and no ticket after a video any more (10 free a day for everyone)
 function tourneyMiles(ev, best) { const a = TS().miles; return rwGroup(() => tourneyMilesEach(ev, best), 'Mijlpalen gehaald', () => `Mijlpaal ${a + 1} tot ${TS().miles} van 5`); } // v0.32: one card for several milestones
-function tourneyMilesEach(ev, best) { const t = TS(), m = TEVENT[ev].mile; while (t.miles < m.length && best >= m[t.miles]) { const r = Object.assign({}, MILE_REWARDS[t.miles]); if (r.fragment) r.fruitKey = TEVENT[ev].fruit; t.miles++; giveReward(r, `Mijlpaal ${t.miles} van 5: ${m[t.miles - 1]} ${TEVENT[ev].unit}`); } store(); }
+function tourneyMilesEach(ev, best) { const t = TS(), m = TEVENT[ev].mile; while (t.miles < m.length && best >= m[t.miles]) { const r = Object.assign({}, MILE_REWARDS[t.miles]); if (r.fragment) r.fruitKey = toerEvFruit(ev) /* v0.38.2 toer382 RF F3 */; t.miles++; giveReward(r, `Mijlpaal ${t.miles} van 5: ${m[t.miles - 1]} ${TEVENT[ev].unit}`); } store(); }
 const relayFruits = week => { const rng = mulberry(hashStr(week + ':relay')), pool = ORDER.filter(k => !FRUITS[k].event); const out = []; while (out.length < 5) { const k = pool[Math.floor(rng() * pool.length)]; if (!out.includes(k)) out.push(k); } return out; };
 const stormCardsFor = (week, n) => { const rng = mulberry(hashStr(week + ':cards:' + n)), keys = Object.keys(STORM_CARDS), out = []; while (out.length < 3) { const k = keys[Math.floor(rng() * keys.length)]; if (!out.includes(k)) out.push(k); } return out; };
 function tourneyPlay() {
@@ -9345,13 +9346,13 @@ function openTourney(focus) {
   const ladder = rows.map((r, i) => ({ r, i })).filter(x => x.i < 10 || (meIdx >= 0 && Math.abs(x.i - meIdx) <= 1)).map(x => `<div class="mrow${x.r.me ? ' on' : ''}" style="${x.r.me ? 'border:1px solid #ffd54a;border-radius:8px;padding:2px 6px' : ''}"><div class="mt"><b>${x.i + 1}.</b> ${x.r.me ? `<b>${save.name || 'Jij'}</b> (jij)` : x.r.name}</div><b>${x.r.score} ${E.unit}</b></div>`).join('');
   const miles = E.mile.map((v, i) => `<div class="mrow"><div class="mt">${i < t.miles ? '✓' : '○'} ${v} ${E.unit}<div class="small">${rewardText(Object.assign({}, MILE_REWARDS[i], MILE_REWARDS[i].fragment ? { fruitKey: E.fruit } : {}))}</div></div></div>`).join('');
   const frag = k => `${t.fragments[k] || 0}/3`;
-  const shopRows = TOURNEY_SHOP.map(it => { const [kind, key] = it.id.split(':'); const own = kind === 'fragment' && save.owned.includes(key), full = false; /* v0.32.11 D12: tournament hearts are always kept */ return `<div class="mrow"><div class="mt"><b>${it.name}</b>${kind === 'fragment' ? ` · ${frag(key)}` : ''}<div class="small">${it.info}</div></div>${own ? '<button class="btn" disabled>Van jou</button>' : full ? '<button class="btn" disabled>Vol</button>' : `<button class="btn${t.munten >= it.munt ? ' primary' : ''}" data-tw="${it.id}" ${t.munten >= it.munt ? '' : 'disabled'}>${it.munt} munt${it.munt === 1 ? '' : 'en'}</button>`}</div>`; }).join('');
+  const shopRows = TOURNEY_SHOP.map(it => { const [kind, key] = it.id.split(':'); const own = kind === 'fragment' && save.owned.includes(key), full = false; /* v0.32.11 D12: tournament hearts are always kept */ return `<div class="mrow"><div class="mt"><b>${it.name}</b>${kind === 'fragment' ? ` · ${frag(key)}` : ''}<div class="small">${h382ShopInfo(it, kind) /* v0.38.2 hart382 H1a */}</div></div>${own ? '<button class="btn" disabled>Van jou</button>' : full ? '<button class="btn" disabled>Vol</button>' : `<button class="btn${t.munten >= it.munt ? ' primary' : ''}" data-tw="${it.id}" ${t.munten >= it.munt ? '' : 'disabled'}>${it.munt} munt${it.munt === 1 ? '' : 'en'}</button>`}</div>`; }).join('');
   $('#tourney-body').innerHTML =
     `<div class="sec" id="tsec-event" style="border-color:rgba(255,204,51,.5)"><h3>${ico('tourney')}${E.name} · week ${weekNum()}</h3><div class="rules">${E.how}</div><div class="small">Speler: <b>${save.name || '?'}</b> <button class="linkbtn" id="btn-name-change">wijzig</button></div><div class="small">Nog ${fmtLeft(tourneyEndsMs() - nowMs())}. Jouw beste: <b>${score} ${E.unit}</b>${played ? ` · plaats ${rank} van 50 op de Oefenladder` : ' · nog niet gespeeld deze week'}.${ev === 'jacht' ? ` Meter: ${communityTotal().toLocaleString('nl-BE')} / ${COMMUNITY_GOAL.toLocaleString('nl-BE')} vorken.` : ''}</div><div class="row"><button class="btn primary" id="btn-tourney-play">${ev === 'jacht' ? 'Bonusrun' : 'Speel een ronde'} · 1 ticket</button></div></div>` +
     `<div class="sec" id="tsec-tickets"><h3>Tickets</h3><div class="small">Je hebt ${ticketsHeld()} ticket${ticketsHeld() === 1 ? '' : 's'}. Elke dag ${TICKETS_FREE} gratis voor iedereen; tickets kosten geen hartje.</div><div class="small" id="tk-free-line">${t.kept > 0 ? `Daarvan ${t.kept} bewaard. ` : ''}Wat je vandaag niet gebruikt, vervalt om 07:00. Tickets zijn nergens te koop.</div></div>` + /* v0.32.12 (1A): no video, sap or shop buttons */
     `<div class="sec" id="tsec-miles"><h3>Mijlpalen (voor iedereen)</h3><div class="small">Haal de drempels op je eigen score; elke drempel betaalt meteen uit.</div>${miles}</div>` +
     `<div class="sec" id="tsec-ladder"><h3>Oefenladder · computertegenstanders</h3><div class="small">${DIV_NAME[div]}: je oefent tegen 49 computertegenstanders van jouw niveau. Je plaats is alleen om te oefenen: geen prijzen, geen promotie of degradatie. Een echte ranglijst met spelers komt later.</div>${ladder}</div>` +
-    `<div class="sec" id="tsec-shop"><h3>Toernooiwinkel · ${t.munten} Toernooimunt${t.munten === 1 ? '' : 'en'}</h3><div class="small">Munten verdien je alleen in het toernooi. Evenementsfruit: ${TOURNEY_EVENTS.map(e => `${FRUITS[TEVENT[e].fruit].name} ${frag(TEVENT[e].fruit)}`).join(' · ')}.</div>${shopRows}</div>` +
+    `<div class="sec" id="tsec-shop"><h3>Toernooiwinkel · ${t.munten} Toernooimunt${t.munten === 1 ? '' : 'en'}</h3><div class="small">Munten verdien je alleen in het toernooi. Toernooifruit: ${'' /* v0.38.2 toer382 RF P3 */}${TOURNEY_EVENTS.map(e => `${FRUITS[TEVENT[e].fruit].name} ${frag(TEVENT[e].fruit)}`).join(' · ')}.</div>${shopRows}</div>` +
     `<div class="sec" id="tsec-next"><h3>Volgende week: ${nextEv.name}</h3><div class="small">${nextEv.how} Te verdienen: ${FRUITS[nextEv.fruit].name}. Vier weken op rij meedoen geeft 2.000 sap en 2 Toernooimunten (nu ${t.streak} van 4).</div></div>`;
   tourneyExtras(ev, E, t, nextEv); // v0.32: what you can win, with previews
   $('#btn-tourney-play').addEventListener('click', () => { SFX.click(); tourneyPlay(); });
@@ -9364,7 +9365,7 @@ function openTourney(focus) {
 function buyTourney(id) {
   const t = TS(), it = TOURNEY_SHOP.find(x => x.id === id); if (!it || t.munten < it.munt) return; const [kind, key] = id.split(':');
   if (kind === 'fragment' && save.owned.includes(key)) return; /* v0.32.11 D12: hearts always fit */
-  t.munten -= it.munt; SFX.collect(); if (kind === 'fragment') addFragment(key, 1); else if (kind === 'heart') giveReward({ heart: +key || 3, keep: 1 /* v0.36 reclame D29 E26: bought with munten */ }, 'Toernooiwinkel'); store(); openTourney('shop');
+  t.munten -= it.munt; SFX.collect(); if (kind === 'fragment') addFragment(key, 1); else if (kind === 'heart') giveReward({ heart: +key || 3 /* v0.38.2 hart382 H1a: through the bank (was keep: 1, v0.36 reclame D29 E26) */ }, 'Toernooiwinkel'); store(); openTourney('shop');
 }
 // ---- The player's name: asked once (new and existing players), 2 to 16 letters, digits, spaces or hyphens; shown in the ladder.
 const randomName = () => BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)] + (10 + Math.floor(Math.random() * 89));
@@ -10614,7 +10615,7 @@ $('#gear-music').addEventListener('click', e => { const b = e.target.closest ? e
 const HOOK = window.dontsliceme = {
   difficulty, updateTricks,
   LVSND,
-  version: '0.38.1', freeze: false, /* v0.38.1 fix release (Pieter's playtest of v0.38.0): the Menukaart dish stars are medals (a medal disc and word, the levels to the next medal, the explanation), a bought Fruitster glows yellow-gold and is larger than an empty one, the Fruitsterren show on the Menukaart cards from level 200, the Meesterkist sits right under the Gereedschapskist, the five Meesterkist lines are new (Kalme keuken, Meesterschil, Snelle pluk, Goudader, Sapkracht; same slots, prices and cap, a maximum per line) and the test switch is gone; SERVER_V stays 39 */ /* v0.38 release (Na level 200): Fruitsterren (1 to 5 stars per owned fruit for sap from level 200, each star a little more of that fruit's own trait and fruit bonus, the fifth a fruit-specific extra), Proviand (Reserveschil, Noodschild and Kokspauze taken into a solo run for sap, paid when the run really starts, unused items refunded, two button items one after the other), the Meesterreeks (from level 201 a steeper endless curve with whole-step bars, a meesterster every 10 levels with 25,000 sap, the Meesterkist with five lines bought step by step, the Meesterlijst), the Nieuw in v0.38 card, all only in the player's own normal runs; SERVER_V 39 with cap mr1 */ /* v0.37.1 fix release: during the Fruitmarkt the other bonus cards are hidden and their timers pause, so the market's top row stays free (T1); Fruitmarkt purchases cost KRAAM_UP_COST 1 2 4 6 9 13 18 KU and at most one per new keukengang, save.kraam.bg (T2, Pieter B en 2) */ /* v0.37 release: De Grote Redding (a fruit puzzle week in the tournament rotation, 20 moves, red lines, the Messenblok, the Oefenplank, server replay pz1), De Fruitmarkt after each finished keukengang (sell fruit for sap, staff and stall upgrades that stay), the daily knife mode and the album removed with a one-time payout (weekend game on Seizoen, Los spelletje on Vandaag with a clear coin counter, Chefstempel from the three missions, set items at keukengang 2/4/6/8/10/20, Verzamel Trofeeen), one Eetzaal screen, the friends list refresh and the tasting card that waits for the menu; SERVER_V 38 */ /* v0.36 release: keukengangen (Kitchen courses) with the rest card and Gestopt, fruit discovery, the faster early knives, the level-scaled kitchen with presents, stars for every minigame (Rijpe kersen, Pannenkoeken), random duels with the 3-minute bot fallback and the Rivalentrofee, the mid-run duel challenge (D21) and instant friend requests (D22), the friends standing and pluimen, the first-start tour and hazard cards with clips, 3 free runs and one ad per 2 hearts lost (D31), Goudklontjes (D28); SERVER_V 37 */ /* v0.33.3 release: the ad counter (adcount333: the app counts the ads it really showed, daily totals on stats.html), the testers' bugs of 29 Nov (fix333: B1 a second contact never steals the fruit, B2 nothing to reach hides behind a status card, B3 every card text fits its card, B4 the playfield ends above the Android system bars), the screen.portrait report in npm run sync (C1) */ /* v0.33.1 release: De brigade, kitchen step 2 (ranks 3-6, silver and gold, Huisspecialiteit, Chefspecial, endless stars, Jacht 3C), with De deur */ /* v0.33.0 release: De deur, the Eetzaal behind a full kitchen (dishes, guests, Commis, Chef de partie, copper) */ /* v0.32.16 polish: English hit words, the price line from level 151 says the highest level, banner lines fit 320 px */ /* v0.32.15 sap prices: one price row per round of 30 levels, growing sap pots, euro doubler EUR 1,99 */ /* v0.32.14 Mes van de dag: the level bar counts cubes, 0.5 s rest, no level-100 prize in the daily */ /* v0.32.13 peer look: the friend's fruit in a live duel as their own phone draws it */ /* v0.32.12 shop: no tournament tickets for money (10 free a day), Fruitpas season line, only the Alles-in-een basket */ /* v0.32.11 live friend duel: aimed knives, claims (earliest touch wins), event log, settle verification (Stap B) */ /* v0.32.10 live friend duel: RTDB live view, one clock, one board, shared arena (Stap A) */ /* v0.32.9 delete account, names, Plus via Google Play, fair duels, Play invites */ /* v0.32.8 lobby 90 s, app-test fixes */ /* v0.32.7 Google Play fixes */ /* v0.32.6 big menu icons */ /* v0.32.5 live duel */ /* v0.32.4 geen cosmetica */ pollOff: false, DOUBLER_SAP, DOUBLER_MAX_H, BOOST_SAP_CAP, BUYING, doublerLeftMs, doublerRoom, doublerInfo, dblSapRow, dealRow, shopBlocked, fmtHm, TOUGH_SHELL_CAP, VIDEO_PER_LEVEL_DAY, videoLeft, videoDay, canContinueRun, heartVideoLevel, interPay, interLevel, interMult, interCeil, interTop, INTER_PAR_PAY, INTER_GOAL_PAY, INTER_MIN_BAR, INTER_TOP, INTER_TOP_LEVEL, INTER_SOLO_MAX, CANDLE_FL, SLIP_HOLD, SLIP_SLOW, APPLIANCES, APPLIANCE_KEYS, KITCHEN_TIERS, ORDER_POOL, ORDER_REWARDS, CHEFS, ensureKitchen, kitchenLevels, kitchenTier, kitchenTierName, kitchenRate, kitchenRateOf, kitchenReady, kitchenCollect, buyAppliance, kitchenScore, kitchenPayload, ensureOrders, claimOrder, openKitchen, tipFriend, drawKitchenScene, track, KITCHEN_CAP_MS, TIP_COST, TIP_SAP, FORM_NAMES, seasonById, seasonAt, curSeason, seasonNo, keepSeasonForm, SEASON_SERIES, CHEF_RULE_POOL, SEASON_WEEKS, ensureSeason, seasonWeek, seasonChapter, seasonForm, seasonFx, seasonFruitOk, seasonOver, chapterOpen, chapterBadge, chapterDate, chefLevel, startChef, chefFinish, startDuel, duelBot, botPos, ghostPos, duelPlayedToday, duelInit, setDuelOpp: o => { duelOpp = o; }, todayChallenges, canChallenge, applyNotes, challengeFriend, fetchRivals, checkRivals, DUEL_MS, DUEL_WIN_SAP, DUEL_LEVEL, CHEF_MS, CHAPTER_SAP, SEASON_SAP, RIVAL_SAP, GHOST_STEP, nemesis, NEMESIS, nemesisLine, nemesisName, spawnPattern, addFlow, feverStart, feverOn, FEVER_MS, FEVER_SLOW, REVENGE_AT, REVENGE_SAP, NEMESIS_SLOW, countHit, todayBadge, hubBadges, renderIcon, setFaceMood: m => { FACE_MOOD = m; board = null; }, faceMood: () => FACE_MOOD, store, mergeSaves, parseSave, adoptSave, cloudPush, cloudPull, linkWith, linkCodeNew, storedRev: () => storedRev, NET, openFriends, renderFriends, tryBefriend, syncProfile, fetchFriends, netTick, parseInvite, inviteLink, inviteText, FRIEND_SAP, god: false, testAll: false, aiFrozen: false, G, save, FRUITS, ORDER,
+  version: '0.38.2', freeze: false, /* v0.38.2 release (Pieter's choices of 3 to 6 December 2026): the weekly tournament is De Grote Redding every week (SERVER_V 40, old events and their fruits kept as possessions), the Fruitmarkt is played with the Fruitkatapult (tap a crate, tap a customer, or pull back and aim: Raak! pays 10% more, every third order in a row pays a combo), the due interstitial comes after the cut and before the game-over card (Reclame laden... at least 1 s after the last finger) and never in the middle of a run, won hearts fill up to the maximum and each heart above it becomes sap, Stop hier gives the heart back once a day, one Pech-hartje a day */ /* v0.38.1 fix release (Pieter's playtest of v0.38.0): the Menukaart dish stars are medals (a medal disc and word, the levels to the next medal, the explanation), a bought Fruitster glows yellow-gold and is larger than an empty one, the Fruitsterren show on the Menukaart cards from level 200, the Meesterkist sits right under the Gereedschapskist, the five Meesterkist lines are new (Kalme keuken, Meesterschil, Snelle pluk, Goudader, Sapkracht; same slots, prices and cap, a maximum per line) and the test switch is gone; SERVER_V stays 39 */ /* v0.38 release (Na level 200): Fruitsterren (1 to 5 stars per owned fruit for sap from level 200, each star a little more of that fruit's own trait and fruit bonus, the fifth a fruit-specific extra), Proviand (Reserveschil, Noodschild and Kokspauze taken into a solo run for sap, paid when the run really starts, unused items refunded, two button items one after the other), the Meesterreeks (from level 201 a steeper endless curve with whole-step bars, a meesterster every 10 levels with 25,000 sap, the Meesterkist with five lines bought step by step, the Meesterlijst), the Nieuw in v0.38 card, all only in the player's own normal runs; SERVER_V 39 with cap mr1 */ /* v0.37.1 fix release: during the Fruitmarkt the other bonus cards are hidden and their timers pause, so the market's top row stays free (T1); Fruitmarkt purchases cost KRAAM_UP_COST 1 2 4 6 9 13 18 KU and at most one per new keukengang, save.kraam.bg (T2, Pieter B en 2) */ /* v0.37 release: De Grote Redding (a fruit puzzle week in the tournament rotation, 20 moves, red lines, the Messenblok, the Oefenplank, server replay pz1), De Fruitmarkt after each finished keukengang (sell fruit for sap, staff and stall upgrades that stay), the daily knife mode and the album removed with a one-time payout (weekend game on Seizoen, Los spelletje on Vandaag with a clear coin counter, Chefstempel from the three missions, set items at keukengang 2/4/6/8/10/20, Verzamel Trofeeen), one Eetzaal screen, the friends list refresh and the tasting card that waits for the menu; SERVER_V 38 */ /* v0.36 release: keukengangen (Kitchen courses) with the rest card and Gestopt, fruit discovery, the faster early knives, the level-scaled kitchen with presents, stars for every minigame (Rijpe kersen, Pannenkoeken), random duels with the 3-minute bot fallback and the Rivalentrofee, the mid-run duel challenge (D21) and instant friend requests (D22), the friends standing and pluimen, the first-start tour and hazard cards with clips, 3 free runs and one ad per 2 hearts lost (D31), Goudklontjes (D28); SERVER_V 37 */ /* v0.33.3 release: the ad counter (adcount333: the app counts the ads it really showed, daily totals on stats.html), the testers' bugs of 29 Nov (fix333: B1 a second contact never steals the fruit, B2 nothing to reach hides behind a status card, B3 every card text fits its card, B4 the playfield ends above the Android system bars), the screen.portrait report in npm run sync (C1) */ /* v0.33.1 release: De brigade, kitchen step 2 (ranks 3-6, silver and gold, Huisspecialiteit, Chefspecial, endless stars, Jacht 3C), with De deur */ /* v0.33.0 release: De deur, the Eetzaal behind a full kitchen (dishes, guests, Commis, Chef de partie, copper) */ /* v0.32.16 polish: English hit words, the price line from level 151 says the highest level, banner lines fit 320 px */ /* v0.32.15 sap prices: one price row per round of 30 levels, growing sap pots, euro doubler EUR 1,99 */ /* v0.32.14 Mes van de dag: the level bar counts cubes, 0.5 s rest, no level-100 prize in the daily */ /* v0.32.13 peer look: the friend's fruit in a live duel as their own phone draws it */ /* v0.32.12 shop: no tournament tickets for money (10 free a day), Fruitpas season line, only the Alles-in-een basket */ /* v0.32.11 live friend duel: aimed knives, claims (earliest touch wins), event log, settle verification (Stap B) */ /* v0.32.10 live friend duel: RTDB live view, one clock, one board, shared arena (Stap A) */ /* v0.32.9 delete account, names, Plus via Google Play, fair duels, Play invites */ /* v0.32.8 lobby 90 s, app-test fixes */ /* v0.32.7 Google Play fixes */ /* v0.32.6 big menu icons */ /* v0.32.5 live duel */ /* v0.32.4 geen cosmetica */ pollOff: false, DOUBLER_SAP, DOUBLER_MAX_H, BOOST_SAP_CAP, BUYING, doublerLeftMs, doublerRoom, doublerInfo, dblSapRow, dealRow, shopBlocked, fmtHm, TOUGH_SHELL_CAP, VIDEO_PER_LEVEL_DAY, videoLeft, videoDay, canContinueRun, heartVideoLevel, interPay, interLevel, interMult, interCeil, interTop, INTER_PAR_PAY, INTER_GOAL_PAY, INTER_MIN_BAR, INTER_TOP, INTER_TOP_LEVEL, INTER_SOLO_MAX, CANDLE_FL, SLIP_HOLD, SLIP_SLOW, APPLIANCES, APPLIANCE_KEYS, KITCHEN_TIERS, ORDER_POOL, ORDER_REWARDS, CHEFS, ensureKitchen, kitchenLevels, kitchenTier, kitchenTierName, kitchenRate, kitchenRateOf, kitchenReady, kitchenCollect, buyAppliance, kitchenScore, kitchenPayload, ensureOrders, claimOrder, openKitchen, tipFriend, drawKitchenScene, track, KITCHEN_CAP_MS, TIP_COST, TIP_SAP, FORM_NAMES, seasonById, seasonAt, curSeason, seasonNo, keepSeasonForm, SEASON_SERIES, CHEF_RULE_POOL, SEASON_WEEKS, ensureSeason, seasonWeek, seasonChapter, seasonForm, seasonFx, seasonFruitOk, seasonOver, chapterOpen, chapterBadge, chapterDate, chefLevel, startChef, chefFinish, startDuel, duelBot, botPos, ghostPos, duelPlayedToday, duelInit, setDuelOpp: o => { duelOpp = o; }, todayChallenges, canChallenge, applyNotes, challengeFriend, fetchRivals, checkRivals, DUEL_MS, DUEL_WIN_SAP, DUEL_LEVEL, CHEF_MS, CHAPTER_SAP, SEASON_SAP, RIVAL_SAP, GHOST_STEP, nemesis, NEMESIS, nemesisLine, nemesisName, spawnPattern, addFlow, feverStart, feverOn, FEVER_MS, FEVER_SLOW, REVENGE_AT, REVENGE_SAP, NEMESIS_SLOW, countHit, todayBadge, hubBadges, renderIcon, setFaceMood: m => { FACE_MOOD = m; board = null; }, faceMood: () => FACE_MOOD, store, mergeSaves, parseSave, adoptSave, cloudPush, cloudPull, linkWith, linkCodeNew, storedRev: () => storedRev, NET, openFriends, renderFriends, tryBefriend, syncProfile, fetchFriends, netTick, parseInvite, inviteLink, inviteText, FRIEND_SAP, god: false, testAll: false, aiFrozen: false, G, save, FRUITS, ORDER,
   get state() { return G.state; },
   get SEASON() { return curSeason(); }, // v0.30.3: the current season of the series
   start: (t, mode) => startRun(t, true, mode), theme: () => boardTheme, themeIndex, THEMES, WEEKEND, EXAM, weekendGame, weekendOpen, dayKey, weekKey, xpLevel, PERKS, perkAt, perkKitchen, hasPerk, maxHearts, HAZ,
@@ -12441,7 +12442,7 @@ function tkLateScan() {
       if (!ready) { ready = true; ensureTourney(); if (save.tkLate && save.tkLate[key]) return; } // the week and day are current before the first payment (ensureTourney stores, so never between a payment and its card)
       if (tkLatePay(x.sku, key, acc)) paid++;
     });
-    if (acc.frag) addFragment(TEVENT[curEvent()].fruit, acc.frag); else if (paid || marked) store();
+    if (acc.frag) addFragment(toerEvFruit(curEvent()) /* v0.38.2 toer382 RF F3 */, acc.frag); else if (paid || marked) store();
     if (paid) { tkNotesShow(); try { if (G.state === 'shop') openShop(); else if (G.state === 'tourney') openTourney(); } catch (e) {} }
     return paid;
   }).catch(() => 0);
@@ -13932,7 +13933,7 @@ function starBarHTML() { // after Sterrenchef: the bar to the next star
 function brigadeHTML() { // the new sections between the Dagservice and the Menukaart
   const r = zaalRank(); let out = '';
   if (r >= 3) { const cur = hsActive();
-    out += `<div class="sec" id="zaal-hs"><h3>${ico('star')}Huisspecialiteit</h3><div class="small">${'' /* v0.37 WEG C8 (T3) */}Eén vaste speelbonus voor gewone pogingen (niet in duels, toernooien of de Jacht-bonusrun). Wisselen kan altijd tussen twee pogingen; geen enkele maakt je balk sneller.</div><div class="zhs">` +
+    out += `<div class="sec" id="zaal-hs"><h3>${ico('star')}Huisspecialiteit</h3><div class="small">${'' /* v0.37 WEG C8 (T3), v0.38.2 toer382 */}Eén vaste speelbonus voor gewone pogingen (niet in duels of toernooien). Wisselen kan altijd tussen twee pogingen; geen enkele maakt je balk sneller.</div><div class="zhs">` +
       Object.entries(HS).map(([k, h]) => { const ok = h.from <= r; return `<button type="button" class="btn${k === cur ? ' on' : ' ghost'}" data-zhs="${k}"${ok ? '' : ' disabled'} aria-pressed="${k === cur}"><b>${h.name}</b><small>${ok ? h.what : `vanaf ${RANKS[h.from].name}`}</small></button>`; }).join('') + '</div>' +
       (cur ? `<div class="small">${HS[cur].info}</div>` : '<div class="small zsoon">Kies er een: hij werkt vanaf je volgende poging.</div>') + '</div>'; }
   if (r >= 4) { const k = plankKind(), z = zaalRaw(), took = String((z && z.pd) || '') >= dayKey(), full = (save.boostStock[k] || 0) >= BOOST_SAP_CAP, due = plankDue();
@@ -15449,7 +15450,7 @@ const UX_T = {
   offerNewYes: ux2('Toon maar', 'Show me'), later: ux2('Later', 'Later'),
   offerFoot: ux2('Je vindt de rondleiding altijd terug achter het tandwiel.', 'You can always find the tour behind the gear.'),
   newKick: ux2('NIEUW IN DEZE VERSIE', 'NEW IN THIS VERSION'), newTitle: ux2('Wat is er nieuw?', "What's new?"),
-  newGang: ux2('Keukengangen:', 'Kitchen courses:'), newGangT: ux2('elke 5 levels een prijs, en stop je, dan krijg je je hartje terug.', 'a prize every 5 levels, and if you stop, your heart comes back.'),
+  newGang: ux2('Keukengangen:', 'Kitchen courses:'), newGangT: ux2('elke 5 levels een prijs, en stop je, dan krijg je je hartje terug (1 keer per dag).', 'a prize every 5 levels, and if you stop, your heart comes back (once a day).'), /* v0.38.2 hart382 H-D */
   newDuel: ux2('Duels:', 'Duels:'),
   newAds: ux2('Reclame:', 'Ads:'), newAdsT: (n => ux2(`een korte reclame na ${n === 1 ? 'een verloren hartje' : `elke ${n} verloren hartjes`} en na een keukengang, minstens 3 minuten ertussen; nooit met Plus of Reclamevrij.`, `a short ad after ${n === 1 ? 'a lost heart' : `every ${n} lost hearts`} and after a kitchen course, at least 3 minutes apart; never with Plus or Ad-free.`))(typeof AD_HEARTS_PER === 'number' ? AD_HEARTS_PER : 2), // review UP-7: both ad moments of D16; D31 (1 Dec): RECLAME's AD_HEARTS_PER (2)
   newKit: ux2('Je keuken:', 'Your kitchen:'), newKitT: ux2('maakt nu meer sap op hoog level.', 'makes more juice at high levels.'),
@@ -15504,7 +15505,7 @@ const UX_TOUR = [
     items: () => [
       uxI(['Levels', 'Levels'], ['Je volgende level. Een poging kost 1 hartje; je level blijft altijd bewaard.', 'Your next level. A run costs 1 heart; your level is always kept.'], [
         ['Elke 5 levels zijn een keukengang. Aan het einde kies je: doorspelen of stoppen.', 'Every 5 levels are a kitchen course. At its end you choose: keep playing or stop.'],
-        ['Stop je aan het einde van een keukengang, dan krijg je je hartje terug.', 'Stop at the end of a kitchen course and you get your heart back.'],
+        ['Stop je aan het einde van een keukengang, dan krijg je je hartje terug (1 keer per dag).', 'Stop at the end of a kitchen course and you get your heart back (once a day).'], /* v0.38.2 hart382 H-D */
         ['Na elke keukengang krijg je een blijvende bonus.', 'After every kitchen course you get a lasting bonus.'],
         ['Vanaf level 10 komt er om de 10 levels een keukengevaar bij. Je krijgt dan eerst uitleg.', 'From level 10 a new kitchen hazard joins every 10 levels. You get an explanation first.'],
         ['Om de 8 stappen komt een tussenspel. Daarin kun je niet doodgaan.', "Every 8 steps there is a minigame. You can't die in it."]]),
@@ -16489,7 +16490,7 @@ Object.assign(HOOK, { MG, MG_COL, MG_CARD_TXT, MG_ON_STARS, mgTier, mgStars, mgG
    V36.off('early') (HOOK.earlyOff, or an old page) gives the v0.33.3 knives (the first hazard and the rescue included). Everything is a top-level declaration (hoisted), so the
    anchored edits E1-E7 in the base code can call it; load-time calls use only KERN, TEKST, KAART and the base game. Internal names stay
    gang*; the player sees "keukengang" / "kitchen course" (D27). */
-var GANG = { GANG_SIZE: 5, GANG_PRIZE_X: 20, GANG_FULL_CARDS: 2, GANG_HEART_BACK: true, GANG_HEART_BACK_DAY: 0, GANG_CARD_FREE: false, GANG_BANNER_MS: 2500,
+var GANG = { GANG_SIZE: 5, GANG_PRIZE_X: 20, GANG_FULL_CARDS: 2, GANG_HEART_BACK: true, GANG_HEART_BACK_DAY: 1 /* v0.38.2 hart382 H-D: at most one heart back a day (gangHbOk) */, GANG_CARD_FREE: false, GANG_BANNER_MS: 2500,
   GANG_DOT_R: 2.6, GANG_DOT_GAP: 7.5, FRUIT_NOTE_MS: 2000, SPOT_GANG: { 'duel': 2, tourney: 4, chef: 5 }, /* v0.37 WEG V17: gang 3 shows no spotlight */ /* quoted key: old check 152 scans the source for a duel-ticket reward literal */ SPOT_ORDER: ['duel', 'tourney', 'chef'], /* v0.37 WEG V18 */
   SPOT_PER_DAY: 1, GOAL_ZAAL_FROM: 100, GANG_AD_SAFE_MS: 1000, EARLY_HAZ_FIRST: 8000, EARLY_HAZ_LESS: 2000, EARLY_HAZ_FULL_TO: 40, EARLY_EASE: [1.35, 1.35, 1.2, 1.1],
   EASE_RESCUE: true, RESCUE_SHORT_MS: 15000, RESCUE_AFTER: 3, RESCUE_EASE: 1.2, RESCUE_OK_MS: 30000, FRUIT_LV5_HONEST: true };
@@ -16853,7 +16854,7 @@ V36.br.gangAd = function (then) { // reclame's keukengang ad (ADS.gangEnd calls 
 V36.fill('help', 'gangen', 50, () => gangValOff() ? null : { id: 'gangen', after: 'doel', h: 'Keukengangen', items: GANG_HELP }); // own topic after Doel (TEKST API 2)
 var GANG_HELP = [['Wat:', `${GANG.GANG_SIZE} levels zijn een keukengang. Keukengang 1 = level 1 tot ${GANG.GANG_SIZE}.`],
   ['Aan het einde:', 'een nieuw bord en een blijvende bonus.'], ['Prijs:', `de eerste keer ${GANG.GANG_PRIZE_X} keer het level in sap (${GANG.GANG_PRIZE_X * GANG.GANG_SIZE} na level ${GANG.GANG_SIZE}).`],
-  ['Speel door of stop hier:', 'stop je, dan krijg je je bonussen zoals na een snee.'], ['Stop hier aan het einde:', 'je krijgt je hartje terug.'],
+  ['Speel door of stop hier:', 'stop je, dan krijg je je bonussen zoals na een snee.'], ['Stop hier aan het einde:', h382GangHelp() /* v0.38.2 hart382 H-D */],
   ['Stoppen kan altijd:', 'via de pauze krijg je je bonussen ook, alleen je hartje niet.']];
 
 // ---- CSS and the English layer
@@ -17368,15 +17369,15 @@ ADQ_PL.gangend = 'other'; // O13: the keukengang interstitial counts as adI_othe
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { ADS.gangBack(false); } catch (e) { console.error('v0.36 reclame gangBack: ' + e); } } });
 // ---- the heart bank (D29, H.3; D30): won hearts land up to HEART_BANK_X x maxHearts(); above it each is heartBankSap() sap
 function heartBankMax() { return rcOn('rcBank') ? HEART_BANK_X * maxHearts() : 0; } // 0 = no bank (off): TEKST's rows keep the v0.33 sentence
-function heartBankSap() { return heartSapPrice(0); }
+function heartBankSap() { return Math.min(HEART_BANK_SAP_MAX, heartSapPrice(0)); } /* v0.38.2 hart382 H2b: never more than buying the first heart of the day at low levels (300 / 500 / 1.000) */
 function heartBank(n) { n = Math.max(0, Math.floor(+n) || 0); if (!rcOn('rcBank') || plusActive()) return { got: n, conv: 0, sap: 0 }; // D30: with Plus every heart stays a heart
   const h = Math.max(0, Math.floor(+save.hearts) || 0), got = Math.min(n, Math.max(0, heartBankMax() - h)), conv = n - got; return { got, conv, sap: conv * heartBankSap() }; }
 function rcBank(n) { return heartBank(n); }
 function bankText(n, sap) { return n === 1 ? `1 hartje werd ${fmtSap(sap)} sap (je voorraad is vol)` : `${n} hartjes werden ${fmtSap(sap)} sap (je voorraad is vol)`; } // T15
 function rcFullLabel(n) { return rcOn('rcBank') ? bankText(n, n * heartBankSap()) : 'hartjes vol: 300 sap per hartje'; }
 function rcHeartSap() { return rcOn('rcBank') ? heartBankSap() : HEART_VALUE_SAP; }
-function rcT16() { return `Je voorraad hartjes was vol (${HEART_BANK_X} keer je maximum): elk gewonnen hartje daarboven werd sap, zoveel als een hartje kost in je prijsronde.`; }
-function rcT17() { return `Hartje: één poging extra. Gewonnen hartjes houd je tot ${HEART_BANK_X} keer je maximum, daarboven worden ze sap. Met Plus en van de betaalde Fruitpas blijven het altijd hartjes.`; }
+function rcT16() { return `Je hartjes waren vol: elk gewonnen hartje boven je maximum werd ${fmtSap(heartBankSap())} sap.`; } /* v0.38.2 hart382 T16: EN is an EN_RX rule of the HART382 block */
+function rcT17() { return 'Hartje: één poging extra. Gewonnen hartjes vullen je hartjes aan tot je maximum; daarboven wordt elk hartje sap. Met Plus en van de betaalde Fruitpas blijven het altijd hartjes.'; } /* v0.38.2 hart382 T17 */
 function shareOffer(nl) { const b = heartBank(1); return b.conv ? nl.replace('één hartje extra', `${fmtSap(b.sap)} sap (je voorraad hartjes is vol)`) : nl; } // T18a/b
 function rcShareGive() { const b = heartBank(1); save.hearts += b.got; save.sap += b.sap; store(); return b; } // E25: the share heart through the bank
 function rcShareEff(b) { return b.conv ? Object.assign(b.got ? { heart: b.got } : {}, { sap: b.sap, heartFull: b.conv }) : { heart: 1 }; }
@@ -17389,7 +17390,7 @@ const rcLst0 = lstHTML;
 lstHTML = function (items, cls) {
   try { if (Array.isArray(items) && rcOn('rcBank') && items.some(it => Array.isArray(it))) { const out = [];
     for (const it of items) { const r = Array.isArray(it) ? (typeof it[1] === 'function' ? it[1]() : it[1]) : null, m = typeof r === 'string' && RC_KEEP_RX.exec(r);
-      if (m) out.push([it[0], `vanaf ${m[1]} hartjes wordt elk gewonnen hartje sap.`], ['Altijd van jou:', 'gekochte hartjes, die van de betaalde Fruitpas en alle met Plus.']); else out.push(it); }
+      if (m) out.push([it[0], `vanaf ${m[1]} hartjes wordt elk gewonnen hartje sap.`], ['Altijd van jou:', 'hartjes die je met geld koopt, die van de betaalde Fruitpas en alle met Plus.' /* v0.38.2 hart382 H1a: Toernooiwinkel hearts go through the bank */]); else out.push(it); }
     items = out; } } catch (e) { console.error('v0.36 reclame lstHTML: ' + e); }
   return rcLst0(items, cls);
 };
@@ -17422,7 +17423,7 @@ V36.fill('ov', 'reclame', 40, ctx => {
   const el = $('#ov-ads'); ADS.ovAnn = false; if (!el || G.mode !== 'normal' || jachtRun() || G.gangQuiet) return; // INT review round 2 F1: a quiet stop (GANG, spec 1.4) renders its game-over hidden: no line, no announced ad (else RP-5 owed it to the next game-over)
   const lines = [], s = Math.round(PECH_MS / 1000);
   if (G.pechBack && rcOn('rcPech')) { const left = PECH_PER_DAY - pechDay().n; lines.push(`Pech! Binnen ${s} seconden gesneden op je hoogste level: je hartje is terug. ` + (left > 0 ? `(Nog ${left} keer vandaag.)` : '(Vandaag was dat de laatste keer.)')); }
-  else if (G.pechMiss && rcOn('rcPech')) lines.push(`Snel gesneden, maar je ${PECH_PER_DAY} Pech-hartjes van vandaag zijn op. Morgen weer.`);
+  else if (G.pechMiss && rcOn('rcPech')) lines.push(h382PechUsed('ov')); /* v0.38.2 hart382 H3b */
   else if (G.freeRun && rcOn('rcFree')) { const n = rcFreeLeft(); lines.push(n <= 0 ? `Je ${FREE_RUNS} gratis pogingen zijn op. Vanaf nu kost een poging een hartje; je krijgt er elk uur een terug.` : 'Gratis poging: deze kostte geen hartje.'); } // review RP-6: the count stays in the hearts row (T1) only
   if (rcAdComing()) { lines.push('Als je dit scherm verlaat, komt er eerst een korte reclame.'); ADS.ovAnn = true; }
   for (const t of lines) el.appendChild(rcOvLine(t)); if (lines.length) el.hidden = false;
@@ -17431,7 +17432,7 @@ V36.fill('ov', 'reclame', 40, ctx => {
 });
 V36.fill('hearts', 'reclame', 30, ctx => {
   const el = $('#hearts-ads'); if (!el || !rcOn('rcPech') || heartsUnlimited()) return; const p = pechDay(), left = PECH_PER_DAY - p.n, s = Math.round(PECH_MS / 1000);
-  el.appendChild(rcOvLine(left > 0 ? `Pech-hartje: binnen ${s} seconden gesneden op je hoogste level? Hartje terug, nog ${left} keer vandaag.` /* review RP-7: 2 lines at 360 px */ : `Je Pech-hartjes van vandaag zijn op (${PECH_PER_DAY} van ${PECH_PER_DAY}). Morgen weer.`)); el.hidden = false;
+  el.appendChild(rcOvLine(left > 0 ? `Pech-hartje: binnen ${s} seconden gesneden op je hoogste level? Hartje terug, nog ${left} keer vandaag.` /* review RP-7: 2 lines at 360 px */ : h382PechUsed('hearts') /* v0.38.2 hart382 H3b */)); el.hidden = false;
 });
 // ---- help: a third group in Hartjes en spelvormen (T10, T11a-c; T11c not with Plus / Reclamevrij)
 const RC_EN = {};
@@ -17441,7 +17442,7 @@ const RC_H = rcS('Gratis pogingen en reclame', 'Free runs and ads');
 const RC_HELP = [
   rcI('Gratis:', 'Free:', `je eerste ${FREE_RUNS} pogingen kosten geen hartje.`, `your first ${FREE_RUNS} runs cost no heart.`),
   rcI('Pech-hartje:', 'Bad-luck heart:', `binnen ${Math.round(PECH_MS / 1000)} seconden gesneden op je hoogste level? Je hartje komt terug.`, `cut within ${Math.round(PECH_MS / 1000)} seconds on your highest level? Your heart comes back.`),
-  rcI('Pech per dag:', 'Bad luck per day:', `hoogstens ${PECH_PER_DAY} keer.`, `at most ${PECH_PER_DAY} times.`),
+  rcI('Pech per dag:', 'Bad luck per day:', `hoogstens ${PECH_PER_DAY} keer.`, PECH_PER_DAY === 1 ? 'at most once.' : `at most ${PECH_PER_DAY} times.`), /* v0.38.2 hart382 H3b */
   rcI('Filmpjes:', 'Videos:', `${VIDEO_HEART_PER_DAY} per dag voor een hartje en ${VIDEO_CONT_PER_DAY} per dag voor Verder, apart geteld.`, `${VIDEO_HEART_PER_DAY} a day for a heart and ${VIDEO_CONT_PER_DAY} a day for Carry on, counted apart.`)];
 const RC_HELP_ADS = [
   rcI('Reclame:', 'Ads:', `niet in je eerste ${AD_AFTER_RUNS} pogingen.`, `not in your first ${AD_AFTER_RUNS} runs.`),
@@ -17455,21 +17456,21 @@ V36.fill('help', 'hartjes:reclame', 80, () => { if (!rcOn('rcFree') && !rcOn('rc
 rcS('Nog 1 gratis poging', '1 free run left');
 rcS('Gratis poging: deze kostte geen hartje.', 'Free run: this one cost no heart.');
 rcS(`Je ${FREE_RUNS} gratis pogingen zijn op. Vanaf nu kost een poging een hartje; je krijgt er elk uur een terug.`, `Your ${FREE_RUNS} free runs are used up. From now on a run costs a heart; you get one back every hour.`);
-rcS(`Snel gesneden, maar je ${PECH_PER_DAY} Pech-hartjes van vandaag zijn op. Morgen weer.`, `Cut quickly, but today's ${PECH_PER_DAY} bad-luck hearts are used up. More tomorrow.`);
-rcS(`Je Pech-hartjes van vandaag zijn op (${PECH_PER_DAY} van ${PECH_PER_DAY}). Morgen weer.`, `Today's bad-luck hearts are used up (${PECH_PER_DAY} of ${PECH_PER_DAY}). More tomorrow.`);
+rcS(h382PechUsed('ov'), h382PechUsed('ov', true)); /* v0.38.2 hart382 H3b */
+rcS(h382PechUsed('hearts'), h382PechUsed('hearts', true)); /* v0.38.2 hart382 H3b */
 rcS(`Een korte reclame nadat je ${RC_LOST_NL} verloor; in de app ongeveer 15 seconden. Nooit terwijl je speelt.`, `A short ad after you lost ${RC_LOST_EN}; about 15 seconds in the app. Never while you play.`); // D31
 rcS('Een korte reclame na een keukengang; in de app ongeveer 15 seconden. Daarna speel je verder waar je was.', 'A short ad after a kitchen course; about 15 seconds in the app. Then you carry on where you were.');
 rcS('Een korte reclame na een keukengang; in de app ongeveer 15 seconden. Nooit terwijl je speelt.', 'A short ad after a kitchen course; about 15 seconds in the app. Never while you play.');
 rcS('Een korte reclame; in de app ongeveer 15 seconden. Nooit terwijl je speelt.', 'A short ad; about 15 seconds in the app. Never while you play.');
 rcS('Na deze kaart komt eerst een korte reclame.', 'A short ad plays after this card.');
 rcS('Als je dit scherm verlaat, komt er eerst een korte reclame.', 'A short ad plays first when you leave this screen.');
-rcS(rcT16(), `Your heart stock was full (${HEART_BANK_X} times your maximum): every won heart above it became juice, as much as a heart costs in your price round.`);
-rcS(rcT17(), `Heart: one extra run. Won hearts are yours up to ${HEART_BANK_X} times your maximum; above that they become juice. With Plus and from the paid Fruit Pass they always stay hearts.`);
+/* v0.38.2 hart382 T16: rcT16 names the live sap; its English is an EN_RX rule of the HART382 block */
+rcS(rcT17(), 'Heart: one extra run. Won hearts fill your hearts up to your maximum; above that each heart becomes juice. With Plus and from the paid Fruit Pass they always stay hearts.'); /* v0.38.2 hart382 T17 */
 rcS('Hartje: één poging extra. Je houdt het altijd, ook boven je maximum.', 'Heart: one extra run. You always keep it, also above your maximum.');
 rcS('Je hartjes waren vol: elk hartje dat niet paste, kreeg je als 300 sap.', 'Your hearts were full: every heart that did not fit came as 300 juice.');
 rcS('Sap voor delen vandaag gekregen. Morgen weer.', 'Sharing juice received today. Again tomorrow.');
 rcS('De Bar: je beloning van vandaag', "The Bar: today's reward"); rcS('De Gouden Zaal: je beloning van vandaag', "The Golden Room: today's reward");
-rcS('Altijd van jou:', 'Always yours:'); rcS('gekochte hartjes, die van de betaalde Fruitpas en alle met Plus.', 'bought hearts, paid Fruit Pass hearts and all hearts with Plus.');
+rcS('Altijd van jou:', 'Always yours:'); rcS('hartjes die je met geld koopt, die van de betaalde Fruitpas en alle met Plus.', 'hearts you buy with money, paid Fruit Pass hearts and all hearts with Plus.'); /* v0.38.2 hart382 H1a */
 Object.assign(EN, RC_EN); TR_MEMO.clear();
 EN_RX.unshift(
   [/^Nog (\d+) gratis pogingen$/, m => `${m[1]} free runs left`],
@@ -21744,6 +21745,766 @@ EN_RX.unshift( // v0.38.1 fix381: in front of every older rule (the older "Nog N
 TR_MEMO.clear();
 HOOK.F381 = { next: f381Next, badge: f381Badge, zMedal: f381ZMedal, card: f381Card, fsStars: f381FsStars, fsShow: f381FsShow, fsPaint: f381FsPaint, kkMr: f381KkMrHTML, star: f381StarSVG, xpTail: f381XpTail, T: F381_T, MEDALS: F381_MEDALS, AT: F381_AT };
 /* v0.38.1 FIX381 BLOCK END */
+/* v0.38.2 TOER382 BLOCK BEGIN: the tournament is only De Grote Redding (S/v0382/DECISIONS.md T1-T5; Pieter: Sapstorm, De Lange Nacht, Chefs Estafette
+   and Jacht op de Gouden Vork disappear completely). The rule itself is one line inside the PZCUT block (patch-toer382.py, identical in
+   native/tourney/index.js): from PZ_CUT (2026-W49) on every week is 'fruitpuzzel'; the weeks before PZ_CUT keep their 4-cycle event. This
+   block only changes what the player reads: the Toernooi screen's next-week line, the help, the tour card, the gang spotlight, the four old
+   event fruits (they stay, from the Toernooiwinkel), the kitchen lines that named the Jacht bonus run; and closeTourneyWeek's event of a week
+   this device played on v0.38.1 (toerWeekEv). The old events' code stays dormant: no week maps to it. No save field.
+   Review fix (v0.38.2 toer382 RF): a v0.38.1 old-event score of the current week keeps its participation (rounds, milestones: the streak goes on,
+   nothing is paid twice) with one toast (F1/P1); the fifth-milestone fragment goes to the first tournament fruit you do not own yet, Blokbes first
+   (F3); the pz:new spotlight and the update-card line say "elke week" (P2); "Toernooifruit" instead of "Evenementsfruit" (P3); the help heading
+   "Zo werkt het" (P4); the next-week block repeats no fruit card and drops "Te verdienen" when every tournament fruit is yours (P5).
+   Follow-up (v0.38.2 toer382 TF): the start button keeps "1 ticket" on one line at 320 px (TF1, review P7); a start in the Monday 00:00-07:00
+   window that drops last week's waiting round says so with PUZZEL's toast (TF2, review TT-5). */
+const TOER = Object.freeze({ OLD: Object.freeze(['sapstorm', 'nacht', 'estafette', 'jacht']), // the four events that are gone (their fruits stay)
+  NEXT_NL: 'weer De Grote Redding', NEXT_EN: 'The Great Rescue again',
+  NEXT_SM: 'Elke week nieuwe borden, dezelfde regels.', NEXT_SM_EN: 'New boards every week, the same rules.',
+  SPOT: 'Elke week De Grote Redding.', SPOT_EN: 'The Great Rescue every week.',
+  NOT_IN: 'duels en toernooien.', NOT_IN_EN: 'duels and tournaments.',
+  SHOP_NL: 'Uit het toernooi.', SHOP_EN: 'From the tournament.', /* RF F3: the fifth milestone gives these fragments again (after the Blokbes) */
+  KEPT: 'Het toernooi is nu elke week De Grote Redding. Je reeks loopt door, je score begint opnieuw.', KEPT_EN: 'The tournament is now The Great Rescue every week. Your streak goes on, your score starts again.',
+  PZNEW: 'Elke week in het Toernooi: wissel fruit, red het van het mes. Twintig zetten, je beste ronde telt.', PZNEW_EN: 'Every week in the Tournament: swap fruit, save it from the knife. Twenty moves, your best round counts.',
+  NEW37: 'elke week in het Toernooi. Wissel fruit en red het van het mes.', NEW37_EN: 'every week in the Tournament. Swap fruit and save it from the knife.',
+  BTN: 'Speel een ronde · 1\u00a0ticket', BTN_EN: 'Play a round · 1\u00a0ticket' }); // TF1: "1 ticket" never splits over two lines (320 px)
+const TOERS = { kept: 0, toast: '', back: 0 }; // RF F1: this session restored a v0.38.1 participation; TF2: the button dropped a waiting round of last week (tests read HOOK.toer.state)
+const TOER_BACK = 'Je ronde van vorige week was niet af: je ticket is terug.'; // TF2: PUZZEL's own W2 toast (its English text is PUZZEL's too)
+function toerOnly() { try { return wkAbs(weekKey()) >= wkAbs(PZ_CUT); } catch (e) { return true; } } // the Redding-only era (always, outside a test pzCut)
+function toerOldEv(k) { return wkAbs(k) < wkAbs(PZ_CUT) ? eventOfWeek4(k) : EV5[(wkAbs(k) - wkAbs(PZ_CUT)) % 5]; } // the v0.38.1 rule (history only)
+function toerWeekEv(t) { // closeTourneyWeek: the event of the week that ended. A v0.38.1 device that played e.g. Sapstorm in 2026-W50 and updates
+  // in a later week closes that week with the event it played (t.ev, still last week's at this point: PUZZEL's W2 resets it after the base)
+  const k = t && t.week, e = eventOfWeek(k);
+  try { const ev = t.ev; if (e === 'fruitpuzzel' && TOER.OLD.includes(ev) && wkAbs(k) >= wkAbs(PZ_CUT) && ev === toerOldEv(k)) return ev; } catch (x) {}
+  return e; }
+// ---- RF F1/P1: a v0.38.1 device that played an old event this week (e.g. Sapstorm in 2026-W50) and updates in the same week: PUZZEL's W2 guard
+// resets that score (it is no Redding score) and with it rounds and milestones, so the week would close as not played (streak 0) and milestones 1-5
+// could pay a second time. The participation stays: rounds and milestones as they were, the Redding best starts at 0; one toast says so.
+{ const base = ensureTourney; ensureTourney = function () { let keep = null;
+  try { const t = TS(); if (t.week === weekKey() && t.pzWeek === t.week && TOER.OLD.includes(t.ev) && t.ev === toerOldEv(t.week) && curEvent() === 'fruitpuzzel' && (t.rounds > 0 || (t.ev === 'jacht' && t.vorken > 0)))
+    keep = { rounds: Math.max(1, t.rounds), miles: t.miles }; } catch (e) {}
+  const t = base.apply(this, arguments);
+  if (keep && t.rounds < keep.rounds) { t.rounds = keep.rounds; t.miles = Math.max(t.miles, keep.miles); TOERS.kept++; store(); TOERS.toast = TOER.KEPT; try { pzToast(TOER.KEPT); } catch (e) {} }
+  return t; }; }
+// ---- TF2 (v0.38.2 toer382 TF, review TT-5): every week is now a Redding week, so between local Monday 00:00 and the 07:00 ticket reset the start
+// button leads to pzPlay while last week's unfinished round still waits in t.pz (PUZZEL W2). pzPlay gives its ticket back and starts the new round
+// at once (unchanged), but said nothing: the round the player left on Sunday was gone without a word. The same toast as W2 after 07:00 now says it.
+{ const base = pzPlay; pzPlay = function () { let old = false; try { const t = ensureTourney(); old = !!t.pz && t.pz.week !== t.week; } catch (e) {}
+  const r = base.apply(this, arguments);
+  try { const t = TS(); if (old && (!t.pz || t.pz.week === t.week)) { TOERS.back++; TOERS.toast = TOER_BACK; pzToast(TOER_BACK); } } catch (e) {}
+  return r; }; }
+// ---- RF F3: the fruit of a Redding fragment (the fifth milestone, a paid Weekpas, a late Weekpas payment): the Blokbes, and once it is yours the
+// first old tournament fruit you do not own yet (Gouden Perzik, Nachtbes, Regenboogkiwi, Vorkvrucht); all yours: the Blokbes (as in v0.38.1)
+function toerFragFruit() { const L = [TEVENT.fruitpuzzel.fruit].concat(TOER.OLD.map(e => TEVENT[e].fruit)); return L.find(k => FRUITS[k] && !save.owned.includes(k)) || TEVENT.fruitpuzzel.fruit; }
+function toerEvFruit(ev) { return ev === 'fruitpuzzel' ? toerFragFruit() : TEVENT[ev].fruit; } // patch-toer382.py F1-F4 (the weeks before the cut keep their own fruit)
+{ const base = tourneyExtras; tourneyExtras = function (ev, E, t, nextEv) { // the prize strips name that fruit; next week's card would repeat this week's (P5)
+  if (ev === 'fruitpuzzel' && E) { E = Object.assign({}, E, { fruit: toerFragFruit() }); if (toerOnly()) nextEv = null; } return base.call(this, ev, E, t, nextEv); }; }
+// ---- the four old event fruits: they stay (fragments from the Toernooiwinkel); their trait and sheet name the shop, not a gone event
+const TOER_TRAIT_RX = /^Alleen via het Keukentoernooi \((Sapstorm|De Lange Nacht|Chefs Estafette|Jacht op de Gouden Vork)\)\. /; // -> "Uit het toernooi. <ability>" (RF F3/P6)
+for (const k of Object.keys(FRUITS)) { const f = FRUITS[k], t0 = f && typeof f.trait === 'string' ? f.trait : ''; if (!f || !TOER.OLD.includes(f.event) || !TOER_TRAIT_RX.test(t0)) continue;
+  const t1 = t0.replace(TOER_TRAIT_RX, TOER.SHOP_NL + ' '); f.trait = t1;
+  if (EN[t0] && !EN[t1]) EN[t1] = String(EN[t0]).replace(/^Only through the Kitchen Tournament \([^)]*\)\. /, TOER.SHOP_EN + ' '); }
+function toerPriceTxt(k, f) { // #detail-price of a fruit that is not yours yet and comes from the tournament (patch-toer382.py P1)
+  const n = Math.min(3, TS().fragments[k] || 0);
+  if (!TOER.OLD.includes(f.event)) return `Alleen via het Keukentoernooi: ${TEVENT[f.event].name}. Fragmenten: ${n}/3 (de vijfde mijlpaal of de Toernooiwinkel).`;
+  const it = TOURNEY_SHOP.find(x => x.id === 'fragment:' + k); return `Fragmenten: ${n}/3 (de vijfde mijlpaal of de Toernooiwinkel, ${it ? it.munt : 6} Toernooimunten per fragment).`; } // RF F3/P6: the trait already says where it comes from
+// ---- Toernooi: next week is De Grote Redding again (the prize strip of tourneyExtras stays). TF1 (v0.38.2 toer382 TF, review P7): the start
+// button's label keeps "1 ticket" together (a no-break space), so at 320 px it no longer wraps as "Speel een ronde · 1 / ticket"
+const TOER_BTN_RX = /^(Speel een ronde|Play a round) · 1 ticket$/; // the base label (NL, or EN when the base already translated it)
+{ const base = openTourney; openTourney = function () { const r = base.apply(this, arguments);
+  try { if (toerOnly() && curEvent() === 'fruitpuzzel') { const s = document.getElementById('tsec-next'), t = TS(); if (s) { const h = s.querySelector('h3'), sm = s.querySelector('.small');
+    if (h) h.textContent = 'Volgende week: ' + TOER.NEXT_NL;
+    const fk = toerFragFruit(), earn = save.owned.includes(fk) ? '' : ` Te verdienen: ${FRUITS[fk].name}.`; // RF P5: nothing to earn once every tournament fruit is yours
+    if (sm) sm.textContent = `${TOER.NEXT_SM}${earn} Vier weken op rij meedoen geeft 2.000 sap en 2 Toernooimunten (nu ${t.streak} van 4).`;
+    if (lang === 'en') trTree(s); }
+    const b = document.getElementById('btn-tourney-play'); if (b && TOER_BTN_RX.test(b.textContent)) { b.textContent = TOER.BTN; if (lang === 'en') trTree(b); } } // TF1 (not "Ga verder")
+  } catch (e) { console.warn('v0.38.2 toer382 openTourney', e); }
+  return r; }; }
+// ---- help: Toernooi names only the Redding (after PUZZEL's patch, order 60); every topic loses the Jacht bonus run
+const TOER_HELP_R = () => tkI('De Grote Redding:', 'The Great Rescue:', `wissel fruit, drie op een rij is gered; ${PZCORE.C.MOVES} zetten, je beste ronde telt.`, `swap fruit, three in a row are saved; ${PZCORE.C.MOVES} moves, your best round counts.`);
+const TOER_HELP_M = () => tkI('Vijfde mijlpaal:', 'Fifth milestone:', 'een fragment van een toernooifruit dat je nog mist, eerst de Blokbes.', 'a fragment of a tournament fruit you still lack, Blockberry first.'); // RF F3 (two lines at 360 px, smoke 864)
+helpTopicSet('toernooi:toer382', () => toerOnly() ? { sum: tkS('Elke week (maandag 7 u tot zondag 23 u) De Grote Redding.', 'Every week (Monday 7 am to Sunday 11 pm) The Great Rescue.'),
+  groups: [{ h: tkS('Zo werkt het', 'How it works') /* RF P4 */, items: [TOER_HELP_R(), TOER_HELP_M()] }],
+  slot: '<button class="btn" type="button" id="help-pzprac">Probeer de oefenplank</button>' } : {}, 70);
+const TOER_LEAD = { 'Niet in:': ['Not in:'], 'Nooit in:': ['Never in:'] }; // keuken (WEG-A's lead swaps): "duels, toernooien of de Jacht-bonusrun." -> "duels en toernooien."
+function toerItems(L) { L = lstTxt(L); if (!Array.isArray(L)) return L; const out = [];
+  for (const it of L) { if (Array.isArray(it) && it[0] === 'Gouden vorken:') continue; // TEKST keuken: the forks fell only in the Jacht bonus run
+    if (Array.isArray(it) && TOER_LEAD[it[0]] && typeof lstTxt(it[1]) === 'string' && /Jacht-bonusrun/.test(lstTxt(it[1]))) { out.push(tkI(it[0], TOER_LEAD[it[0]][0], TOER.NOT_IN, TOER.NOT_IN_EN)); continue; }
+    out.push(it); }
+  return out; }
+function toerGroups(G) { G = lstTxt(G); return Array.isArray(G) ? G.map(g => g && typeof g === 'object' && !Array.isArray(g) && g.items !== undefined ? Object.assign({}, g, { items: toerItems(g.items) }) : g) : G; }
+{ const base = helpTopics; helpTopics = function () { const T = base.apply(this, arguments);
+  try { for (const t of T) { if (t.items !== undefined) t.items = toerItems(t.items); if (t.groups !== undefined) t.groups = toerGroups(t.groups); if (t.more !== undefined) t.more = toerGroups(t.more);
+    if (Array.isArray(t.add)) t.add = t.add.map(a => a && typeof a === 'object' && !Array.isArray(a) && a.items !== undefined ? Object.assign({}, a, { items: toerItems(a.items) }) : a).filter(a => !(Array.isArray(a) && a[0] === 'Gouden vorken:')); } }
+  catch (e) { console.warn('v0.38.2 toer382 help', e); }
+  return T; }; }
+// ---- the first-start tour's Toernooi card and the gang spotlight
+{ const T0 = UX_TOUR.find(T => T && T.tab === 'play' && typeof T.items === 'function'); if (T0) { const base = T0.items; T0.items = function () { const L = base.apply(this, arguments);
+  return toerOnly() && Array.isArray(L) ? L.map(it => it && it.b === 'Toernooi' ? Object.assign({}, it, { t: ux2(`Elke week De Grote Redding. Elke dag ${TICKETS_FREE} gratis tickets.`, `The Great Rescue every week. ${TICKETS_FREE} free tickets every day.`) }) : it) : L; }; }
+  else console.warn('v0.38.2 toer382: tour card Spelen missing'); }
+{ const base = wegTourEv; wegTourEv = function () { return toerOnly() ? ux2(`Een puzzel: wissel fruit, drie op een rij is gered. ${PZCORE.C.MOVES} zetten, je beste ronde telt.`, `A puzzle: swap fruit, three in a row are saved. ${PZCORE.C.MOVES} moves, your best round counts.`) : base.apply(this, arguments); }; }
+{ const base = gangSpotLines; gangSpotLines = function (m) { const L = base.apply(this, arguments); return m === 'tourney' && toerOnly() && Array.isArray(L) ? L.map(x => x === 'Elke week een ander toernooi.' ? TOER.SPOT : x) : L; }; }
+// ---- RF P2: the pz:new spotlight (PUZZEL, players who played the tournament before) and the update-card line say "elke week", not "een puzzelweek"
+{ const d = typeof uxDerived !== 'undefined' && Array.isArray(uxDerived) ? uxDerived.find(x => x && x.key === 'pz:new') : null;
+  if (d) { const b = d.specFn; d.specFn = function () { const s = b.apply(this, arguments); if (s && typeof s === 'object' && toerOnly()) s.lead = TOER.PZNEW; return s; }; } else console.warn('v0.38.2 toer382: pz:new spotlight missing'); }
+V36.fill('new37', 'puzzel', 20, () => toerOnly() ? 'De Grote Redding: ' + TOER.NEW37 : 'De Grote Redding: een nieuwe puzzelweek in het Toernooi. Wissel fruit en red het van het mes.');
+// ---- the kitchen: the Menukaart line of FIX381 (the Huisspecialiteit line is an anchored edit, P3)
+if (typeof F381_T === 'object' && F381_T && typeof F381_T.menu1 === 'string') F381_T.menu1 = F381_T.menu1.replace(' (niet in duels, toernooien of de Jacht-bonusrun).', ' (niet in duels of toernooien).');
+// ---- English (fixed texts through TX; the sheet's price line through EN_RX in front of the older rules)
+TX({ [TOER.NEXT_NL]: TOER.NEXT_EN, [TOER.NEXT_SM]: TOER.NEXT_SM_EN, [TOER.SPOT]: TOER.SPOT_EN, [TOER.NOT_IN]: TOER.NOT_IN_EN,
+  'Per medaille groeit je balk 5% sneller en krijg je 10% meer sap in gewone pogingen met dat fruit (niet in duels of toernooien). De Drakenbowl geeft pluimen, maar geen speelbonus.': 'Each medal fills your bar 5% faster and gives 10% more juice in normal runs with that fruit (not in duels or tournaments). The Dragon bowl gives compliments, but no play bonus.',
+  'Eén vaste speelbonus voor gewone pogingen (niet in duels of toernooien). Wisselen kan altijd tussen twee pogingen; geen enkele maakt je balk sneller.': 'One fixed play bonus for normal runs (not in duels or tournaments). You can switch between any two runs; none of them fills your bar faster.',
+  [`Elke week De Grote Redding. Elke dag ${TICKETS_FREE} gratis tickets.`]: `The Great Rescue every week. ${TICKETS_FREE} free tickets every day.`,
+  [`Een puzzel: wissel fruit, drie op een rij is gered. ${PZCORE.C.MOVES} zetten, je beste ronde telt.`]: `A puzzle: swap fruit, three in a row are saved. ${PZCORE.C.MOVES} moves, your best round counts.`,
+  [TOER.KEPT]: TOER.KEPT_EN, [TOER.BTN]: TOER.BTN_EN /* TF1 */, [TOER.PZNEW]: TOER.PZNEW_EN, ['De Grote Redding: ' + TOER.NEW37]: 'The Great Rescue: ' + TOER.NEW37_EN, [TOER.NEW37]: TOER.NEW37_EN, // RF (KERN37 splits 'Lead: text')
+  'Toernooifruit compleet': 'Tournament fruit complete', 'Munten verdien je alleen in het toernooi. Toernooifruit:': 'You earn coins only in the tournament. Tournament fruit:' });
+EN_RX.unshift([/^Fragmenten: (\d)\/3 \(de vijfde mijlpaal of de Toernooiwinkel, (\d+) Toernooimunten per fragment\)\.$/, m => `Fragments: ${m[1]}/3 (the fifth milestone or the Tournament shop, ${m[2]} Tournament coins per fragment).`],
+  [/^Munten verdien je alleen in het toernooi\. Toernooifruit: (.+)\.$/, m => `You earn coins only in the tournament. Tournament fruit: ${m[1].split(' · ').map(x => x.replace(/^(.+) (\d\/3)$/, (a, n, f) => tr(n) + ' ' + f)).join(' · ')}.`], // RF P3
+  [/^Elke week nieuwe borden, dezelfde regels\. Vier weken op rij meedoen geeft 2\.000 sap en 2 Toernooimunten \(nu (\d) van 4\)\.$/, m => `${TOER.NEXT_SM_EN} Four weeks in a row give 2,000 juice and 2 Tournament coins (now ${m[1]} of 4).`]); // RF P5
+Object.assign(HOOK, { toer: { TOER, only: () => toerOnly(), oldEv: k => toerOldEv(k), weekEv: t => toerWeekEv(t), gangLines: m => gangSpotLines(m), priceTxt: (k, f) => toerPriceTxt(k, f || FRUITS[k]),
+  state: TOERS, fragFruit: () => toerFragFruit(), miles: (ev, best) => tourneyMiles(ev, best), ensure: () => ensureTourney(), close: t => closeTourneyWeek(t),
+  pzNew: () => { const d = uxDerived.find(x => x && x.key === 'pz:new'); return d ? d.specFn() : null; } } }); // tests
+/* v0.38.2 TOER382 BLOCK END */
+/* v0.38.2 KAT382 BLOCK BEGIN (S/v0382/DECISIONS.md K1-K6; tools/v038/kat382): the Fruitmarkt is played with the Fruitkatapult: tap a crate = 1 piece loaded, tap a customer = the loaded pieces that customer still wants fly there (always land), or pull the catapult back and let go (a shot that lands in a bowl pays KAT_RAAK); combo on every third customer in a row. Pay = KRCORE.give / finish and payKU, unchanged. */
+// ---- v0.38.2 KAT382 rules (KATCORE): the Fruitkatapult control of the Fruitmarkt, pure and shared by the game and the Node sims
+// (kat-sim.cjs loads this file next to KRCORE). S/v0382/DECISIONS.md K1-K6, S/wereld/DESIGN-wereld.md 7. No DOM, no clock, no random of its own.
+// The market's money rules stay KRCORE's: every piece is booked by KRCORE.give (one customer at a time: giveTo), the market ends in KRCORE.finish
+// and pays through KRCORE.payKU. KATCORE only decides WHICH piece goes to WHOM and WHEN: the queue (s.carry, as before: the pieces that left
+// their crate and are not sold), the catapult's cycle, the assisted shot, the manual shot, the combo and "Raak!". With the combo at x1 and no
+// Raak every give is the old arithmetic on the unchanged s.price (pay parity, smoke 1639 and kat-sim.cjs parity).
+var KR_GEO = {   // K5: ONE table for what is drawn and what is hit (board units, 360 wide). A box is { x, y, w, h } around its centre;
+  HIT: 1.3,      // the touch box is HIT x the drawn box around the same centre (katBox / katHit). 44 css px at 320 px wide = 49.5 units.
+  crate: { w: 84, h: 58 }, crateRek: 1.2,                // a crate button; Fruitrek: x1.2 (drawn and hit)
+  crateX: { 1: [180], 2: [100, 260], 3: [70, 180, 290] }, crateUp: 78,   // crate centres: y = min(kassa.y + KR_DIST, H - crateUp), the old rule
+  spot: { w: 76, h: 86, dy: 22 },                        // a customer with wish bubble and bowl: centre y = yT + dy
+  spotX: { 1: [180], 2: [110, 250], 3: [70, 180, 290] },
+  bowl: { w: 46, h: 16, dy: 47 },                        // the bowl on the counter under its customer (drawn inside the spot box; the aim point)
+  cat: { w: 84, h: 110, dy: 15, up: 118 },               // the catapult with the fruit that works it: pivot (180, crate.y - up), box centre + dy
+  cup: { dy: 30 }, pivot: { dy: -4 }, park: { dy: 40 },  // the cup at rest, the arm's pivot, and where the run's fruit waits (below the cup, + its radius)
+  rail: { dy: -32, pitch: 16, w: 76, h: 40 },            // the queue pips on the frame; a tap on the rail (w x h at least, around its centre; HIT x as everywhere) gives the newest free piece back
+  bank: { y: -30, h: 14 }                                // K4 (v0.39, the awning bank shot): kept as a number only, nothing is drawn or hit
+};
+var KATCORE = (function (K) {
+  const KC = K.C, G = KR_GEO;
+  const C = {   // knobs (not frozen, like KRCORE.C: the smoke and the sims set a value and put it back)
+    KAT_SPOTS: [1, 2, 3], KAT_MID_TO: 4,   // customers at once: the first market ever 1, keukengang <= KAT_MID_TO two, later three (DESIGN 7)
+    KAT_FLOW: [0.7, 0.9, 1],     // the time to the next customer x this with 1 / 2 / 3 places at the counter (sims: ECONOMY.md 2 and 4)
+    KAT_SHOT_MS: 1000,      // the catapult's cycle: one piece per release, the next release this long after the last (Fruitrek: x KR_REK 0.72)
+    KAT_FLY_MS: 350,        // the arc to the bowl (drawing and sound only: a piece is booked at its release, so a shot always lands)
+    KAT_MISS_MS: 900,       // a manual shot that snaps to nobody: the piece rolls back into the cup, the catapult waits (time cost only)
+    KAT_COMBO: [[3, 1.1], [6, 1.2], [9, 1.3]],   // K3: orders completed in a row without a customer walking off -> the piece price x this
+    KAT_COMBO_HOLD: 0,      // 0 = every third customer in a row pays the bonus (x1.1 the 3rd, x1.2 the 6th, x1.3 the 9th, 12th, ...); 1 = the factor holds from there on
+    KAT_RAAK: 1.1,          // K3: a manual shot that snapped ("Raak!"): that piece x this
+    KAT_TAP: 12,            // a press on the catapult that moved less than this is a tap (on its rail: the newest free piece back to its crate; elsewhere: a hint, review fix F7)
+    KAT_PULL_MIN: 26, KAT_PULL_MAX: 92,   // a pull shorter than MIN is no shot (cancel); the arm follows up to MAX
+    KAT_CONE: 30,           // the whole snap cone in degrees around the line to a bowl (K4: the Werkplaats may widen it in v0.39)
+    KAT_SWAY: 14, KAT_SWAY_MS: 2100,      // the Pan's bowl sways +-SWAY units (manual shot only; never with calm motion)
+    KAT_RANGE: [120, 330],  // an unsnapped arc reaches this far at the shortest / the longest pull
+    KAT_RUNNER_FREE: 1,     // Kriek and Opa Rozijn may bring a kind that is loaded in the catapult (the old rule kept them off the basket's kinds)
+    KAT_BANK: 1.05          // K4 (v0.39): the awning bank shot's factor; not used in v0.38.2
+  };
+  const rekOf = s => (s.up && s.up.rek ? KC.KR_REK : 1);
+  function spotsFor(g, first) { return first ? C.KAT_SPOTS[0] : g <= C.KAT_MID_TO ? C.KAT_SPOTS[1] : C.KAT_SPOTS[2]; }
+  // ---- a session: KRCORE.newSession with the spot count of this market, then the catapult's own state k
+  function newSession(o) {   // o = KRCORE.newSession's argument + { first }; returns s with s.kat = k
+    const n = spotsFor(o.g || 5, o.first != null ? !!o.first : !!o.easy), s0 = KC.KR_SPOTS, a0 = KC.KR_START;
+    let s; try { KC.KR_SPOTS = n; KC.KR_START = Math.min(a0, n); s = K.newSession(o); } finally { KC.KR_SPOTS = s0; KC.KR_START = a0; }
+    return attach(s, o.H || 700);
+  }
+  function attach(s, H) {   // the catapult's state on a KRCORE session (the game: after kraamStart built s)
+    const n = s.spots.length, yT = s.kassa.y - 92, cy = Math.min(s.kassa.y + KC.KR_DIST, H - G.crateUp), xs = G.crateX[s.crates.length] || G.crateX[3];
+    s.crates.forEach((c, i) => { c.x = xs[i]; c.y = cy; });   // the crates stay at the bottom: the Fruitrek no longer moves them (it makes them bigger)
+    const fl = C.KAT_FLOW[n - 1] || 1; s.arriveMs = s.arriveMs * fl; s.nextArrive = s.nextArrive * fl;   // fewer places at the counter: the next customer comes sooner
+    const k = { n, yT, H, cat: { x: 180, y: cy - G.cat.up }, spotX: (G.spotX[n] || G.spotX[3]).slice(), rl: 0, rlTop: 0, todo: [], combo: 0, mult: 1, p0: s.price, ev: [], evRef: null, evI: 0,
+      shots: 0, raak: 0, miss: 0, auto: 0, last: null, best: 0, sway: 1, wait: false, hold: false };   // hold: the arm is in the player's hand (a manual pull): planned releases wait
+    s.kat = k; return s;
+  }
+  // ---- geometry: the drawn box of a thing, and what a point hits (the nearest thing whose HIT x box holds the point)
+  function box(s, kind, i) {
+    const k = s.kat;
+    if (kind === 'crate') { const c = s.crates[i], f = s.up && s.up.rek ? G.crateRek : 1; return c ? { x: c.x, y: c.y, w: G.crate.w * f, h: G.crate.h * f } : null; }
+    if (kind === 'spot') return i >= 0 && i < k.n ? { x: k.spotX[i], y: k.yT + G.spot.dy, w: G.spot.w, h: G.spot.h } : null;
+    if (kind === 'bowl') return i >= 0 && i < k.n ? { x: k.spotX[i], y: k.yT + G.bowl.dy, w: G.bowl.w, h: G.bowl.h } : null;
+    if (kind === 'cat') return { x: k.cat.x, y: k.cat.y + G.cat.dy, w: G.cat.w, h: G.cat.h };
+    if (kind === 'rail') return { x: k.cat.x, y: k.cat.y + G.rail.dy, w: Math.max(G.rail.w, s.cap * G.rail.pitch + 12), h: G.rail.h };   // review fix F7: the loaded pieces' rail (inside the catapult's box)
+    return null;
+  }
+  function hit(s, p) {   // { kind: 'crate' | 'spot' | 'cat', i } or null
+    let best = null, bd = 1e9; const tryB = (kind, i) => { const b = box(s, kind, i); if (!b) return; const dx = Math.abs(p.x - b.x) / (b.w * G.HIT / 2), dy = Math.abs(p.y - b.y) / (b.h * G.HIT / 2), d = Math.max(dx, dy);
+      if (d <= 1 && d < bd) { bd = d; best = { kind, i }; } };
+    for (let i = 0; i < s.crates.length; i++) tryB('crate', i);
+    for (let i = 0; i < s.kat.n; i++) tryB('spot', i);
+    tryB('cat', 0); return best;
+  }
+  function bowlAt(s, i, t, calm) {   // the aim point of spot i; the Pan's bowl sways (t = the session clock)
+    const k = s.kat, c = s.spots[i], b = box(s, 'bowl', i); let dx = 0;
+    if (c && c.type === 'pan' && !calm && k.sway) dx = Math.sin((t / C.KAT_SWAY_MS + c.id * 0.37) * 2 * Math.PI) * C.KAT_SWAY;
+    return { x: b.x + dx, y: b.y };
+  }
+  // ---- the queue = s.carry (load order); a piece with a release already planned is 'booked'
+  const count = (a, v) => { let n = 0; for (const x of a) if (x === v) n++; return n; };
+  const bookedOf = (k, kind) => { let n = 0; for (const o of k.todo) if (o.kind === kind) n++; return n; };
+  function freeQueue(s) { const k = s.kat, used = {}, out = []; for (const o of k.todo) used[o.kind] = (used[o.kind] || 0) + 1;
+    for (const kd of s.carry) { if (used[kd] > 0) used[kd]--; else out.push(kd); } return out; }   // the pieces no release is planned for, in load order
+  function wantsOf(s, i) { const k = s.kat, c = s.spots[i], out = []; if (!c) return out; const mine = {}; for (const o of k.todo) if (o.id === c.id) mine[o.kind] = (mine[o.kind] || 0) + 1;
+    for (let j = c.got; j < c.want.length; j++) { const kd = c.want[j]; if (mine[kd] > 0) mine[kd]--; else out.push(kd); } return out; }   // what spot i still needs beyond the planned releases
+  function load(s, i) {   // a tap on crate i: exactly one piece into the queue
+    const k = s.kat, cr = s.crates[i]; if (!cr || s.done || s.left <= 0) return false;
+    if (cr.n <= 0) { k.ev.push(['empty', i]); return false; }
+    if (s.carry.length >= s.cap) { k.ev.push(['full', i]); return false; }
+    if (!K.pick(s, i)) return false; k.ev.push(['load', i, s.kinds[i]]); return true;
+  }
+  function unload(s) {   // a tap on the rail (review fix F7): the last piece without a planned release goes back to its crate
+    const k = s.kat, fq = freeQueue(s); if (!fq.length || s.done) return false; const kd = fq[fq.length - 1], at = s.carry.lastIndexOf(kd);
+    s.carry.splice(at, 1); s.crates[s.kinds.indexOf(kd)].n++; k.ev.push(['unload', kd]); return true;
+  }
+  function order(s, i) {   // a tap on customer i (the assisted shot): one release for every queued piece this customer still wants
+    const k = s.kat, c = s.spots[i]; if (!c || s.done || s.left <= 0) return 0; const fq = freeQueue(s), need = wantsOf(s, i); let n = 0;
+    for (const kd of need) { const at = fq.indexOf(kd); if (at < 0) continue; fq.splice(at, 1); k.todo.push({ i, id: c.id, kind: kd, raak: 0 }); n++; }
+    k.ev.push(n ? ['order', i, n] : ['wiggle', i, need.length ? (s.carry.length ? 'kind' : 'load') : 'busy']); return n;
+  }
+  // ---- the manual shot: pull = the pointer minus the cup at rest (board units); the piece flies the other way
+  function aim(s, pull, calm) {
+    const k = s.kat, len = Math.hypot(pull.x, pull.y), fq = freeQueue(s), cup = { x: k.cat.x, y: k.cat.y + G.cup.dy };
+    const out = { ok: false, len, power: 0, dir: null, spot: -1, kind: null, to: null, cup, why: '' };
+    if (!fq.length) { out.why = 'empty'; return out; }
+    if (len < C.KAT_PULL_MIN) { out.why = 'short'; return out; }
+    const dx = -pull.x / len, dy = -pull.y / len; if (dy > -0.2) { out.why = 'down'; return out; }   // only away from you, toward the customers
+    out.ok = true; out.dir = { x: dx, y: dy }; out.power = Math.min(1, (len - C.KAT_PULL_MIN) / (C.KAT_PULL_MAX - C.KAT_PULL_MIN)); out.kind = fq[0];
+    let best = -1, ba = C.KAT_CONE / 2 * Math.PI / 180, bk = null, bp = null;
+    for (let i = 0; i < k.n; i++) { const need = wantsOf(s, i); if (!need.length) continue; const kd = need.find(x => fq.includes(x)); if (!kd) continue;
+      const b = bowlAt(s, i, s.t, calm), vx = b.x - cup.x, vy = b.y - cup.y, vl = Math.hypot(vx, vy) || 1, a = Math.acos(Math.max(-1, Math.min(1, (vx * dx + vy * dy) / vl)));
+      if (a <= ba) { ba = a; best = i; bk = kd; bp = b; } }
+    if (best >= 0) { out.spot = best; out.kind = bk; out.to = bp; }
+    else { const r = C.KAT_RANGE[0] + (C.KAT_RANGE[1] - C.KAT_RANGE[0]) * out.power; out.to = { x: cup.x + dx * r, y: cup.y + dy * r }; }
+    return out;
+  }
+  function shoot(s, a) {   // the release of a manual shot: a = aim(...) of the last pointer position. 'raak' | 'miss' | '' (no shot)
+    const k = s.kat; if (!a || !a.ok || s.done || s.left <= 0) return '';
+    if (a.spot < 0) { k.miss++; k.rl = Math.max(k.rl, C.KAT_MISS_MS * rekOf(s)); k.rlTop = k.rl; k.ev.push(['miss', a.kind, a.to.x, a.to.y]); return 'miss'; }
+    const c = s.spots[a.spot]; if (!c) return '';
+    k.todo.unshift({ i: a.spot, id: c.id, kind: a.kind, raak: 1 }); return 'raak';   // first in line: it leaves at the catapult's next free moment
+  }
+  // ---- one piece to one customer through KRCORE.give (the other customers are out of its sight for this one call)
+  function giveTo(s, i, kind, by, f) {
+    const keep = s.spots.slice(), p = s.price; for (let j = 0; j < keep.length; j++) if (j !== i) s.spots[j] = null;
+    let ok = false; try { if (f !== 1) s.price = p * f; ok = K.give(s, kind, by); } finally { s.price = p; for (let j = 0; j < keep.length; j++) if (j !== i) s.spots[j] = keep[j]; }
+    return ok;
+  }
+  function comboOf(n) {   // the price factor for the pieces sold while n orders in a row are completed
+    let m = 1, top = 0; for (const [at, f] of C.KAT_COMBO) { if (n >= at - (C.KAT_COMBO_HOLD ? 0 : 1)) m = f; top = at; }
+    if (C.KAT_COMBO_HOLD) return m;                     // 'hold': from the 3rd / 6th / 9th order on, everything is worth more until a customer walks off
+    const step = C.KAT_COMBO.length ? C.KAT_COMBO[0][0] : 3;   // 'third' (default): only the order that makes the row 3, 6, 9 (and every third after 9) is worth more
+    return n % step === step - 1 ? m : 1; }
+  function scan(s) {   // the combo: +1 for every order completed, back to 0 when a customer walks off; s.price = the session's price x the combo
+    const k = s.kat; if (k.evRef !== s.ev) { k.evRef = s.ev; k.evI = 0; }
+    for (; k.evI < s.ev.length; k.evI++) { const e = s.ev[k.evI];
+      if (e[0] === 'served') { if (k.mult !== 1) k.ev.push(['bonus', e[1], k.mult]); k.combo++; if (k.combo > k.best) k.best = k.combo; const m = comboOf(k.combo); if (m !== k.mult) { k.mult = m; k.ev.push(['combo', k.combo, m]); } }
+      else if (e[0] === 'left') { if (k.mult !== 1) k.ev.push(['combo', 0, 1]); k.combo = 0; k.mult = 1; } }
+    s.price = k.mult === 1 ? k.p0 : k.p0 * k.mult;
+  }
+  function release(s) {   // the catapult is free: the first planned release that still makes sense leaves
+    const k = s.kat;
+    while (k.todo.length) { const o = k.todo.shift(), c = s.spots[o.i], at = s.carry.indexOf(o.kind);
+      if (!c || c.id !== o.id || at < 0 || c.want.indexOf(o.kind, c.got) < 0) { k.ev.push(['drop', o.i, o.kind]); continue; }   // served by Kriek meanwhile, or gone: the piece stays loaded
+      s.carry.splice(at, 1); const f = o.raak ? C.KAT_RAAK : 1, raw0 = s.raw, snap = { type: c.type, want: c.want.slice(), f: c.pat / c.max };
+      if (!giveTo(s, o.i, o.kind, o.raak ? 'raak' : 'kat', f)) { s.carry.splice(at, 0, o.kind); k.ev.push(['drop', o.i, o.kind]); continue; }
+      k.shots++; if (o.raak) k.raak++; k.rl = C.KAT_SHOT_MS * rekOf(s); k.rlTop = k.rl;
+      k.last = { i: o.i, kind: o.kind, raak: o.raak, combo: k.mult, v: s.raw - raw0, t: s.t };
+      k.ev.push(['shot', o.i, o.kind, o.raak, c.id, C.KAT_FLY_MS, s.spots[o.i] === c ? 0 : 1, snap]); scan(s); return true; }   // [6]: this piece completed the order
+    return false;
+  }
+  function step(s, dt) {   // one frame: KRCORE.step (time, patience, arrivals, Kriek and Opa Rozijn, the rush), then the catapult
+    const k = s.kat; let q = null;
+    if (C.KAT_RUNNER_FREE && s.lopers.length && s.carry.length) { q = s.carry; for (const kd of q) s.crates[s.kinds.indexOf(kd)].n++; s.carry = []; }   // the queue stands in its crates for KRCORE's frame
+    const alive = K.step(s, dt);
+    if (q) { s.carry = []; for (const kd of q) { const cr = s.crates[s.kinds.indexOf(kd)]; if (cr.n > 0) { cr.n--; s.carry.push(kd); } else { k.auto++; k.ev.push(['taken', kd]); } } }   // a runner that sold the last piece of a kind took it from the queue
+    scan(s);
+    if (k.rl > 0) k.rl -= dt;
+    if (k.rl <= 0 && !k.hold && !s.done && s.left > 0 && !s.soldOut) { const over = k.wait ? Math.max(k.rl, -dt) : 0; if (release(s)) k.rl += over; }   // a release that was waiting keeps the cycle exact at any frame rate
+    for (let j = k.todo.length - 1; j >= 0; j--) { const kd = k.todo[j].kind; if (bookedOf(k, kd) > count(s.carry, kd)) k.todo.splice(j, 1); }   // never more releases planned than pieces loaded
+    k.wait = k.todo.length > 0;
+    if (!s.carry.length && !s.soldOut && !s.done) K.deliver(s);   // KRCORE.deliver with an empty queue = its sold-out check (bonus, end time)
+    return alive;
+  }
+  function state(s) { const k = s.kat; return { n: k.n, queue: s.carry.slice(), free: freeQueue(s), todo: k.todo.map(o => ({ i: o.i, kind: o.kind, raak: o.raak })), cap: s.cap, rl: k.rl, combo: k.combo, mult: k.mult, p0: k.p0, price: s.price,
+    shots: k.shots, raak: k.raak, miss: k.miss, best: k.best, last: k.last ? Object.assign({}, k.last) : null, cat: { x: k.cat.x, y: k.cat.y }, spotX: k.spotX.slice(), yT: k.yT }; }
+  return { C, GEO: G, spotsFor, newSession, attach, box, hit, bowlAt, freeQueue, wantsOf, load, unload, order, aim, shoot, giveTo, comboOf, scan, release, step, state };
+})(KRCORE);
+// ---- v0.38.2 KAT382 client: the Fruitkatapult on the Fruitmarkt (input, events, drawing, coach, texts, hooks). The rules are KATCORE above;
+// the money rules stay KRCORE's. Nothing of the KRAAM block is edited: this block takes over by reassigning its script-level functions.
+var KAT = { drag: null, errs: 0, COACH_MS: [20000, 15000], HINT_MS: 700, hintAt: -1e9, ARM_MS: [90, 290], HOP_MS: 160, WIG_MS: 320, TAPFX_MS: 150, TEXT_DY: 50, COACH_TRIES: 2, COACH_PULL: 46, HAND_TIP: [9.6, 17.6] };   // HAND_TIP: the coach hand sprite's centre from its fingertip (kraamHand points up-left, turned -0.5 rad)   // TEXT_DY / COACH_TRIES: review fixes F1 / F3
+function katErr(where, e) { KAT.errs++; try { console.error('v0.38.2 KAT382 ' + where + ': ' + (e && e.message ? e.message : String(e))); } catch (x) {} }
+function katK(it) { return it && it.kr ? it.kr.kat : null; }
+function katX(m) { return '×' + String(m).replace('.', ','); }   // "×1,1" (EN: the EN_RX rule below)
+function katOpen(it, pos) {   // a market has started: the catapult's state on its session, the places of this market, the run's fruit parked
+  const s = it.kr; if (!s.kat) KATCORE.attach(s, H); const k = s.kat;
+  KR_SPOTX.length = 0; for (const x of k.spotX) KR_SPOTX.push(x);
+  it.kat = { pos: pos || null, fl: [], later: [], ling: [], hop: [], wig: [], tapFx: [], arm: null, aim: null, lay: null, coach: 0, coachT: 0, shown: [0, 0], why: ['', ''], off: [0, 0], served1: s.served | 0, tap0: !!uxSeen('kr:kat:tap'), taps: { crate: 0, spot: 0, cat: 0, coach: 0, rail: 0 }, tries: 0, dbg: {} };   // tap0: the second lesson (aim yourself) waits for the market after the first one
+  KAT.drag = null; drag = null; if (KR.art && KR.art.it === it) KR.art.stale = true; }
+function katClose(it, end) {   // the market is over: the places back to the table's default, the fruit back where the run left it
+  try { const a = it && it.kat; KAT.drag = null; KR_SPOTX.length = 0; KR_SPOTX.push(70, 180, 290); if (!a) return;
+    if (a.coach > 0 && a.shown[a.coach - 1]) katCoachEnd(it, 'end');
+    if (a.pos && !end) { G.px = G.tx = a.pos.px; G.py = G.ty = a.pos.py; G.vx = 0; G.vy = 0; } } catch (e) { katErr('close', e); } }
+// ---- the run's fruit works the catapult: it waits below the cup and follows a pull; the run's own steering is off in the market
+function katCup(it) {   // where the cup is now: at rest, in the player's hand, or swinging after a release
+  const k = katK(it), a = it.kat, rest = { x: k.cat.x, y: k.cat.y + KR_GEO.cup.dy }, piv = { x: k.cat.x, y: k.cat.y + KR_GEO.pivot.dy }, d = KAT.drag;
+  if (d && d.pull) { const px = d.x - d.x0, py = d.y - d.y0, len = Math.hypot(px, py) || 1, m = Math.min(len, KATCORE.C.KAT_PULL_MAX) * .5 / len; return { x: rest.x + px * m, y: rest.y + py * m, rest, piv, held: true }; }
+  if (a.arm && !calmFx() && it.phase === 'play') { const u = it.t - a.arm.t0, fx = piv.x + a.arm.dx * 22, fy = piv.y + a.arm.dy * 22, A = KAT.ARM_MS;   // only in play: the end band restarts it.t, the arm rests there
+    if (u < 0) a.arm = null; else if (u < A[0]) { const e = u / A[0]; return { x: lerp(rest.x, fx, e), y: lerp(rest.y, fy, e), rest, piv, swing: true }; }
+    if (u < A[0] + A[1]) { const e = (u - A[0]) / A[1], q = e * e * (3 - 2 * e); return { x: lerp(fx, rest.x, q), y: lerp(fy, rest.y, q), rest, piv, swing: true }; } }
+  return { x: rest.x, y: rest.y, rest, piv }; }
+function katFruitAt(it) { const c = katCup(it), r = curR(); return c.held ? { x: c.x, y: c.y + r + 16 } : { x: c.rest.x, y: c.rest.y + (KR_GEO.park.dy - KR_GEO.cup.dy) + r }; }
+{ const base = updatePlayer; updatePlayer = function (dt) {   // no drag, no keys: the old "glide the fruit over a crate" input cannot be reached
+    if (!kraamOn() || !katK(G.inter) || !G.inter.kat) return base.apply(this, arguments);
+    const ks = [...keys]; keys.clear(); drag = null;
+    try { const p = katFruitAt(G.inter); G.tx = p.x; G.ty = p.y; return base.apply(this, arguments); } finally { for (const x of ks) keys.add(x); } }; }
+// ---- input: E1 hands every canvas pointerdown of a running market to katDown; move / up are the block's own listeners
+function katDown(e) { const it = G.inter; if (!kraamOn()) return false; try { e.preventDefault(); } catch (x) {}
+  if (e.button > 0) return true;   // review fix F11 (R-5): a right or middle mouse button does nothing in the market
+  try { if (it.phase === 'play' && katK(it) && it.kat) katPress(it, toLogical(e), e.pointerId, true); } catch (x) { katErr('down', x); } return true; }
+function katInRail(s, p) { const b = KATCORE.box(s, 'rail', 0); return !!b && Math.abs(p.x - b.x) <= b.w * KR_GEO.HIT / 2 && Math.abs(p.y - b.y) <= b.h * KR_GEO.HIT / 2; }   // review fix F7: the loaded pieces' rail on top of the catapult
+function katPress(it, p, id, cap) {   // 'coach' | 'crate' | 'spot' | 'cat' (the catapult or its rail: a tap or a pull, decided at the release) | ''
+  const s = it.kr, a = it.kat; if (katCoachHit(it, p)) { a.taps.coach++; katCoachEnd(it, 'x'); try { SFX.click(); } catch (e) {} return 'coach'; }
+  let h = KATCORE.hit(s, p); if (!h && katInRail(s, p)) h = { kind: 'cat', i: 0 }; if (!h) return '';
+  a.taps[h.kind]++; if (h.kind === 'crate') { KATCORE.load(s, h.i); a.tapFx.push({ kind: 'crate', i: h.i, t0: it.t }); if (a.tapFx.length > 6) a.tapFx.shift(); return 'crate'; }
+  if (h.kind === 'spot') { KATCORE.order(s, h.i); a.tapFx.push({ kind: 'spot', i: h.i, t0: it.t }); if (a.tapFx.length > 6) a.tapFx.shift(); return 'spot'; }
+  if (KAT.drag) katRelease(it, true);   // review fix F2: a new press on the catapult replaces a pull whose end never came (a lost pointerup, another finger); that pull fires nothing
+  KAT.drag = { id, x0: p.x, y0: p.y, x: p.x, y: p.y, pull: false, rail: katInRail(s, p) };
+  if (cap) { try { canvas.setPointerCapture(id); } catch (e) {} } return 'cat'; }
+function katDragTo(it, p) { const d = KAT.drag, k = katK(it); if (!d || !k) return; d.x = p.x; d.y = p.y;
+  if (!d.pull && Math.hypot(p.x - d.x0, p.y - d.y0) >= KATCORE.C.KAT_TAP) d.pull = true; k.hold = d.pull; }
+function katRelease(it, cancel) {   // 'back' (a tap on the rail: the newest free piece back) | 'hint' (a tap elsewhere on the catapult) | 'raak' | 'miss' | '' (no shot)
+  const d = KAT.drag; KAT.drag = null; if (!d || !kraamOn()) return ''; const s = it.kr, k = s.kat; if (k) k.hold = false;
+  if (cancel || it.phase !== 'play' || !k) return '';
+  if (!d.pull) { if (d.rail) { if (KATCORE.unload(s)) it.kat.taps.rail++; return 'back'; }   // review fix F7: a piece goes back only from the rail (KATCORE.unload: never a promised piece)
+    katHint(it, s.carry.length ? 'Tik je klant om te schieten' : 'Laad eerst fruit'); return 'hint'; }   // a plain tap on the catapult takes nothing away: it says how to shoot
+  const a = KATCORE.aim(s, { x: d.x - d.x0, y: d.y - d.y0 }, calmFx()); if (!a.ok) { katHint(it, a.why === 'empty' ? 'Laad eerst fruit' : a.why === 'down' ? 'Trek naar je toe' : 'Verder trekken'); return ''; }   // F7: a pull under KAT_PULL_MIN says "Verder trekken"; lead fix V-1: one aimed down or sideways (a swipe toward the customers) says "Trek naar je toe"
+  const r = KATCORE.shoot(s, a); if (r) katCoachDid(it, r); return r; }
+canvas.addEventListener('pointermove', e => { const d = KAT.drag; if (!d || e.pointerId !== d.id) return; try { if (!kraamOn()) { KAT.drag = null; return; } katDragTo(G.inter, toLogical(e)); e.preventDefault(); } catch (x) { katErr('move', x); } });
+{ const up = cancel => e => { const d = KAT.drag; if (!d || e.pointerId !== d.id) return; try { if (kraamOn()) { if (!cancel) katDragTo(G.inter, toLogical(e)); katRelease(G.inter, cancel || G.state !== 'play'); } else KAT.drag = null; } catch (x) { KAT.drag = null; katErr('up', x); } };
+  canvas.addEventListener('pointerup', up(false)); canvas.addEventListener('pointercancel', up(true));
+  canvas.addEventListener('lostpointercapture', e => { const d = KAT.drag; if (!d || e.pointerId !== d.id) return; try { if (kraamOn()) katRelease(G.inter, true); else KAT.drag = null; } catch (x) { KAT.drag = null; katErr('lost', x); } }); }   // review fix F2: a pull whose capture is lost ends without a shot
+{ const base = pause; pause = function () { try { if (KAT.drag && kraamOn()) katRelease(G.inter, true); } catch (e) { KAT.drag = null; katErr('pause', e); } return base.apply(this, arguments); }; }   // review fix F2: pause (the pause button, the app to the background) ends a pull without a shot, also when its pointerup never comes
+// review fix F1 (Pieter 9a): no float text of a customer under the "Sluiten" / "Overslaan" pill (#btn-kraamskip, top left). The served customer's texts start on the
+// bowl line (kraamEvents below: "+N", "Fooi!", "Jammer!" KAT.TEXT_DY lower than the KRAAM block puts them; "Raak!" under the bowl), and a text whose left edge is left of
+// the pill's right edge never starts above the pill's bottom + half a line + its whole 800 ms rise (+26 units); a text moved there stacks downward.
+function katTextFloor(it) { try { const b = document.getElementById('btn-kraamskip'); if (!b || b.hidden || !it || it.pillY == null) return null; const r = b.getBoundingClientRect(), c = canvas.getBoundingClientRect(); if (!(r.width > 0)) return null;
+    return { r: (r.right - c.left - ax) / S, y: Math.max(it.pillY + KR_UI.PILL_H / S, (r.bottom - c.top - ay) / S) + 26 }; } catch (e) { katErr('floor', e); return null; } }
+function katFloor(t, fl) { if (!t || !fl) return t; let hw = 0; ctx.save(); try { ctx.font = `800 14px ${FU}`; hw = ctx.measureText(t.txt).width / 2 + 2; } finally { ctx.restore(); }
+  if (t.x - hw < fl.r && t.y < fl.y) { t.y = fl.y; for (let n = 0; n < 8; n++) { const o = G.texts.find(o => o !== t && o.t < 500 && Math.abs(o.x - t.x) < 90 && Math.abs(o.y - t.y) < 20); if (!o) break; t.y = o.y + 22; } } return t; }
+function katText(it, x, y, txt, col) { addText(x, y, txt, col); return katFloor(G.texts[G.texts.length - 1], katTextFloor(it)); }
+function katHint(it, txt) { if (it.t - KAT.hintAt < KAT.HINT_MS && it.t >= KAT.hintAt) return; KAT.hintAt = it.t; const k = katK(it); addText(k.cat.x, k.cat.y - 54, txt, '#fff4e4'); }
+// ---- the market's frame and its events
+{ const base = kraamStart; kraamStart = function (g) {   // the places of this market (KATCORE.spotsFor) around KRCORE.newSession, then the catapult
+    if (kraamOn() || G.state !== 'play' || !(g > 0)) return base.apply(this, arguments);
+    const C = KRCORE.C, s0 = C.KR_SPOTS, a0 = C.KR_START, pos = { px: G.px, py: G.py }; let ok = false;
+    try { const n = KATCORE.spotsFor(g, !((save.kraam.n | 0) > 0)); C.KR_SPOTS = n; C.KR_START = Math.min(a0, n); ok = base.apply(this, arguments); } finally { C.KR_SPOTS = s0; C.KR_START = a0; }
+    try { if (ok && kraamOn()) katOpen(G.inter, pos); } catch (e) { katErr('open', e); } return ok; }; }
+kraamUpdate = function (it, dt) {   // E3 of the KRAAM block with KATCORE.step in place of KRCORE.step + KRCORE.touch (the fruit no longer picks or delivers)
+  try {
+    const s = it.kr; it.t += dt;
+    if (it.phase === 'intro') { const left = Math.ceil((KRCORE.C.KRAAM_INTRO_MS - it.t) / 1000); if (left !== it.cd) { it.cd = left; if (left >= 1 && left <= 3) SFX.tick(); }
+      if (it.t >= KRCORE.C.KRAAM_INTRO_MS) { it.phase = 'play'; it.t = 0; SFX.go(); SFX.deurbel(); kraamOpenLabels(it); } return; }
+    if (it.phase === 'done') { if (it.t >= it.outMs) kraamEnd(); return; }
+    if (!s.kat || !it.kat) katOpen(it, null);
+    KATCORE.step(s, dt); katEvents(it); kraamEvents(it); katCoachStep(it, dt);
+    it.left = s.left; if (it.lbl.length) { it.lblT += dt; if (it.lblT >= KR_LBL_MS) { it.lbl.shift(); it.lblT = 0; } }
+    const sec = Math.ceil(s.left / 1000); if (sec !== it.sec) { it.sec = sec; if (sec >= 1 && sec <= 5 && !s.soldOut) SFX.tick(); }
+    save.kraam.ps = KRCORE.psOf(s, levelGoal);
+    if (s.soldOut) kraamFinish('sold'); else if (s.left <= 0) kraamFinish('time');
+  } catch (e) { kraamBail(e); } };
+function katEvents(it) {   // KATCORE's events -> sound, float texts and the short pictures (hop, wiggle, arm, flight)
+  const s = it.kr, k = s.kat, a = it.kat, ev = k.ev, calm = calmFx(), C = KATCORE.C;
+  if (!ev.length) return; k.ev = [];
+  for (const e of ev) { try {
+    if (e[0] === 'load') { if (!calm) { const b = KATCORE.box(s, 'crate', e[1]); a.hop.push({ kd: e[2], x0: b.x, y0: b.y - 10, t0: it.t }); if (a.hop.length > 6) a.hop.shift(); } }
+    else if (e[0] === 'full') { SFX.knock(); katHint(it, 'Vol!'); }
+    else if (e[0] === 'empty') SFX.click();
+    else if (e[0] === 'unload') SFX.pop();
+    else if (e[0] === 'wiggle') { SFX.knock(); a.wig.push({ i: e[1], t0: it.t }); if (a.wig.length > 4) a.wig.shift(); if (e[2] === 'load') katHint(it, 'Laad eerst fruit'); }
+    else if (e[0] === 'shot') { SFX.swoosh(); buzz(10); const b = KATCORE.bowlAt(s, e[1], s.t, calm), cup = katCup(it), ms = calm ? 0 : e[5], vx = b.x - cup.rest.x, vy = b.y - cup.rest.y, vl = Math.hypot(vx, vy) || 1;
+      a.arm = { t0: it.t, dx: vx / vl, dy: vy / vl };
+      if (!calm) { a.fl.push({ kd: e[2], i: e[1], id: e[4], raak: e[3], x0: cup.rest.x, y0: cup.rest.y, x1: b.x, y1: b.y - 4, t0: it.t, ms }); if (a.fl.length > 10) a.fl.shift(); }
+      if (e[6] && e[7] && !calm) { a.ling.push({ i: e[1], id: e[4], type: e[7].type, want: e[7].want, f: e[7].f, until: it.t + ms }); if (a.ling.length > 6) a.ling.shift(); }
+      if (e[3]) a.later.push({ at: it.t + ms, f: () => { SFX.bloom(); katText(it, b.x, b.y + 18, 'Raak!', '#ffd54a'); if (!calmFx()) burst(b.x, b.y - 6, 6, ['#ffd54a', '#fff4e4'], 70); } }); }
+    else if (e[0] === 'miss') { SFX.sour(); const cup = katCup(it); katText(it, clamp(e[2], 40, W - 40), Math.max(k.yT - 20, e[3]), 'Mis!', '#d8d0c8');
+      if (!calm) { a.arm = { t0: it.t, dx: (e[2] - cup.rest.x) / (Math.hypot(e[2] - cup.rest.x, e[3] - cup.rest.y) || 1), dy: (e[3] - cup.rest.y) / (Math.hypot(e[2] - cup.rest.x, e[3] - cup.rest.y) || 1) };
+        a.fl.push({ kd: e[1], miss: 1, x0: cup.rest.x, y0: cup.rest.y, x1: e[2], y1: e[3], t0: it.t, ms: C.KAT_MISS_MS * (s.up && s.up.rek ? KRCORE.C.KR_REK : 1) }); } }
+    else if (e[0] === 'bonus') { const m = e[2], K = s.kassa; a.later.push({ at: it.t + (calm ? 0 : C.KAT_FLY_MS), f: () => { SFX.chime(); addText(clamp(K.x - 88, 58, W - 58), K.y + 28, 'Combo ' + katX(m), '#ff9a3c'); } }); }   // by the combo pips, clear of the "Sluiten" pill and the wish bubbles
+  } catch (x) { katErr('event ' + e[0], x); } } }
+{ const base = kraamEvents; kraamEvents = function (it) {   // a booked catapult shot sounds, pays out on screen and makes its customer hop when the piece lands
+    const s = it.kr, a = it.kat; if (!a) return base.apply(this, arguments); const ev = s.ev, now = [], fly = calmFx() ? 0 : KATCORE.C.KAT_FLY_MS;
+    for (let i = 0; i < ev.length; i++) { const e = ev[i];
+      if (fly && e[0] === 'give' && (e[4] === 'kat' || e[4] === 'raak')) { a.later.push({ at: it.t + fly, e }); if (ev[i + 1] && ev[i + 1][0] === 'served' && ev[i + 1][1] === e[1]) a.later.push({ at: it.t + fly, e: ev[++i] }); }
+      else now.push(e); }
+    const due = []; a.later.sort((x, y) => x.at - y.at); while (a.later.length && (a.later[0].at <= it.t || it.phase !== 'play' || s.done)) { const o = a.later.shift(); if (o.f) { try { o.f(); } catch (x) { katErr('later', x); } } else due.push(o.e); }
+    s.ev = due.concat(now); if (!s.ev.length) return;
+    const add0 = addText, yT = s.kassa.y - 92; let fl;   // review fix F1: the KRAAM block's customer texts (yT - 14 "+N", yT + 4 "Fooi!" / "Jammer!") start on the bowl line, never under the pill
+    addText = function (x, y, txt, col) { const on = KR_SPOTX.indexOf(x) >= 0 && y >= yT - 30 && y <= yT + 4; add0(x, on ? y + KAT.TEXT_DY : y, txt, col); if (on) { if (fl === undefined) fl = katTextFloor(it); katFloor(G.texts[G.texts.length - 1], fl); } };
+    try { return base.apply(this, arguments); } finally { addText = add0; } }; }
+{ const base = kraamArtEv; kraamArtEv = function (it, e) { if (it && it.kat && e[0] === 'give' && (e[4] === 'kat' || e[4] === 'raak')) return; return base.apply(this, arguments); }; }   // the catapult's own flight replaces the old kassa-to-customer hop
+function katFlush(it) { try { if (!it || !it.kat || !it.kat.later.length) return; const s = it.kr, keep = it.phase; it.phase = 'flush'; kraamEvents(it); it.phase = keep; void s; } catch (e) { katErr('flush', e); } }
+{ const base = kraamFinish; kraamFinish = function () { if (kraamOn() && G.inter.phase !== 'done') { katFlush(G.inter); KAT.drag = null; if (katK(G.inter)) katK(G.inter).hold = false; } return base.apply(this, arguments); }; }
+{ const base = kraamEnd; kraamEnd = function () { const it = G.inter, on = kraamOn(); const r = base.apply(this, arguments); if (on) katClose(it, false); return r; }; }
+{ const base = kraamAbort; kraamAbort = function () { const it = G.inter, on = kraamOn(); const r = base.apply(this, arguments); if (on) katClose(it, true); return r; }; }
+// ---- the coach: two small lessons, each once per save (seen keys, no save field), never in the way, gone at a tap
+function katCoachBox(it) { const k = katK(it); return { x: W / 2, y: Math.min(it.kr.kassa.y + 56, (k ? k.cat.y : H) - 67), w: W - 32, h: 40 }; }   // between the kassa and the catapult's tray, where the float label shows too
+function katCoachHit(it, p) { const a = it.kat; if (!a || a.coach <= 0 || HOOK.uxOff) return false; const b = katCoachBox(it); return Math.abs(p.x - b.x) <= b.w / 2 && Math.abs(p.y - b.y) <= b.h * KR_GEO.HIT / 2; }
+function katCoachStep(it, dt) {   // step 1 "tap a crate, then your customer": until the first order is served (the first market ever: KRCORE's coach rule, the first KR_COACH_N orders) or 20 s; then step 2 "aim yourself": until a manual shot or 15 s
+  const a = it.kat, s = it.kr; if (HOOK.uxOff) { a.coach = 0; return; }
+  if (a.coach === 0) { a.coach = !a.off[0] && (!uxSeen('kr:kat:tap') || KRCORE.coachOn(s)) ? 1 : !a.off[1] && a.tap0 && !uxSeen('kr:kat:drag') ? 2 : -1; a.coachT = 0; }
+  if (a.coach > 0) { a.coachT += dt; a.shown[a.coach - 1] = 1; if (a.coachT >= KAT.COACH_MS[a.coach - 1] || (a.coach === 1 && s.served - a.served1 >= (s.easy ? KRCORE.C.KR_COACH_N : 1))) katCoachEnd(it, a.coachT >= KAT.COACH_MS[a.coach - 1] ? 'time' : 'done'); } }
+function katCoachEnd(it, why) { const a = it.kat; if (!a || a.coach <= 0) return false; const i = a.coach - 1; a.why[i] = why; a.off[i] = 1; uxMarkSeen(i ? 'kr:kat:drag' : 'kr:kat:tap'); a.coach = 0; a.coachT = 0; return true; }
+function katCoachDid(it, r) { const a = it.kat; if (!a || a.coach !== 2) return; a.tries++; if (r === 'raak' || a.tries >= KAT.COACH_TRIES) katCoachEnd(it, r === 'raak' ? 'done' : 'tries'); }   // review fix F3: the second lesson ends on its first "Raak!" (or after two manual shots), not on one "Mis!"
+function katCoachTarget(it) {   // where the hand points: the customer who can be served from the queue, else the crate of the most urgent customer's next piece
+  const s = it.kr, a = it.kat; if (a.coach !== 1 && a.coach !== 2) return null;
+  const fq = KATCORE.freeQueue(s); let best = -1, bp = 1e9; for (let i = 0; i < s.spots.length; i++) { const c = s.spots[i]; if (c && c.pat < bp && KATCORE.wantsOf(s, i).some(x => fq.includes(x))) { bp = c.pat; best = i; } }
+  if (a.coach === 2) return { kind: 'cat', i: 0, spot: best };   // review fix F3: the second lesson aims at the most urgent customer who wants a loaded piece (-1: nobody)
+  if (best >= 0) return { kind: 'spot', i: best }; const t = KRCORE.coachTarget(s); return typeof t === 'number' ? { kind: 'crate', i: t } : null; }
+var KAT_COACH = ['Tik een kistje, dan je klant.', 'Trek terug, mik op een klant, laat los.'];   // review fix F3: the second line names the three steps of a pull that lands
+// ---- drawing: one sprite layer (kraamCv sprites + one cached layer of the lower board); sizes and places come from KR_GEO / KATCORE.box
+function katPaintCrate(c2, b) { const x = b.x - b.w / 2, y = b.y - b.h / 2; c2.fillStyle = '#9a6a38'; c2.beginPath(); c2.roundRect(x, y, b.w, b.h, 5); c2.fill();
+  c2.fillStyle = '#b07a42'; c2.fillRect(x + 3, b.y + 2, b.w - 6, b.h * .2); c2.fillRect(x + 3, b.y + 4 + b.h * .2, b.w - 6, b.h * .2);
+  c2.fillStyle = '#7a4e26'; c2.fillRect(x + 3, y + 3, b.w - 6, 6); c2.fillStyle = '#5a3a1e'; c2.fillRect(x + 3, b.y - 1, 5, b.h / 2 - 2); c2.fillRect(x + b.w - 8, b.y - 1, 5, b.h / 2 - 2);
+  c2.strokeStyle = '#5a3a1e'; c2.lineWidth = 2; c2.beginPath(); c2.roundRect(x, y, b.w, b.h, 5); c2.stroke(); }
+function katPaintFrame(c2, cx, cy, cap, mand) {   // the catapult without its arm: a small wooden cart (two wheels, two leaning beams, the axle with its rope), and above it the tray for the loaded pieces
+  c2.fillStyle = 'rgba(0,0,0,.24)'; c2.beginPath(); c2.ellipse(cx, cy + 48, 46, 7, 0, 0, TAU); c2.fill();
+  c2.lineCap = 'round'; for (const sx of [-1, 1]) { c2.strokeStyle = '#4a2e16'; c2.lineWidth = 10; c2.beginPath(); c2.moveTo(cx + sx * 30, cy + 32); c2.lineTo(cx + sx * 19, cy - 12); c2.stroke();
+    c2.strokeStyle = '#b07a42'; c2.lineWidth = 6.5; c2.beginPath(); c2.moveTo(cx + sx * 30, cy + 32); c2.lineTo(cx + sx * 19, cy - 12); c2.stroke(); } c2.lineCap = 'butt';
+  c2.fillStyle = '#a87442'; c2.strokeStyle = '#4a2e16'; c2.lineWidth = 1.5; c2.beginPath(); c2.roundRect(cx - 37, cy + 28, 74, 12, 4); c2.fill(); c2.stroke();
+  c2.fillStyle = 'rgba(255,255,255,.14)'; c2.fillRect(cx - 33, cy + 30, 66, 2.5);
+  for (const sx of [-1, 1]) { const wx = cx + sx * 33, wy = cy + 40; c2.fillStyle = '#6b4423'; c2.strokeStyle = '#3d2612'; c2.lineWidth = 2; c2.beginPath(); c2.arc(wx, wy, 11, 0, TAU); c2.fill(); c2.stroke();
+    c2.strokeStyle = '#c9955a'; c2.lineWidth = 1.6; c2.beginPath(); for (let a = 0; a < 4; a++) { const an = a * Math.PI / 4; c2.moveTo(wx - Math.cos(an) * 8, wy - Math.sin(an) * 8); c2.lineTo(wx + Math.cos(an) * 8, wy + Math.sin(an) * 8); } c2.stroke();
+    c2.fillStyle = '#d4a73a'; c2.beginPath(); c2.arc(wx, wy, 3, 0, TAU); c2.fill(); }
+  const py = cy + KR_GEO.pivot.dy; c2.fillStyle = '#7a4e26'; c2.strokeStyle = '#4a2e16'; c2.lineWidth = 1.5; c2.beginPath(); c2.roundRect(cx - 25, py - 6, 50, 12, 5); c2.fill(); c2.stroke();
+  c2.strokeStyle = '#e8d8b0'; c2.lineWidth = 1.6; c2.beginPath(); for (let j = -2; j <= 2; j++) { c2.moveTo(cx + j * 4 - 2, py - 5); c2.lineTo(cx + j * 4 + 2, py + 5); } c2.stroke();
+  const rw = cap * KR_GEO.rail.pitch + 12, ry = cy + KR_GEO.rail.dy; c2.fillStyle = mand ? '#c99a5a' : '#8a5a2e'; c2.strokeStyle = mand ? '#8a6a3a' : '#4a2e16'; c2.lineWidth = 1.5; c2.beginPath(); c2.roundRect(cx - rw / 2, ry - 11, rw, 22, 8); c2.fill(); c2.stroke();
+  if (mand) { c2.beginPath(); for (let x = cx - rw / 2 + 6; x < cx + rw / 2 - 3; x += 6) { c2.moveTo(x, ry - 10); c2.lineTo(x + 3, ry + 10); } c2.globalAlpha = .45; c2.stroke(); c2.globalAlpha = 1; }
+  c2.fillStyle = 'rgba(40,20,5,.42)'; for (let j = 0; j < cap; j++) { c2.beginPath(); c2.arc(cx - (cap - 1) * KR_GEO.rail.pitch / 2 + j * KR_GEO.rail.pitch, ry, 6.5, 0, TAU); c2.fill(); } }
+function katPaintArm(c2, piv, cup) {   // the arm is a big wooden spoon: its bowl is the cup
+  c2.lineCap = 'round'; c2.strokeStyle = '#4a2e16'; c2.lineWidth = 10; c2.beginPath(); c2.moveTo(piv.x, piv.y); c2.lineTo(cup.x, cup.y); c2.stroke();
+  c2.strokeStyle = '#d19a5c'; c2.lineWidth = 6.5; c2.beginPath(); c2.moveTo(piv.x, piv.y); c2.lineTo(cup.x, cup.y); c2.stroke(); c2.lineCap = 'butt';
+  c2.fillStyle = '#d19a5c'; c2.strokeStyle = '#4a2e16'; c2.lineWidth = 1.8; c2.beginPath(); c2.arc(cup.x, cup.y, 13, 0, TAU); c2.fill(); c2.stroke(); c2.fillStyle = '#8a5a2e'; c2.beginPath(); c2.arc(cup.x, cup.y, 9.5, 0, TAU); c2.fill();
+  c2.fillStyle = '#d4a73a'; c2.strokeStyle = '#4a2e16'; c2.lineWidth = 1.2; c2.beginPath(); c2.arc(piv.x, piv.y, 4.5, 0, TAU); c2.fill(); c2.stroke(); }
+function katLayer(it) {   // the crate band, painted once: its dim and the crates (on a rack with the Fruitrek). Only this band is blended every frame, as the old
+  // market's third band was; the board between the counter and the crates is not dimmed, the catapult's frame is a cached sprite (katFrame): frame time
+  const s = it.kr, k = s.kat, a = it.kat, kk = kraamIconK(); if (a.lay && a.lay.k === kk && a.lay.H === H && a.lay.lang === lang) return a.lay;
+  const b0 = KATCORE.box(s, 'crate', 0), y0 = Math.max(k.yT + 124, Math.floor(b0.y - b0.h / 2 - 8)), y1 = Math.ceil(Math.min(H, b0.y + b0.h / 2 + 10)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(W * kk)); c.height = Math.max(1, Math.round((y1 - y0) * kk)); const c2 = c.getContext('2d'); c2.setTransform(kk, 0, 0, kk, 0, -y0 * kk);
+  c2.fillStyle = 'rgba(23,16,11,.35)'; c2.fillRect(0, y0, W, y1 - y0);
+  if (s.up && s.up.rek) { const y = b0.y + b0.h / 2 - 6; c2.fillStyle = '#6b4423'; c2.fillRect(8, y, W - 16, 7); c2.fillRect(14, b0.y - b0.h / 2 - 4, 5, b0.h + 4); c2.fillRect(W - 19, b0.y - b0.h / 2 - 4, 5, b0.h + 4); c2.fillStyle = '#8a5a2e'; c2.fillRect(8, y, W - 16, 2); }
+  for (let i = 0; i < s.crates.length; i++) katPaintCrate(c2, KATCORE.box(s, 'crate', i));
+  a.lay = { c, y0, h: y1 - y0, k: kk, H, lang, builds: ((a.lay && a.lay.builds) || 0) + 1 }; return a.lay; }
+// cached sprites (painted once, one blit a frame): the frame, the arm at rest, the combo pips with their factor
+function katFrame(cap, mand) { return kraamCv('kat:frame:' + cap + ':' + (mand ? 1 : 0), 98, 104, c2 => katPaintFrame(c2, 0, -5.5, cap, mand)); }   // drawn around (cat.x, cat.y + 5.5): rail top -45, shadow +56
+function katArmRest() { return kraamCv('kat:arm', 30, 56, c2 => katPaintArm(c2, { x: 0, y: KR_GEO.pivot.dy - 17.5 }, { x: 0, y: KR_GEO.cup.dy - 17.5 })); }   // around (cat.x, cat.y + 17.5)
+function katPips(lit, due, f) { const txt = katX(f); return kraamCv('kat:pips:' + lit + ':' + (due ? 1 : 0) + ':' + txt + ':' + lang, 76, 18, c2 => {   // around (mx + 17, my); the text goes through the game's own EN layer
+  for (let j = 0; j < 3; j++) { c2.fillStyle = j < lit ? '#ffd54a' : 'rgba(255,244,228,.28)'; c2.beginPath(); c2.arc(-31 + j * 12, 0, 4.5, 0, TAU); c2.fill(); }
+  c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.font = `800 12px ${FU}`; c2.fillStyle = due ? '#ffd54a' : 'rgba(255,244,228,.55)'; c2.fillText(txt, 19, .5, 34); }); }
+function katFill(kd, m, sc) { const P = [[-19, -3], [0, -3], [19, -3], [-10, -15], [10, -15]];   // the fruit in a crate (1 to 5 icons by its stock) as ONE sprite, around (b.x, b.y - 9 * sc)
+  return kraamCv('kat:fill:' + kd + ':' + m + ':' + sc, 38 * sc + 24, 12 * sc + 24, c2 => { const ic = zaalIconCv(kd, 20); for (let j = 0; j < m; j++) c2.drawImage(ic, P[j][0] * sc - 10, (P[j][1] + 9) * sc - 10, 20, 20); }); }
+function katBowl() { return kraamCv('kat:bowl', KR_GEO.bowl.w + 4, KR_GEO.bowl.h + 6, c2 => { const w = KR_GEO.bowl.w, h = KR_GEO.bowl.h; c2.fillStyle = 'rgba(0,0,0,.2)'; c2.beginPath(); c2.ellipse(0, h / 2, w / 2 - 3, 3, 0, 0, TAU); c2.fill();
+  c2.fillStyle = '#cfc4b0'; c2.beginPath(); c2.moveTo(-w / 2, -h / 2 + 3); c2.quadraticCurveTo(0, h + 2, w / 2, -h / 2 + 3); c2.closePath(); c2.fill();
+  c2.fillStyle = '#f3ecdd'; c2.strokeStyle = '#a89c86'; c2.lineWidth = 1.2; c2.beginPath(); c2.ellipse(0, -h / 2 + 3, w / 2, 4.5, 0, 0, TAU); c2.fill(); c2.stroke(); }); }
+function katCustomer(it, A, i, c, got, f, mood, lingering) {   // one customer with patience ring and wish bubble (the KRAAM block's drawing, at this market's place)
+  const k = katK(it), a = it.kat, t = it.t, now = drawNow(), calm = calmFx(), x0 = k.spotX[i], y = k.yT + 28;
+  if (c.id != null && A.seen[c.id] == null) A.seen[c.id] = t; const ar = calm || lingering ? 1 : clamp((t - A.seen[c.id]) / KR_ART.ARRIVE_MS, 0, 1), x = x0 + (1 - ar) * (x0 < W / 2 ? -50 : 50), bob = calm ? 0 : Math.sin(now / 420 + i * 2) * 1.2;
+  kraamBlit(ctx, kraamTool(c.type, mood), x, y + bob);
+  ctx.lineWidth = 3; ctx.strokeStyle = mood === 0 ? '#5ad26e' : mood === 1 ? '#ffd54a' : '#ff5a5a'; ctx.beginPath(); ctx.arc(x, y, 22, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, f)); ctx.stroke();
+  let wx = 0, hot = false; for (const w of a.wig) if (w.i === i && t - w.t0 < KAT.WIG_MS && t >= w.t0) { hot = true; if (!calm) wx = Math.sin((t - w.t0) / KAT.WIG_MS * Math.PI * 6) * 4; }
+  const n = c.want.length, bw = n * 18 + 8, bx = x + wx; kraamBlit(ctx, kraamCv('b:' + n, bw + 2, 32, c2 => { c2.fillStyle = 'rgba(255,250,240,.94)'; c2.beginPath(); c2.roundRect(-bw / 2, -16, bw, 24, 7); c2.fill(); c2.beginPath(); c2.moveTo(-5, 7.5); c2.lineTo(5, 7.5); c2.lineTo(0, 13); c2.fill(); }), bx, y - 36);
+  if (hot) { ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(bx - bw / 2, y - 52, bw, 24, 7); ctx.stroke(); }
+  for (let j = 0; j < n; j++) { kraamIcon(ctx, c.want[j], bx - bw / 2 + 13 + j * 18, y - 40, 16, j < got ? .3 : null); if (j < got) { ctx.strokeStyle = '#3aa655'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - bw / 2 + 8 + j * 18, y - 40); ctx.lineTo(bx - bw / 2 + 12 + j * 18, y - 36); ctx.lineTo(bx - bw / 2 + 19 + j * 18, y - 45); ctx.stroke(); } } }
+function katDrop(x, y, ang, r, col) { ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-r * 2.4, 0); ctx.quadraticCurveTo(-r * .4, -r * 1.05, r * .55, -r * .8); ctx.arc(r * .45, 0, r * .82, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-r * .4, r * 1.05, -r * 2.4, 0); ctx.fill(); ctx.restore(); }
+function katArc(x0, y0, x1, y1, u) { const lift = 22 + Math.hypot(x1 - x0, y1 - y0) * .13; return { x: lerp(x0, x1, u), y: lerp(y0, y1, u) - Math.sin(u * Math.PI) * lift }; }
+kraamRunnerPos = function (it, r) {   // Kriek (left) and Opa Rozijn (right) stand next to the catapult and throw by hand; q = how far the next throw is
+  const s = it.kr, k = s.kat, Lp = s.lopers[r]; if (!k || !Lp) return { x: s.kassa.x, y: s.kassa.y }; const q = clamp(1 - Lp.t / KRCORE.C.KR_LOPER_MS, 0, 1);
+  return { x: k.cat.x + (r ? 70 : -70), y: k.cat.y + 8 - (calmFx() || q < .85 ? 0 : Math.sin((q - .85) / .15 * Math.PI) * 5), q, ci: 0 }; };
+kraamDrawStall = function (it) {
+  const s = it.kr, k = s.kat, a = it.kat; if (!k || !a) return; const A = kraamLayers(it), yT = k.yT, t = it.t, now = drawNow(), calm = calmFx(), done = it.phase === 'done', K = s.kassa, up = s.up || {}, GEO = KR_GEO, dbg = a.dbg || (a.dbg = {});
+  ctx.save(); try {   // review fix F11 (R-4): the save is always restored, also when a drawing call throws (kraamDraw reports it)
+  kraamLayerBlit(A.back);
+  if (up.lien) { const lx = KR_ART.LIEN[0], ly = yT + KR_ART.LIEN[1]; kraamBlit(ctx, kraamStaff('lien'), lx, ly + (s.rush && !calm ? Math.sin(now / 60) * 1.5 : 0)); A.lien = [lx, ly - yT]; } else A.lien = null;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const air = id => { let n = 0; for (const f of a.fl) if (!f.miss && f.id === id && t - f.t0 < f.ms) n++; return n; };
+  for (let i = 0; i < s.spots.length; i++) { const c = s.spots[i]; if (c) katCustomer(it, A, i, c, c.got - air(c.id), c.pat / c.max, kraamMood(s, c), false); }
+  for (let g = a.ling.length - 1; g >= 0; g--) { const o = a.ling[g]; if (t >= o.until || done) { a.ling.splice(g, 1); continue; } if (!s.spots[o.i]) katCustomer(it, A, o.i, o, o.want.length - air(o.id), o.f, 0, true); }
+  for (let g = A.ghosts.length - 1; g >= 0; g--) { const o = A.ghosts[g], p = (t - o.t0) / KR_ART.GHOST_MS; if (p >= 1 || p < 0) { A.ghosts.splice(g, 1); continue; }
+    const x = k.spotX[o.i], y = yT + 28; if (x == null) continue; if (o.k === 'hop') kraamBlit(ctx, kraamTool(o.type, 0), x, y - (calm ? 0 : Math.sin(Math.min(1, p * KR_ART.GHOST_MS / KR_ART.HOP_MS) * Math.PI) * 10), 1, 1 - p);
+    else kraamBlit(ctx, kraamTool(o.type, 2), x + (calm ? 0 : p * (x < W / 2 ? -40 : 40)), y, 1, 1 - p); }
+  if (A.look === 2) { ctx.save(); try { ctx.translate(W - 26, yT - 6); ctx.rotate(calm ? 0 : Math.sin(now / 700) * .12); kraamBlit(ctx, kraamOpenSign(), 0, 8); } finally { ctx.restore(); } }
+  kraamLayerBlit(A.front);
+  if (A.last && t - A.last.t0 < KR_ART.LAST_MS && A.last.v > 0) { ctx.fillStyle = '#ffd54a'; ctx.font = `800 10px ${FU}`; const p = kraamLastAt(A.look, K); ctx.fillText('+' + fmtSap(A.last.v), p.x, p.y, 30); }
+  if (A.look === 0) { ctx.fillStyle = '#ffd54a'; for (let i = 0; i < Math.min(6, s.served); i++) { ctx.beginPath(); ctx.ellipse(K.x - 12 + (i % 3) * 12, K.y + 16 - Math.floor(i / 3) * 5, 5, 2.4, 0, 0, TAU); ctx.fill(); } }
+  if (up.pien) { const ring = !calm && A.ring && t - A.ring < 300; kraamBlit(ctx, kraamStaff('pien'), K.x + 52, K.y - 4 - (ring ? Math.sin((t - A.ring) / 300 * Math.PI) * 4 : 0));
+    ctx.fillStyle = '#e0b84a'; ctx.beginPath(); ctx.arc(K.x + 52, K.y + 18, 5, Math.PI, TAU); ctx.fill(); ctx.fillRect(K.x + 46, K.y + 18, 12, 2);
+    if (ring) { ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 1.5; ctx.beginPath(); for (const d of [-1, 1]) { ctx.moveTo(K.x + 52 + d * 7, K.y + 11); ctx.lineTo(K.x + 52 + d * 11, K.y + 7); } ctx.stroke(); } }
+  // the aim of a pull in progress (also used by the bowls' ring below)
+  const d = KAT.drag, am = d && d.pull && it.phase === 'play' ? KATCORE.aim(s, { x: d.x - d.x0, y: d.y - d.y0 }, calm) : null; a.aim = am;
+  const bowl = katBowl();
+  for (let i = 0; i < k.n; i++) { const b = KATCORE.bowlAt(s, i, s.t, calm); kraamBlit(ctx, bowl, b.x, b.y);
+    if (am && am.ok && am.spot === i) { ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(b.x, b.y - 2, GEO.bowl.w / 2 + 5, 10, 0, 0, TAU); ctx.stroke(); }
+    for (const f of a.tapFx) if (f.kind === 'spot' && f.i === i && t - f.t0 < KAT.TAPFX_MS && t >= f.t0) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(b.x, b.y - 2, GEO.bowl.w / 2 + 3, 9, 0, 0, TAU); ctx.stroke(); } }
+  kraamLayerBlit(katLayer(it)); kraamBlit(ctx, katFrame(s.cap, !!up.mand), k.cat.x, k.cat.y + 5.5);
+  for (let i = 0; i < s.crates.length; i++) { const cr = s.crates[i], b = KATCORE.box(s, 'crate', i), n0 = Math.max(1, A.n0[i] | 0), sc = b.w / GEO.crate.w;
+    for (const f of a.tapFx) if (f.kind === 'crate' && f.i === i && t - f.t0 < KAT.TAPFX_MS && t >= f.t0) { ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(b.x - b.w / 2 - 2, b.y - b.h / 2 - 2, b.w + 4, b.h + 4, 6); ctx.stroke(); }
+    if (cr.n > 0) { kraamBlit(ctx, katFill(s.kinds[i], Math.min(5, Math.max(1, Math.ceil(5 * cr.n / n0))), sc), b.x, b.y - 9 * sc);
+      kraamBlit(ctx, kraamCv('c:' + cr.n, 24, 18, c2 => { c2.fillStyle = '#2b3a2e'; c2.beginPath(); c2.roundRect(-11, -8, 22, 16, 3); c2.fill(); c2.fillStyle = '#fff'; c2.font = `800 12px ${FU}`; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(String(cr.n), 0, .5, 20); }), b.x + b.w / 2 - 15, b.y + b.h / 2 - 12); }
+    else kraamBlit(ctx, kraamCv('op:' + lang, 30, 18, c2 => { c2.fillStyle = '#2b3a2e'; c2.beginPath(); c2.roundRect(-14, -8, 28, 16, 3); c2.fill(); c2.fillStyle = '#fff'; c2.font = `800 11px ${FU}`; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText('op', 0, .5, 26); }), b.x, b.y - 4); }
+  // the combo: three pips, lit by the customers in a row; the bonus the next third customer pays glows when it is due
+  { const mx = K.x - 96, my = K.y + 4, lit = KATCORE.C.KAT_COMBO_HOLD ? Math.min(3, Math.floor(k.combo / 3)) : k.combo % 3, due = k.mult > 1, nextF = KATCORE.C.KAT_COMBO_HOLD ? k.mult : KATCORE.comboOf(k.combo - k.combo % 3 + 2);
+    dbg.pips = !(it.first && !(s.served > 0)); if (dbg.pips) kraamBlit(ctx, katPips(lit, due, nextF), mx + 17, my); }   // review fix F9 (P-10): not in the very first market before its first order
+  for (let r = 0; r < s.lopers.length; r++) { const p = kraamRunnerPos(it, r); kraamBlit(ctx, kraamStaff(r ? 'rozijn' : 'kriek'), p.x, p.y); }
+  const nx = s.upN | 0; if (nx < 7 && (save.kraam.g | 0) >= KRCORE.C.KRAAM_GATE[nx]) { const wave = done && !calm ? Math.sin(now / 140) * .18 : 0;
+    ctx.save(); try { ctx.translate(40, k.cat.y + 14); ctx.rotate(wave); kraamBlit(ctx, kraamApplicant(nx), 0, 0); } finally { ctx.restore(); } A.app = nx; } else A.app = -1;
+  // the catapult's moving parts: the loaded pieces on the rail, the arm, the cup with the next piece
+  { const cup = katCup(it), cap = s.cap, fq = KATCORE.freeQueue(s), ry = k.cat.y + GEO.rail.dy, booked = {}; for (const o of k.todo) booked[o.kind] = (booked[o.kind] || 0) + 1;
+    const inCup = fq.length && !cup.swing ? (am && am.ok ? am.kind : fq[0]) : null; let skip = inCup != null; dbg.cup = inCup; dbg.rail = 0;   // review fix F6: the piece in the cup is not drawn on the rail too (its pit stays empty): one tap = one piece on screen
+    for (let j = 0; j < s.carry.length && j < cap; j++) { const kd = s.carry[j], bk = booked[kd] > 0; if (bk) booked[kd]--; else if (skip && kd === inCup) { skip = false; continue; } let hy = 0, al = bk ? .5 : null; dbg.rail++;
+      for (const h of a.hop) if (h.kd === kd && t - h.t0 < KAT.HOP_MS && t >= h.t0 && j === s.carry.length - 1) { const u = (t - h.t0) / KAT.HOP_MS; hy = -Math.sin(u * Math.PI) * 9; }
+      kraamIcon(ctx, kd, k.cat.x - (cap - 1) * GEO.rail.pitch / 2 + j * GEO.rail.pitch, ry + hy, 14, al); }
+    if (cup.held || cup.swing) katPaintArm(ctx, cup.piv, cup); else kraamBlit(ctx, katArmRest(), k.cat.x, k.cat.y + 17.5);   // at rest (nearly always): one blit
+    if (fq.length && !cup.swing) kraamIcon(ctx, am && am.ok ? am.kind : fq[0], cup.x, cup.y, 16);
+    dbg.ring = 0; if (k.rl > 0) { const u = calm ? 1 : clamp(1 - k.rl / (k.rlTop || k.rl), 0, 1); ctx.strokeStyle = calm ? 'rgba(255,213,74,.6)' : 'rgba(255,213,74,.9)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cup.x, cup.y, 16, -Math.PI / 2, -Math.PI / 2 + TAU * u); ctx.stroke(); dbg.ring = calm ? 2 : 1; }   // review fix F5: the reload ring whenever the catapult reloads (also the wait after "Mis!"); calm motion: a still full ring
+    // the droplet arc of a pull: at most 12 teardrops in juice colour (gold when it snaps to a customer); a still with calm motion
+    if (am && am.ok) { const n = 10, snap = am.spot >= 0, col = snap ? '#ffd54a' : '#ff8a3c', ph = calm ? 0 : (now / 90) % 1;
+      for (let j = 0; j < n; j++) { const u = (j + .5 + ph * .5) / (n + .5); if (u >= 1) continue; const p = katArc(cup.x, cup.y, am.to.x, am.to.y, u), q = katArc(cup.x, cup.y, am.to.x, am.to.y, Math.min(1, u + .02));
+        ctx.globalAlpha = .95 - u * .35; katDrop(p.x, p.y, Math.atan2(q.y - p.y, q.x - p.x), j % 2 ? 2.6 : 3.8, col); } ctx.globalAlpha = 1; } }
+  for (let f = a.fl.length - 1; f >= 0; f--) { const o = a.fl[f], u = (t - o.t0) / o.ms; if (u >= 1 || u < 0) { a.fl.splice(f, 1); continue; }
+    const p = katArc(o.x0, o.y0, o.x1, o.y1, o.miss ? (u < .5 ? u * 2 : (1 - u) * 2) : u); if (o.raak) { ctx.strokeStyle = 'rgba(255,213,74,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, TAU); ctx.stroke(); }
+    kraamIcon(ctx, o.kd, p.x, p.y, 16, o.miss && u > .5 ? .6 : null); }
+  for (let f = A.fly.length - 1; f >= 0; f--) { const o = A.fly[f], p = (t - o.t0) / KR_ART.FLY_MS; if (p >= 1 || p < 0) { A.fly.splice(f, 1); continue; }   // a helper's throw
+    const x1 = k.spotX[o.i], q = katArc(o.x0, o.y0 - 14, x1 == null ? o.x0 : x1, yT + GEO.bowl.dy - 4, p); kraamIcon(ctx, o.kd, q.x, q.y, 14); }
+  } finally { ctx.restore(); } };
+kraamDrawTopIn = function (it) {   // over the fruit: the coach (hand + chip; in the second lesson also a faint still line to the bowl to aim at), the float label
+  const s = it.kr, k = s.kat, a = it.kat, A = KR.art, now = drawNow(), calm = calmFx(); if (!A || A.it !== it || !k || !a) return; A.hand = null; A.handV = null; A.handBox = null; A.handRot = null;
+  const dbg = a.dbg || (a.dbg = {}), L = it.phase === 'play' && it.lbl && it.lbl[0], pulling = !!(KAT.drag && KAT.drag.pull); dbg.chip = false; dbg.ghost = 0;
+  if (a.coach > 0 && it.phase === 'play' && !HOOK.uxOff && !pulling) {   // review fix F4: nothing of the coach over a pull in progress (the pull's own droplet line is the lesson)
+    const tg = katCoachTarget(it), pulse = calm ? 0 : Math.sin(now / 1000 * TAU * 1.5);
+    if (tg) { let fx, fy;   // where the hand's fingertip is
+      if (tg.kind === 'cat') {   // review fix F3: the hand pulls the cup straight away from the bowl of a customer who wants a loaded piece (a pull that copies it snaps); calm motion: it stands at the end of that pull
+        const cup = { x: k.cat.x, y: k.cat.y + KR_GEO.cup.dy }, to = tg.spot >= 0 ? KATCORE.bowlAt(s, tg.spot, s.t, calm) : null, vx = to ? to.x - cup.x : 0, vy = to ? to.y - cup.y : -1, vl = Math.hypot(vx, vy) || 1, u = calm ? 1 : (now / 1400) % 1;
+        A.handV = { x: -vx / vl * KAT.COACH_PULL, y: -vy / vl * KAT.COACH_PULL, spot: tg.spot };
+        if (to) { ctx.save(); try { ctx.globalAlpha = .38; for (let j = 0; j < 10; j++) { const w = (j + .5) / 10.5, p = katArc(cup.x, cup.y, to.x, to.y, w), q = katArc(cup.x, cup.y, to.x, to.y, Math.min(1, w + .02)); katDrop(p.x, p.y, Math.atan2(q.y - p.y, q.x - p.x), j % 2 ? 2.4 : 3.4, '#ffd54a'); dbg.ghost++; } } finally { ctx.restore(); } }   // the faint still gold line to that bowl
+        fx = cup.x + A.handV.x * u; fy = cup.y + A.handV.y * u; A.hand = 'cat'; }
+      else { const b = KATCORE.box(s, tg.kind, tg.i), hx = b.x, hy = tg.kind === 'spot' ? k.yT + KR_GEO.bowl.dy : b.y;
+        ctx.globalAlpha = .45 + .2 * pulse; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy, 34, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+        // review fix F9 (P-9): the hand points at the crate's fruit from its lower left (the stock badge, bottom right, stays free) and at the customer from his right side (the name plate under the bowl stays free)
+        if (tg.kind === 'crate') { fx = b.x - 14 + pulse * 2; fy = b.y - 6 + pulse * 2; } else { fx = b.x + 20 + pulse * 2; fy = k.yT + 12 + pulse * 2; } A.hand = tg.kind + ':' + tg.i; }
+      if (tg.kind === 'cat' && calm) {   // lead fix V-3: calm motion: the still hand at the end of the pull is turned so its finger points along the pull (away from the cup), never read as a crate hint
+        const hd = kraamHand(), r = Math.atan2(A.handV.y, A.handV.x) - Math.atan2(-KAT.HAND_TIP[1], -KAT.HAND_TIP[0]), co = Math.cos(r), si = Math.sin(r), rot = (x, y) => [fx + x * co - y * si, fy + x * si + y * co];
+        ctx.save(); try { ctx.translate(fx, fy); ctx.rotate(r); kraamBlit(ctx, hd, KAT.HAND_TIP[0], KAT.HAND_TIP[1], 1, .95); } finally { ctx.restore(); }
+        const P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => rot(KAT.HAND_TIP[0] + u * hd.uw / 2, KAT.HAND_TIP[1] + v * hd.uh / 2)), X = P.map(q => q[0]), Y = P.map(q => q[1]);
+        A.handRot = r; A.handBox = { l: Math.min(...X), r: Math.max(...X), t: Math.min(...Y), b: Math.max(...Y) }; }
+      else { kraamBlit(ctx, kraamHand(), fx + KAT.HAND_TIP[0], fy + KAT.HAND_TIP[1], 1, .95); A.handBox = { l: fx - 4, r: fx + 26, t: fy - 3, b: fy + 36 }; } }   // the hand's drawn shape around its fingertip (board units)
+    if (!L) { const b = katCoachBox(it); ctx.save(); try { ctx.fillStyle = 'rgba(40,20,5,.9)'; ctx.beginPath(); ctx.roundRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 9); ctx.fill(); ctx.fillStyle = '#ff9a3c'; ctx.fillRect(b.x - b.w / 2, b.y - b.h / 2 + 7, 4, b.h - 14);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff4e4'; mgFit(KAT_COACH[a.coach - 1], 800, 14, b.x - 10, b.y - 9, b.w - 64);
+      ctx.strokeStyle = 'rgba(255,244,228,.75)'; ctx.lineWidth = 2; ctx.beginPath(); const xx = b.x + b.w / 2 - 20; ctx.moveTo(xx - 5, b.y - 5); ctx.lineTo(xx + 5, b.y + 5); ctx.moveTo(xx + 5, b.y - 5); ctx.lineTo(xx - 5, b.y + 5); ctx.stroke(); } finally { ctx.restore(); } dbg.chip = true; } }
+  if (!L) return; const y = Math.min(s.kassa.y + 34, k.cat.y - 59 - (L.b ? 44 : 26));   // never over the catapult's tray (a small phone, the first market's taller card)
+  const al = calm ? 1 : clamp(Math.min(it.lblT / 200, (KR_LBL_MS - it.lblT) / 300), 0, 1);
+  ctx.save(); try { ctx.globalAlpha = al; ctx.fillStyle = 'rgba(40,20,5,.9)'; ctx.beginPath(); ctx.roundRect(16, y, W - 32, L.b ? 44 : 26, 8); ctx.fill(); ctx.fillStyle = '#ff9a3c'; ctx.fillRect(16, y + 6, 4, (L.b ? 44 : 26) - 12);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#ffd54a'; mgFit(L.a, 800, 14, W / 2, y + 5, W - 48);
+  if (L.b) { ctx.fillStyle = '#fff4e4'; mgFit(L.b, 700, 12, W / 2, y + 25, W - 48); } } finally { ctx.restore(); } };   // review fix F11 (R-4): saves always restored
+// ---- words: the intro band, the kr:intro card and its clip, the help line, the purchases' new meaning (same price, same gate), NL + EN
+{ const base = kraamHud; kraamHud = function () { const it = G.inter; if (!it || it.kind !== 'kraam' || it.phase !== 'intro') return base.apply(this, arguments);
+    const s = it.kr, len = KRCORE.C.KRAAM_INTRO_MS, al = clamp(Math.min(it.t / 250, (len - it.t) / 300), 0, 1), bh = 178, y = H * .36, room = W - 24, cx = W / 2; ctx.save(); ctx.textBaseline = 'top';
+    ctx.globalAlpha = al; ctx.fillStyle = 'rgba(40,20,5,.86)'; ctx.fillRect(0, y, W, bh); ctx.fillStyle = '#ff9a3c'; ctx.fillRect(0, y, W, 5); ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff4e4'; mgFit(`${gangName(it.g).toUpperCase()} GEHAALD · JE ${KR_NAME.nl.toUpperCase()}`, 800, 12, cx, y + 14, room);
+    ctx.fillStyle = '#ff9a3c'; mgFit(KR_NAME.nl, 700, 30, cx, y + 32, room, FD); ctx.fillStyle = '#fff4e4';
+    if (it.first) { mgFit(`Verkoop je fruit op de ${KR_NAME.nl} en verdien sap.`, 800, 13, cx, y + 76, room); mgFit(KAT_T.band1, 800, 13, cx, y + 94, room); }
+    else { mgFit(KAT_T.band1, 800, 13, cx, y + 76, room); mgFit(KAT_T.band2, 800, 13, cx, y + 94, room); }
+    ctx.fillStyle = '#ffd54a'; mgFit(`${Math.round(s.dur / 1000)} seconden, of tot alles verkocht is · snel = fooi`, 800, 12, cx, y + 114, room);
+    const n = Math.ceil((len - it.t) / 1000); ctx.fillStyle = '#ff9a3c'; mgFit(n >= 1 ? `Open over ${n}` : 'Open!', 700, 26, cx, y + 136, room, FD); ctx.restore(); }; }
+var KAT_T = { band1: 'Tik een kistje, tik dan je klant.', band2: 'Of mik zelf: trek je katapult naar achteren.', crate: 'tik, en je Fruitkatapult laadt een stuk.', cust: 'tik, en het fruit vliegt erheen. Snel = fooi!',
+  how: 'tik een kistje, tik dan je klant. Snel geholpen = fooi.', aim: 'trek de Fruitkatapult naar achteren en laat los. Raak! geeft 10% extra.', combo: 'elke derde klant op rij betaalt extra.' };
+KR_UPLINE = ['Schiet om de 4,5 s zelf een stuk fruit.', 'Grotere kistjes, en je katapult herlaadt sneller.', KR_UPLINE[2], '5 stuks klaar bij je katapult in plaats van 3.', KR_UPLINE[4], KR_UPLINE[5], 'Nog een helper die laadt en schiet.'];
+KR_ULBL = [['Kriek helpt mee!', KR_UPLINE[0]], ['Fruitrek: sneller herladen', KR_UPLINE[1]], KR_ULBL[2], ['Rieten mand: 5 stuks', KR_UPLINE[3]], KR_ULBL[4], KR_ULBL[5], ['Opa Rozijn helpt ook mee!', KR_UPLINE[6]]];
+function katClip(c2, w, h, t) {   // the kr:intro card's 3 s scene: tap a crate (a piece hops into the spoon), tap the customer (it flies into the bowl, "+1")
+  const kx = w / 360; c2.setTransform(kx, 0, 0, kx, 0, 0); c2.fillStyle = '#5a3a22'; c2.fillRect(0, 0, 360, 202.5); c2.fillStyle = 'rgba(0,0,0,.18)'; for (let x = 0; x < 360; x += 90) c2.fillRect(x, 0, 2, 202.5);
+  const fr = FRUITS[G.fruit] ? G.fruit : 'appel', kinds = (() => { try { return kraamKinds(); } catch (e) { return ['aardbei']; } })(), kd = kinds[0] || 'aardbei', CX = 236, KX = 200, KY = 138;
+  const L = { yT: 20, kassa: { x: 316, y: 112 }, crates: [], up: {}, fruit: fr, W: 360 }; kraamPaint(c2, 0, L, 'back'); c2.textAlign = 'center'; c2.textBaseline = 'middle';
+  const got = t >= 2250, hop = t >= 2250 && t < 2450 ? Math.sin((t - 2250) / 200 * Math.PI) * 8 : 0, tool = kraamTool('lepel', 0); c2.drawImage(tool, CX - tool.uw / 2, 48 - hop - tool.uh / 2, tool.uw, tool.uh);
+  c2.fillStyle = 'rgba(255,250,240,.94)'; c2.beginPath(); c2.roundRect(CX - 13, 0, 26, 22, 6); c2.fill(); zaalIcon(c2, kd, CX, 11, 15, got ? .3 : 1);
+  kraamPaint(c2, 0, L, 'front'); const bw = katBowl(); c2.drawImage(bw, CX - bw.uw / 2, 67 - bw.uh / 2, bw.uw, bw.uh);
+  katPaintCrate(c2, { x: 78, y: 160, w: 84, h: 58 }); for (let j = 0; j < 4; j++) zaalIcon(c2, kd, 78 + [-19, 0, 19, -10][j], 157 + [0, 0, 0, -12][j], 20);
+  katPaintFrame(c2, KX, KY, 3, false); const loaded = t >= 900 && t < 1900, piv = { x: KX, y: KY + KR_GEO.pivot.dy }, rest = { x: KX, y: KY + KR_GEO.cup.dy }, sw = t >= 1900 && t < 2300 ? Math.sin((t - 1900) / 400 * Math.PI) : 0;
+  const cup = { x: lerp(rest.x, piv.x + 8, sw), y: lerp(rest.y, piv.y - 22, sw) }; katPaintArm(c2, piv, cup);
+  if (t >= 700 && t < 900) { const u = (t - 700) / 200; zaalIcon(c2, kd, lerp(78, rest.x, u), lerp(148, rest.y, u) - Math.sin(u * Math.PI) * 24, 16); }
+  if (loaded) zaalIcon(c2, kd, rest.x, rest.y, 16);
+  if (t >= 1900 && t < 2250) { const u = (t - 1900) / 350; zaalIcon(c2, kd, lerp(rest.x, CX, u), lerp(rest.y, 64, u) - Math.sin(u * Math.PI) * 26, 16); }
+  if (got) { zaalIcon(c2, kd, CX, 62, 12); c2.globalAlpha = clamp(1 - (t - 2250) / 700, 0, 1); c2.fillStyle = '#ffd54a'; c2.font = `800 18px ${FD}`; c2.fillText('+1', CX + 40, 40 - (t - 2250) / 40); c2.globalAlpha = 1; }
+  const hd = kraamHand(), hand = (x, y) => { c2.globalAlpha = .92; c2.drawImage(hd, x + 22 - hd.uw / 2, y + 26 - hd.uh / 2, hd.uw, hd.uh); c2.globalAlpha = 1; c2.strokeStyle = 'rgba(255,255,255,.7)'; c2.lineWidth = 2.5; c2.beginPath(); c2.arc(x, y, 20, 0, TAU); c2.stroke(); };
+  if (t >= 250 && t < 900) hand(78, 160); else if (t >= 1300 && t < 2000) hand(CX, 52); }
+kraamIntroCard = function () {   // the first market ever (kr:intro, once per save): the tap wording and the catapult clip
+  try { if (HOOK.uxOff || uxSeen('kr:intro')) return false; const N = KR_NAME.nl;
+    return !!uxQueue({ key: 'kr:intro', once: true, lane: 'run', inter: true, prio: UX_PRIO.run.mg, modes: ['normal'], kicker: 'NIEUW · NA ELKE KEUKENGANG', title: `Je eigen ${N}`, clip: { draw: katClip, scenes: 1, keyT: [1500] }, sync: true,
+      items: [{ t: `Verkoop je fruit op de ${N} en verdien sap.` }, { b: 'Kistje:', t: KAT_T.crate }, { b: 'Klant:', t: KAT_T.cust }],
+      foot: 'Geen messen, geen hartjes. Alles wat je verkoopt is sap.',
+      acts: KRCORE.C.KRAAM_SKIP ? [[`Open de ${N}!`, () => {}, true], ['Overslaan', () => { kraamSkip(); }]] : [[`Open de ${N}!`, () => {}, true]], back: 'primary' }); } catch (e) { krErr('intro card', e); return false; } };
+{ const base = kraamHelpItems; kraamHelpItems = function () { const L = base.apply(this, arguments), i = L.findIndex(x => x[0] === 'Hoe:'); if (i >= 0) L.splice(i, 1, ['Hoe:', KAT_T.how], ['Zelf mikken:', KAT_T.aim], ['Combo:', KAT_T.combo]); return L; }; }
+{ const T = { 'Fruitkatapult': 'Fruit catapult', 'Raak!': 'Hit!', 'Mis!': 'Miss!', 'Vol!': 'Full!', 'Laad eerst fruit': 'Load fruit first', 'Kistje:': 'Crate:', 'Klant:': 'Customer:', 'Zelf mikken:': 'Aim yourself:', 'Combo:': 'Combo:',
+    'Fruitrek: sneller herladen': 'Fruit rack: faster reload', 'Opa Rozijn helpt ook mee!': 'Grandpa Raisin is helping too!' };
+  T[KAT_COACH[0]] = 'Tap a crate, then your customer.'; T[KAT_COACH[1]] = 'Pull back, aim at a customer, let go.'; T['Tik je klant om te schieten'] = 'Tap your customer to shoot'; T['Verder trekken'] = 'Pull further'; T['Trek naar je toe'] = 'Pull toward you';
+  T[KAT_T.band1] = 'Tap a crate, then tap your customer.'; T[KAT_T.band2] = 'Or aim yourself: pull your catapult back.';
+  T[KAT_T.crate] = 'tap, and your fruit catapult loads a piece.'; T[KAT_T.cust] = 'tap, and the fruit flies there. Quick = a tip!';
+  T[KAT_T.how] = 'tap a crate, then tap your customer. Quick service = a tip.'; T[KAT_T.aim] = 'pull the fruit catapult back and let go. A Hit! gives 10% extra.'; T[KAT_T.combo] = 'every third customer in a row pays extra.';
+  T[KR_UPLINE[0]] = 'Fires a piece of fruit every 4.5 s.'; T[KR_UPLINE[1]] = 'Bigger crates, and your catapult reloads faster.'; T[KR_UPLINE[3]] = '5 pieces ready at your catapult instead of 3.'; T[KR_UPLINE[6]] = 'Another helper who loads and fires.';
+  uxTX(T); EN_RX.unshift([/^Combo ×(\d),(\d+)$/, m => `Combo ×${m[1]}.${m[2]}`], [/^×(\d),(\d+)$/, m => `×${m[1]}.${m[2]}`]); TR_MEMO.clear(); }
+// ---- test hooks (the HOOK literal is never edited): the queue, taps and the manual shot by coordinates, the last booked piece
+function katCss(x, y) { const c = canvas.getBoundingClientRect(); return { x: c.left + ax + x * S, y: c.top + ay + y * S }; }   // board units -> viewport css px (real pointer events)
+function katGeo() { if (!kraamOn() || !katK(G.inter)) return null; const it = G.inter, s = it.kr, k = s.kat, bx = (kind, i) => KATCORE.box(s, kind, i);
+  return { hit: KR_GEO.HIT, S, W, H, crates: s.crates.map((c, i) => bx('crate', i)), spots: k.spotX.map((x, i) => bx('spot', i)), bowls: k.spotX.map((x, i) => bx('bowl', i)), cat: bx('cat', 0), rail: bx('rail', 0), pillY: it.pillY,
+    cup: { x: k.cat.x, y: k.cat.y + KR_GEO.cup.dy }, chip: katCoachBox(it), yT: k.yT, n: k.n }; }
+function katState() { if (!kraamOn() || !katK(G.inter) || !G.inter.kat) return null; const it = G.inter, a = it.kat, st = KATCORE.state(it.kr);
+  return Object.assign(st, { phase: it.phase, drag: KAT.drag ? { id: KAT.drag.id, pull: KAT.drag.pull, rail: !!KAT.drag.rail, dx: KAT.drag.x - KAT.drag.x0, dy: KAT.drag.y - KAT.drag.y0 } : null, hold: !!it.kr.kat.hold, coach: a.coach, coachT: a.coachT, shown: a.shown.slice(), why: a.why.slice(),
+    air: a.fl.length, later: a.later.length, taps: Object.assign({}, a.taps), calm: calmFx(), aim: a.aim ? { ok: a.aim.ok, spot: a.aim.spot, kind: a.aim.kind, why: a.aim.why } : null, fruit: { x: G.px, y: G.py, tx: G.tx, ty: G.ty }, park: katFruitAt(it), runDrag: !!drag, errs: KAT.errs,
+    hand: KR.art ? KR.art.hand : null, handV: KR.art && KR.art.handV ? Object.assign({}, KR.art.handV) : null, handBox: KR.art && KR.art.handBox ? Object.assign({}, KR.art.handBox) : null, handRot: KR.art && KR.art.handRot != null ? KR.art.handRot : null, drawn: Object.assign({}, a.dbg), tries: a.tries,
+    wig: a.wig.filter(w => it.t - w.t0 < KAT.WIG_MS && it.t >= w.t0).map(w => w.i), rlTop: it.kr.kat.rlTop, cup: (c => ({ x: c.x, y: c.y, rx: c.rest.x, ry: c.rest.y, swing: !!c.swing, held: !!c.held }))(katCup(it)), layer: a.lay ? [a.lay.c.width, a.lay.c.height, a.lay.builds] : null }); }
+Object.assign(HOOK, { KAT: KATCORE.C, KATCORE, KR_GEO, KAT_T, KAT_COACH, katState, katGeo, katCss, katClip,
+  kraamStart, kraamAbort, kraamEnd, kraamHelpItems, kraamIntroCard,   // review fix F10: the KRAAM block bound these hooks by value before this block reassigned them; fv.* now reaches the catapult versions
+  pause, resume,   // lead fix V-5: the HOOK literal bound pause / resume before the KRAAM W7 / W8 and the F2 wrappers; fv.pause() / fv.resume() now run them like the pause button
+  katDrag: () => KAT.drag ? { id: KAT.drag.id, pull: KAT.drag.pull, rail: !!KAT.drag.rail } : null,
+  katTapRail: () => { if (!kraamOn() || G.inter.phase !== 'play') return ''; const b = KATCORE.box(G.inter.kr, 'rail', 0); KAT.drag = null; return katPress(G.inter, { x: b.x, y: b.y }, -1, false) === 'cat' ? katRelease(G.inter, false) : ''; },   // a tap on the loaded pieces' rail: the newest free piece back
+  katTapCrate: i => { if (!kraamOn() || G.inter.phase !== 'play') return false; const b = KATCORE.box(G.inter.kr, 'crate', i); return !!b && katPress(G.inter, { x: b.x, y: b.y }, -1, false) === 'crate'; },
+  katTapSpot: i => { if (!kraamOn() || G.inter.phase !== 'play') return false; const b = KATCORE.box(G.inter.kr, 'spot', i); return !!b && katPress(G.inter, { x: b.x, y: b.y }, -1, false) === 'spot'; },
+  katTapCat: () => { if (!kraamOn() || G.inter.phase !== 'play') return ''; const b = KATCORE.box(G.inter.kr, 'cat', 0); KAT.drag = null; return katPress(G.inter, { x: b.x, y: b.y }, -1, false) === 'cat' ? katRelease(G.inter, false) : ''; },
+  katShot: (dx, dy) => { if (!kraamOn() || G.inter.phase !== 'play') return ''; const it = G.inter, b = KATCORE.box(it.kr, 'cat', 0); KAT.drag = null; if (katPress(it, { x: b.x, y: b.y }, -1, false) !== 'cat') return '';
+    katDragTo(it, { x: b.x + dx, y: b.y + dy }); return katRelease(it, false); },   // a manual shot: press on the catapult, pull by (dx, dy) board units, let go
+  katAim: (dx, dy) => kraamOn() ? (a => ({ ok: a.ok, spot: a.spot, kind: a.kind, why: a.why, power: a.power, to: a.to }))(KATCORE.aim(G.inter.kr, { x: dx, y: dy }, calmFx())) : null,
+  katLast: () => kraamOn() && katK(G.inter) && katK(G.inter).last ? Object.assign({}, katK(G.inter).last) : null,
+  katHit: (x, y) => kraamOn() && katK(G.inter) ? KATCORE.hit(G.inter.kr, { x, y }) : null,
+  katCoach: () => kraamOn() && G.inter.kat ? { step: G.inter.kat.coach, t: G.inter.kat.coachT, shown: G.inter.kat.shown.slice(), why: G.inter.kat.why.slice(), seen: [uxSeen('kr:kat:tap'), uxSeen('kr:kat:drag')] } : { step: 0, seen: [uxSeen('kr:kat:tap'), uxSeen('kr:kat:drag')] } });
+/* v0.38.2 KAT382 BLOCK END */
+/* v0.38.2 ADS382 BLOCK BEGIN (S/v0382/DECISIONS.md R1-R8; tools/v038/ads382): the due interstitial shows BEFORE the game-over card (cut, the death
+   animation, "Reclame laden..." held at least 1 s with no finger on the screen, the ad, then the card); no button, tab, tip or back on the card ever
+   brings one; none after a run the player ended by a tap; the keukengang ad only at the end of the run in every build; a run never starts under a
+   video whose end was never reported; Android back drops a loading reward video; one line when no video is there. RECLAME's rules (rcOn('rcAds'))
+   decide as before: an old smoke page with RECLAME off keeps the v0.33.3 rule. No save field. */
+const ADS382 = { HOLD_MS: 1000, down: new Set(), lastUp: -1e9, late: null, log: [] };
+// R4: fingers on the screen (every pointer, in the capture phase so no handler can hide one); a new primary pointer means no older one is still down
+window.addEventListener('pointerdown', e => { if (e.isPrimary) ADS382.down.clear(); ADS382.down.add(e.pointerId); }, true);
+for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, e => { ADS382.down.delete(e.pointerId); ADS382.lastUp = performance.now(); }, true);
+window.addEventListener('blur', () => { if (ADS382.down.size) { ADS382.down.clear(); ADS382.lastUp = performance.now(); } });
+// R4: the bridge asks this before it shows a READY interstitial: ms still to wait (the loading screen at least HOLD_MS, and HOLD_MS since the last finger left)
+function ads382Hold(at) { ADS382.holdAt = at; return () => { const now = performance.now(); if (ADS382.down.size) return ADS382.HOLD_MS; return Math.max(0, at + ADS382.HOLD_MS - now, ADS382.lastUp + ADS382.HOLD_MS - now); }; }
+// R1: why this game-over brings the interstitial before its card ('' = none): RECLAME's rules without the leave-time parts (announcement, owed ad, Sap verdubbelen)
+function ads382Why(unsettled) {
+  if (!rcOn('rcAds') || adFree() || G.mode !== 'normal' || jachtRun() || G.trial || G.pechBack || G.ad382) return '';
+  const u = unsettled ? 1 : 0, runs = (save.runs || 0) + u, lostDue = !!G.heartLost && rcLostCount() + u >= AD_HEARTS_PER;
+  if (runs < AD_AFTER_RUNS) return ''; // R1d: never while save.runs < 3 (the end of the 3rd run is the first)
+  return lostDue ? 'lost' : G.gangDone && !G.freeRun ? 'gang' : G.freeLast ? 'free' : ''; // R1e: a heart-due ad goes first (placement gameover), else the keukengang one
+}
+function ads382Preload() { try { if (ads382Why(true)) ADS.preload('interstitial'); } catch (e) {} } // R1b: at run start when it is predictable, at die() at the latest
+function ads382Card() { // openOver (finishRun) of a run that ended by a CUT: the due interstitial now, over the card that is already built
+  if (G.state !== 'over' || G.settled || G.mode !== 'normal' || G.runStopped || !G.death) return false; // R1c: Stop hier / Gestopt (a tap ended the run) bring nothing
+  const why = ads382Why(true); if (!why) return false;
+  G.ad382 = why; ADS382.log.push(why); // one decision per run (R1d at most one interstitial per run: a Verder in this run brings no second one); settleRun starts the count again
+  if (!heartRunOk()) { ADS.skipNoRun = (ADS.skipNoRun || 0) + 1; store(); return false; } // R1d: not at 0 hearts (the card leads to the heart video)
+  if (!ADS.gapOk()) { ADS.skipGap = (ADS.skipGap || 0) + 1; store(); return false; } // R1d: 3 minutes after any ad that showed
+  ADS.why = why; ADS.lastInterstitial = nowMs(); store();
+  return ADS.show(why === 'gang' ? 'gangend' : 'gameover', () => { if (G.state === 'ad') { G.state = 'over'; showScreen('scr-over'); } }); // shown, late or failed: the card
+}
+// R5: the bridge stopped waiting for a reward video that never reported its end (180 s): no run starts under it; a tap (or back) carries on
+function ads382Late(p, go) {
+  if (G.state !== 'ad' || ADS.pending !== p) return false;
+  $('#ad-title').textContent = 'Klaar met het filmpje?'; $('#ad-what').textContent = 'Tik op het scherm om verder te gaan.'; $('#ad-count').textContent = '';
+  if (lang === 'en') trTree($('#scr-ad'));
+  let done = false; const fin = () => { if (done) return; done = true; ADS382.late = null; go(); }; ADS382.late = fin; return true;
+}
+window.addEventListener('click', () => { if (ADS382.late && G.state === 'ad') ADS382.late(); }, true);
+// R6: Android back on "Filmpje laden..." drops the request (no reward, back where it came from); after a late video it carries on (R5)
+function ads382Back() {
+  if (ADS382.late) { ADS382.late(); return true; }
+  const p = ADS.pending; if (!p || !p.tok || p.kind !== 'rewarded' || p.tok.shown) return false; return ADS.hide();
+}
+function ads382NoVideo() { return uxToast('Er is nu geen filmpje. Probeer het straks opnieuw.'); } // R6: a reward video that did not come
+const ads382Open0 = openOver;
+openOver = function (nr, prevBest) { const r = ads382Open0(nr, prevBest); try { ads382Card(); } catch (e) { console.error('v0.38.2 ads382 card: ' + e); } return r; };
+const ads382Settle0 = settleRun;
+settleRun = function () { const was = G.settled; ads382Settle0(); if (was || !G.settled || !rcOn('rcAds')) return; // R1: leaving the card never brings an interstitial
+  G.adAfter = false; if (G.ad382) { save.adLost = 0; store(); } }; // this run's ad came (or was skipped by a rule): the hearts count starts again
+const ads382Die0 = die;
+die = function (s, b, bx, by) { const r = ads382Die0(s, b, bx, by); ads382Preload(); return r; };
+const ads382Start0 = startRun;
+startRun = function (type, free, mode) { const r = ads382Start0(type, free, mode); if (G.state === 'play') ads382Preload(); return r; };
+V36.add('runStart', 'ads382', 31, () => { G.ad382 = ''; });
+{ const ds0 = ADS.dueSoon; // the old question "will LEAVING this game-over show the interstitial?": with RECLAME's rules never (so the line above the button never shows)
+  Object.assign(ADS, {
+    dueSoon() { return rcOn('rcAds') ? false : ds0.call(this); },
+    gangPreload() {}, // R3: the keukengang ad never comes on the rest card, in every build (AD_GANG_AT_END is true on E0)
+    gangNote() { this.gangAnn = false; return ''; },
+    gangEnd(then) { let done = false; const once = () => { if (done) return; done = true; this.gangThen = null; this.gangLost = false; this.gangAnn = false; then(); };
+      if (this.gangOk()) G.gangDone = true; once(); return false; } }); }
+HOOK.rcGangAtEnd = () => { AD_GANG_AT_END = true; return true; }; // R3: there is no mid-run keukengang ad to switch back on
+// R7: the help says when (NL + EN)
+const ADS382_WHEN = 'na een poging, voor je uitslag. Nooit terwijl je speelt.';
+RC_HELP_ADS[2] = ['Wanneer:', ADS382_WHEN];
+// R7 (review F5): the first ad now comes at the end of the 3rd run, before its result, so the first help line says "only after" (literally true then)
+const ADS382_FIRST = `pas na je eerste ${AD_AFTER_RUNS} pogingen.`;
+RC_HELP_ADS[0] = ['Reclame:', ADS382_FIRST];
+// R1 (review F4): with RECLAME's rules "Reclame laden..." comes right after the cut, before the result (ADS.show, patch E6); an old page with RECLAME off keeps its line
+const ADS382_WAIT = 'Even geduld. Is de reclame er niet binnen 4 seconden, dan zie je meteen je uitslag.';
+Object.assign(EN, { [ADS382_WHEN]: 'after a run, before your result. Never while you play.', [ADS382_FIRST]: `only after your first ${AD_AFTER_RUNS} runs.`,
+  [ADS382_WAIT]: 'One moment. If the ad is not there within 4 seconds, you see your result right away.', 'Klaar met het filmpje?': 'Done with the video?', 'Tik op het scherm om verder te gaan.': 'Tap the screen to carry on.',
+  'Er is nu geen filmpje. Probeer het straks opnieuw.': 'There is no video right now. Try again later.' }); TR_MEMO.clear();
+Object.assign(HOOK, { ADS382, ads382Why, ads382Card, ads382Back });
+/* v0.38.2 ADS382 BLOCK END */
+/* v0.38.2 HART382 BLOCK BEGIN: fewer hearts (S/v0382/DECISIONS.md H; Pieter 6 Dec 2026 "A + D", answers "1a 2b 3b"). The numbers are anchored
+   edits in the older blocks (patch-hart382.py): RECLAME's E0 line HEART_BANK_X 2 -> 1 (won hearts only fill empty places up to maxHearts()),
+   HEART_BANK_SAP_MAX 1000 (a won heart that does not fit is min(1000, heartSapPrice(0)) sap, heartBankSap), PECH_PER_DAY 3 -> 1; GANG's
+   GANG_HEART_BACK_DAY 0 -> 1 (Stop hier gives the heart back at most once a day, gangHbOk); buyTourney's hearts lose keep: 1 (H1a: through the
+   bank). This block holds the player texts that follow those numbers (NL + EN), the Toernooiwinkel row that says what a purchase gives now,
+   the rest-card line when today's heart back is used, and the test hooks. Unchanged: hearts for money, the paid Fruitpas track and Plus (keep /
+   plusActive), the heart video, regeneration, hearts for sap (up to the maximum), the Vergoeding, the refunds' own paths. Hearts already in a
+   save are never trimmed (load and norm are not touched). No save field (the counters save.pech and gangSave().hb exist since v0.36). */
+const H382 = Object.freeze({
+  SHOP_NL: 'Drie hartjes, tot je hartjes vol zijn. Wat niet past, wordt sap.', SHOP_EN: 'Three hearts, until your hearts are full. What does not fit becomes juice.',
+  SHOP_OLD: 'Drie hartjes. Je houdt ze altijd, ook boven je maximum.', // the v0.32.11 row: still true where the bank is off (rcBank) or with Plus
+  GONE_NL: 'Stop je hier, dan krijg je je hartje niet terug: dat kan maar 1 keer per dag.',
+  GONE_EN: 'If you stop here, your heart does not come back: that works only once a day.' });
+function h382Err(where, e) { try { console.error('v0.38.2 hart382 ' + where + ': ' + (e && e.message ? e.message : e)); } catch (x) {} }
+// ---- H3b: the Pech-hartje texts follow PECH_PER_DAY (1 = one a day: "je Pech-hartje van vandaag is al gebruikt"). A function declaration, so the
+// RECLAME block (earlier in this script) may call it while the page loads.
+function h382PechUsed(k, en) {
+  const n = PECH_PER_DAY;
+  if (k === 'ov') return n === 1 ? (en ? "Cut quickly, but today's bad-luck heart is already used. More tomorrow." : 'Snel gesneden, maar je Pech-hartje van vandaag is al gebruikt. Morgen weer.')
+    : (en ? `Cut quickly, but today's ${n} bad-luck hearts are used up. More tomorrow.` : `Snel gesneden, maar je ${n} Pech-hartjes van vandaag zijn op. Morgen weer.`);
+  return n === 1 ? (en ? "Today's bad-luck heart is already used. More tomorrow." : 'Je Pech-hartje van vandaag is al gebruikt. Morgen weer.')
+    : (en ? `Today's bad-luck hearts are used up (${n} of ${n}). More tomorrow.` : `Je Pech-hartjes van vandaag zijn op (${n} van ${n}). Morgen weer.`); }
+// ---- H-D: Help > Keukengangen says how often Stop hier gives the heart back (GANG_HELP is built while the page loads, after GANG)
+function h382GangHelp(en) { const n = (typeof GANG === 'object' && GANG) ? GANG.GANG_HEART_BACK_DAY : 0;
+  if (!(n > 0)) return en ? 'your heart comes back.' : 'je krijgt je hartje terug.';
+  return en ? `your heart comes back (${n === 1 ? 'once' : n + ' times'} a day).` : `je krijgt je hartje terug (${n} keer per dag).`; }
+// the rest card: the run cost a heart, but today's heart back is used, so "Stop hier" says nothing about it; one line says why
+function h382GangGone() { try { return !!G.heartLost && !!GANG.GANG_HEART_BACK && !gangHbOk(); } catch (e) { h382Err('gangGone', e); return false; } }
+{ const base = gangRestSpec; gangRestSpec = function (g) { const s = base.apply(this, arguments); // wraps the current one (KERN37's P8 wrapper included)
+  try { if (s && typeof s === 'object' && Array.isArray(s.items) && h382GangGone()) s.items.push({ t: H382.GONE_NL, h382: 1 }); } catch (e) { h382Err('gangRestSpec', e); }
+  return s; }; }
+// ---- H1a: the Toernooiwinkel row of the hearts says what a purchase gives NOW (all hearts, some hearts and sap, or only sap)
+function h382ShopInfo(it, kind) {
+  try { if (kind !== 'heart') return it.info;
+    if (!rcOn('rcBank') || plusActive()) return H382.SHOP_OLD; // no bank (an old smoke page) or Plus: every heart is kept, as v0.32.11 said
+    const n = Math.max(0, Math.floor(+String(it.id).split(':')[1]) || 3), b = heartBank(n);
+    if (!b.conv) return H382.SHOP_NL;
+    return H382.SHOP_NL + ' ' + (b.got ? `Nu ${b.got === 1 ? 'past' : 'passen'} er nog ${b.got}; de andere ${b.conv === 1 ? 'wordt' : b.conv + ' worden'} ${fmtSap(b.sap)} sap.` : `Je hartjes zijn vol: nu krijg je ${fmtSap(b.sap)} sap.`);
+  } catch (e) { h382Err('shopInfo', e); return it.info; } }
+// ---- English (fixed texts in EN, texts with live numbers in EN_RX)
+Object.assign(EN, {
+  [H382.SHOP_NL]: H382.SHOP_EN, [H382.GONE_NL]: H382.GONE_EN,
+  [h382GangHelp(false)]: h382GangHelp(true) }); // the tour line and the v0.36 news card line are ux2 pairs (patch-hart382.py G3, G4)
+// rcT16 now names the live sap of a heart that does not fit; the EN object of the reward texts (built while the page loads) holds the text of
+// the load-time save under the v0.32 English: that key goes, so the EN_RX rule below translates every amount
+for (const k of Object.keys(EN)) if (/^Je hartjes waren vol: elk gewonnen hartje boven je maximum werd /.test(k)) delete EN[k];
+EN_RX.unshift(
+  [/^Je hartjes waren vol: elk gewonnen hartje boven je maximum werd ([\d.]+) sap\.$/, m => `Your hearts were full: every won heart above your maximum became ${m[1]} juice.`],
+  [/^Drie hartjes, tot je hartjes vol zijn\. Wat niet past, wordt sap\. Nu (?:past|passen) er nog (\d+); de andere (?:wordt|(\d+) worden) ([\d.]+) sap\.$/,
+    m => `${H382.SHOP_EN} ${m[1]} still fit${m[1] === '1' ? 's' : ''} now; the other ${m[2] ? m[2] + ' become' : 'one becomes'} ${m[3]} juice.`],
+  [/^Drie hartjes, tot je hartjes vol zijn\. Wat niet past, wordt sap\. Je hartjes zijn vol: nu krijg je ([\d.]+) sap\.$/, m => `${H382.SHOP_EN} Your hearts are full: now you get ${m[1]} juice.`]);
+TR_MEMO.clear();
+// ---- test hooks
+Object.assign(HOOK, { h382: { H382, pechUsed: h382PechUsed, gangHelp: h382GangHelp, gangGone: h382GangGone, shopInfo: h382ShopInfo,
+  C: () => ({ HEART_BANK_X, HEART_BANK_SAP_MAX, PECH_PER_DAY, GANG_HEART_BACK_DAY: GANG.GANG_HEART_BACK_DAY }) } });
+/* v0.38.2 HART382 BLOCK END */
 /* v0.38 SLOT INT38 */
 
 function boot(hot) {

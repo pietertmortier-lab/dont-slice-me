@@ -79,6 +79,12 @@ releaseopmerkingen voor de interne en de gesloten test staan in het blok van v0.
 dus dat blok beschrijft heel v0.38. Voor de productie (later) is er een eigen blok van v0.38.1, zonder de zin over testadvertenties. De
 vier schermafbeeldingen `promo/screens/v0.38-1-<taal>.png` en `v0.38-2-<taal>.png` zijn opnieuw gemaakt met 0.38.1 (de gloeiende sterren
 en de nieuwe regels van de kist).
+v0.38.2 (6 december 2026): het toernooi is elke week De Grote Redding, de Fruitmarkt speel je met de Fruitkatapult, de korte
+reclame komt vóór je uitslag en er zijn minder gratis hartjes. De korte beschrijving en de appnaam blijven dezelfde. In de volledige
+beschrijving van v0.37 kloppen drie regels niet meer (het toernooi, de Fruitmarkt en Stop hier): de nieuwe volledige beschrijving, met
+die drie regels anders, staat in het deel "Nieuwe volledige beschrijving vanaf v0.38.2" hieronder (niet verplicht, maar wel eerlijker;
+UITROL-STAPPEN.md, "Wat jij moet doen bij v0.38.2", deel 7). De releaseopmerkingen staan bij "Voor v0.38.2 in de interne en de
+gesloten test". Er is geen blok voor de productie: die wacht op v0.39. Geen nieuwe schermafbeeldingen.
 
 Kijk meteen ook bij **Winkelinstellingen** of het veld Website leeg is. Een oudere versie van dit bestand (10 november)
 noemde daar nog `https://pietertmortier-lab.github.io/dont-slice-me/`; staat dat er, maak het veld leeg (NIET NAGEKEKEN wat er nu staat).
@@ -361,6 +367,98 @@ FAIR PLAY
 
 Questions or ideas? E-mail dont.slice.me@gmail.com.
 
+## Nieuwe volledige beschrijving vanaf v0.38.2 (niet verplicht; plak pas als 0.38.2 in de gesloten test staat)
+
+Dit vervangt de volledige beschrijving van "Nieuwe winkelvermelding vanaf v0.37" hierboven, met drie regels anders: de
+Fruitmarkt (de Fruitkatapult), Stop hier (1 keer per dag je hartje terug) en het toernooi (elke week De Grote Redding). De korte
+beschrijving van v0.36 blijft, net als de appnaam.
+
+### Nederlands (v0.38.2)
+
+**Volledige beschrijving (4000 tekens max, 2.931 tekens):**
+
+Jij bent het fruit. Ontwijk het mes.
+
+In Don't Slice Me! ben jij de appel, de kers of de drakenvrucht, en een keukenmes blijft maar snijden. Sleep met je vinger, blijf uit de rode lijnen en pak suikerklontjes en goudklontjes. Rakelings langs een mes? Net niet! Vier keer na elkaar en je krijgt Fruit Fever: alles goud, dubbel sap, en de wereld vertraagt.
+
+KEUKENGANGEN EN DE FRUITMARKT
+• Elke 5 levels is een keukengang. Haal je hem, dan krijg je een prijs in sap en een blijvende bonus.
+• Na elke nieuwe keukengang verkoop je je fruit op de Fruitmarkt: schiet het met je Fruitkatapult naar je klanten, verdien sap en neem personeel aan.
+• Daarna kies je: speel door, of stop en krijg je hartje terug (1 keer per dag).
+• Elk nieuw keukengevaar legt zichzelf uit met een kort filmpje: wat het doet, hoe je het ontwijkt en hoe het je snijdt.
+
+DUELS
+• Willekeurig duel: speel 90 seconden tegen iemand die op hetzelfde moment wil duelleren, met dezelfde messen. Is er na 3 minuten niemand, dan speel je een oefenduel tegen een bot.
+• Live vriendenduel: nodig een vriend uit, ook als die net een poging speelt. Je ziet het fruit van je vriend bijna live bewegen.
+• Duelleren mag zo vaak je wilt. Win je 5 keer van dezelfde speler, dan krijg je zijn trofee en een Trofeesleutel voor een blijvende bonus.
+• Voeg vrienden toe met een code of een uitnodigingslink en zie in de vriendenstand wie het verst staat.
+
+ELKE WEEK EEN TOERNOOI
+• Het Keukentoernooi: elke week De Grote Redding in je eigen divisie.
+• De Grote Redding: wissel fruit van plaats en red het voor het mes valt, in 20 zetten, zonder klok.
+• Dagopdrachten met een Chefstempel, een dagreeks, het Rad van de dag en de Fruitpas met een gratis spoor vol beloningen.
+
+VERZAMELEN EN BOUWEN
+• Fruit met elk een eigen truc: kersen met twee levens, een citroen die alle messen wegspuit, een watermeloen die in twee helften verder speelt, een sinaasappel met partjes die klontjes voor je pakken.
+• Meer dan 200 levels; om de vijf levels verandert de keuken, met gevaren als de vork, de blender, de pepermolen, de rasp en de keukenwekker.
+• Bouw je eigen keuken en later je Eetzaal uit, en proef bij je vrienden.
+• Tussenspellen met sterren en records, zoals Rijpe kersen en Pannenkoeken.
+• Verzamel stempels op de Fruitkaart en trofeeën in je trofeeënkast.
+• Speeltijd maakt je fruit sterker, tot brons, zilver, goud en diamant.
+
+EERLIJK SPELEN
+• Gratis te spelen. Alles in het spel verdien je ook door te spelen.
+• Geen betaalde toevalsprijzen: je weet altijd precies wat je koopt.
+• In duels telt alleen hoe goed je speelt: iedereen mag elk van de 20 gewone fruitsoorten lenen, en fruitbonussen tellen daar niet.
+• Beloningsvideo's kies je zelf. Met Plus of Reclamevrij zie je geen reclame meer en krijg je de beloning meteen.
+• Je voortgang wordt online bewaard; koppel een tweede toestel met een code.
+• Nederlands en Engels.
+
+Vragen of ideeën? Mail naar dont.slice.me@gmail.com.
+
+### English (v0.38.2)
+
+**Full description (4000 characters max, 2.891 characters):**
+
+You are the fruit. Dodge the knife.
+
+In Don't Slice Me! you are the apple, the cherry or the dragon fruit, and a kitchen knife keeps slicing. Drag your finger, stay out of the red lines and grab sugar cubes and gold cubes. Brushed past a blade? Close call! Four in a row and you get Fruit Fever: everything turns gold, double juice, and the world slows down.
+
+KITCHEN COURSES AND THE FRUIT MARKET
+• Every 5 levels make up a kitchen course. Finish it and you get a juice prize and a lasting bonus.
+• After every new kitchen course you sell your fruit at the fruit market: fire it to your customers with your fruit catapult, earn juice and hire staff.
+• Then you choose: keep playing, or stop and get your heart back (once a day).
+• Every new kitchen hazard explains itself with a short video: what it does, how to dodge it and how it cuts you.
+
+DUELS
+• Random duel: play 90 seconds against someone who wants to duel at the same moment, with the same knives. Nobody there after 3 minutes? Then you play a practice duel against a bot.
+• Live friend duel: invite a friend, even while they are in a run. You see your friend's fruit move almost live.
+• Duel as often as you like. Beat the same player 5 times and you win their trophy and a Trophy key for a lasting bonus.
+• Add friends with a code or an invite link and see in the friends standing who has come furthest.
+
+A TOURNAMENT EVERY WEEK
+• The Kitchen Tournament: The Great Rescue every week in your own division.
+• The Great Rescue: swap fruit and save it before the knife falls, in 20 moves, without a clock.
+• Daily missions with a Chef stamp, a daily streak, the Wheel of the day and the Fruit Pass with a free track full of rewards.
+
+COLLECT AND BUILD
+• Fruits that each have their own trick: cherries with two lives, a lemon that sprays every knife away, a watermelon that plays on as two halves, an orange whose segments grab sugar cubes for you.
+• More than 200 levels; every five levels the kitchen changes, with hazards such as the fork, the blender, the pepper mill, the grater and the kitchen timer.
+• Build up your own kitchen and later your Dining Room, and taste at your friends' places.
+• Mini games with stars and records, such as Ripe cherries and Pancakes.
+• Collect stamps on the Fruit Card and trophies in your trophy cabinet.
+• Playing time makes your fruit stronger, up to bronze, silver, gold and diamond.
+
+FAIR PLAY
+• Free to play. Everything in the game can also be earned by playing.
+• No paid random rewards: you always know exactly what you buy.
+• In duels only skill counts: everyone may borrow any of the 20 classic fruits, and fruit bonuses do not count there.
+• Rewarded videos are your choice. With Plus or Ad-free you see no ads at all and get the reward at once.
+• Your progress is saved online; link a second device with a code.
+• English and Dutch.
+
+Questions or ideas? E-mail dont.slice.me@gmail.com.
+
 ## Wat is er nieuw: later, voor de productieversie (zonder de zin over testadvertenties)
 
 - NL: Don't Slice Me! staat op Google Play. Speel live tegen je vrienden, red fruit in De Grote Redding en verkoop het op de Fruitmarkt. Vind je een fout? Mail naar dont.slice.me@gmail.com.
@@ -524,6 +622,18 @@ Version 0.37: The Great Rescue, a new tournament every five weeks: swap fruit an
 </en-US>
 ```
 
+Voor v0.38.2 in de interne en de gesloten test (vervangt het blok van v0.38.1 bij die upload; hetzelfde blok in de interne test en
+in "Gesloten test - Alpha"; geen blok voor de productie, die wacht op v0.39; NL 441 en EN 418 tekens, max 500):
+
+```
+<nl-NL>
+Versie 0.38.2: het toernooi is nu elke week De Grote Redding. Op de Fruitmarkt laad je fruit in de Fruitkatapult en schiet je het naar je klanten; of mik zelf, een voltreffer betaalt meer. Een korte reclame komt nu na een poging, vóór je uitslag. Gewonnen hartjes vullen je hartjes aan tot je maximum, daarboven worden ze sap. Testadvertenties: je ziet alleen voorbeeldreclame van Google. Vind je een fout? Mail naar dont.slice.me@gmail.com.
+</nl-NL>
+<en-US>
+Version 0.38.2: the tournament is now The Great Rescue every week. At the fruit market you load fruit into the fruit catapult and fire it to your customers; or aim yourself, a direct hit pays more. A short ad now comes after a run, before your result. Won hearts fill your hearts up to your maximum, above that they become juice. Test ads: you only see Google's sample ads. Found a bug? E-mail dont.slice.me@gmail.com.
+</en-US>
+```
+
 Voor v0.38.1 in de interne en de gesloten test (vervangt het blok van v0.38 bij die upload; hetzelfde blok in de interne test en
 in "Gesloten test - Alpha"; je gesloten testers kregen 0.38.0 nooit, dus het beschrijft heel v0.38; NL 500 en EN 470 tekens,
 max 500):
@@ -613,7 +723,7 @@ Don't Slice Me! is on Google Play. Play live against your friends, save fruit in
 ## Controle (tekens geteld met een script)
 
 Appnaam NL 30, EN 28. Korte beschrijving NL 68, EN 70. Volledige beschrijving NL 2.270, EN 2.217 (max 4.000; nageteld na v0.32.9;
-met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500). Releaseopmerkingen v0.38.1 (test): NL 500, EN 470 (max 500). Releaseopmerkingen v0.38.1 (productie): NL 438, EN 426 (max 500).
+met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500). Releaseopmerkingen v0.38.1 (test): NL 500, EN 470 (max 500). Releaseopmerkingen v0.38.1 (productie): NL 438, EN 426 (max 500). Releaseopmerkingen v0.38.2 (test): NL 441, EN 418 (max 500). Volledige beschrijving v0.38.2: NL 2.931, EN 2.891 (max 4000).
 Winkelvermelding vanaf v0.36: korte beschrijving NL 78, EN 70 (max 80); volledige beschrijving NL 2.889, EN 2.822 (max 4.000).
 Winkelvermelding vanaf v0.37: korte beschrijving blijft NL 78, EN 70 (max 80); volledige beschrijving NL 2.893, EN 2.849 (max 4.000).
 Wat is er nieuw (eerste productieversie, vanaf v0.37): NL 183, EN 175 (max 500). Geen emoji.

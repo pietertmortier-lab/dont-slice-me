@@ -15,7 +15,7 @@ const db = admin.firestore();
 let PZ_CUT = '2026-W49'; const EV4 = ['sapstorm', 'nacht', 'estafette', 'jacht'], EV5 = ['fruitpuzzel', 'sapstorm', 'nacht', 'estafette', 'jacht']; // PZ_CUT: set at release
 const wkAbs = key => { const [y, w] = String(key).split('-W').map(Number), j4 = Date.UTC(y, 0, 4), d = (new Date(j4).getUTCDay() + 6) % 7; return Math.round((j4 - d * 86400000) / 604800000) + w - 1; }; // Mondays since 1970: no year-wrap repeat
 const eventOfWeek4 = key => EV4[parseInt(String(key).split('-W')[1], 10) % 4];
-const eventOfWeek = key => wkAbs(key) < wkAbs(PZ_CUT) ? eventOfWeek4(key) : EV5[(wkAbs(key) - wkAbs(PZ_CUT)) % 5];
+const eventOfWeek = key => wkAbs(key) < wkAbs(PZ_CUT) ? eventOfWeek4(key) : 'fruitpuzzel'; // v0.38.2 toer382 (DECISIONS T1): from PZ_CUT on every week is De Grote Redding; EV5 stays for history (v0.38.1 ran it from PZ_CUT)
 // v0.37 puzzel PZCUT END
 const EVENTS = EV5.slice(); /* v0.37 puzzel: every event this server knows (submit, profile.weekEv); the week's event comes from eventOfWeek */
 const DIVISIONS = ['hout', 'koper', 'zilver', 'goud', 'diamant'];
@@ -52,7 +52,7 @@ const bandOf = level => Math.floor(Math.max(1, Number(level) || 1) / 15);
 // FRIEND_SAP is paid once per pair.
 const crypto = require('crypto');
 const SAVE_HISTORY_DAYS = 7; // v0.32.2: one copy of the save per day, the last 7 days (saves/{uid}/history/{YYYY-MM-DD})
-const SERVER_V = 39 /* v0.38 */ /* 38: v0.37, 37: v0.36, 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
+const SERVER_V = 40 /* v0.38.2 */ /* 39: v0.38, 38: v0.37, 37: v0.36, 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
 const CHALLENGE_MS = 24 * HOUR_MS, CHALLENGE_GRACE_MS = 20000, CHALLENGE_PLAY_MS = 3 * 60000, DUEL_T_MAX = 95000;
 const FIND_MAX = 20, FIND_IP_MAX = 60, FIND_WINDOW_MS = 10 * 60000, REQ_IN_MAX = 20, REQ_OUT_DAY = 20, REQ_TTL_MS = 14 * 86400000, REFUSED_MS = 7 * 86400000, MAX_JOIN_REWARDS = 10, SEED_RX = /^[A-Za-z0-9.\-]{4,40}$/;
 const ghostBand = level => Math.floor(Math.max(1, Number(level) || 1) / 10);
@@ -1284,7 +1284,7 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
         const P = pzCore(); if (!P) { res.status(503).json({ error: 'pzoff' }); return; }
         if (body.pzv !== P.PZV || (body.pzh !== undefined && String(body.pzh) !== P.HASH)) { res.status(400).json({ error: 'pzver' }); return; } // pzh: the game's PZCORE.HASH (sent by v0.37); another core text is another rules build (review D2)
         const wk = String(body.week || ''), now = Date.now(), utcWk = h => isoWeek(new Date(now + (h + 7) * HOUR_MS)); // utcWk(h): the plain ISO week at UTC + h hours (isoWeek turns at 07:00 UTC)
-        if (![utcWk(-PZ_TZ_WEST_H), week, utcWk(PZ_TZ_EAST_H)].includes(wk) || eventOfWeek(wk) !== 'fruitpuzzel') { res.status(400).json({ error: 'event' }); return; } // the game's week turns at LOCAL Monday 00:00: the client's week for every UTC offset (review F2); Redding weeks are 5 apart, so never two in range
+        if (![utcWk(-PZ_TZ_WEST_H), week, utcWk(PZ_TZ_EAST_H)].includes(wk) || eventOfWeek(wk) !== 'fruitpuzzel') { res.status(400).json({ error: 'event' }); return; } // the game's week turns at LOCAL Monday 00:00: the client's week for every UTC offset (review F2); v0.38.2 toer382: every week from PZ_CUT is a Redding week, so around the Monday turn both neighbouring weeks can be in range (groupFor keeps two weeks per player: review F1)
         const n = Number(body.n), mv = String(body.mv || ''), secs = Number(body.seconds);
         if (!Number.isInteger(n) || n < 0 || n >= PZ_N_MAX || !/^[0-9a-z]{40}$/.test(mv) || !(secs >= PZ_MIN_S)) { res.status(400).json({ error: 'implausible' }); return; }
         const r = P.replay(wk, n, P.decode(mv));

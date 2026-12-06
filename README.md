@@ -58,6 +58,49 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## Nieuw in v0.38.2: elke week De Grote Redding, de Fruitkatapult, de reclame vóór je uitslag en minder gratis hartjes
+
+Dit zijn jouw keuzes van 3 tot en met 6 december 2026. Deze keer is er weer **één `firebase deploy`**, en die doe je **eerst**: de
+server wordt versie 40 (hij kent dan alleen nog De Grote Redding als toernooi). Pas als de controle `v: 40` zegt, upload je
+de app. De app wordt **versionCode 18** (v0.38.1 ging op als 17), versionName **0.38.2**. Eerst de interne test (jouw test), daarna de
+gesloten test "Alpha". **Geen productie**: die wacht op v0.39. Alle stappen staan in `UITROL-STAPPEN.md` ("Wat jij moet doen bij
+v0.38.2", met exacte toetsen en commando's), je test in `TESTLIJST-v0.38.2.md`.
+
+**1. Het toernooi is elke week De Grote Redding.** Sapstorm, De Lange Nacht, Chefs Estafette en Jacht op de Gouden Vork zijn weg uit
+het toernooi, uit de hulp en uit de uitleg. Het Toernooi-scherm zegt **"Volgende week: weer De Grote Redding"**. Wat je met die oude
+toernooien verdiende (fruit, stukjes, munten, tickets, titels, je reeks, oude weekresultaten) houd je. Het oude toernooifruit krijg je
+nu via de Toernooiwinkel of de vijfde mijlpaal. De regels van De Grote Redding blijven precies gelijk. Twee kleine dingen: op een smal
+scherm staat **"Speel een ronde · 1 ticket"** op één regel, en liet je op zondag een ronde staan met **"Later afmaken"**, dan krijg je
+op maandag je ticket terug, met een melding.
+
+**2. De Fruitmarkt speel je met de Fruitkatapult.** Tik een kistje (één stuk fruit in je katapult, hoogstens 3, met de Rieten mand 5),
+tik dan je klant: het fruit vliegt naar zijn kom en komt altijd aan. Of mik zelf: trek je katapult naar achteren, mik op de kom van een
+klant en laat los. Raak je, dan staat er **"Raak!"** en betaalt dat stuk 10% meer. Elke derde klant op rij betaalt extra (een
+combo). Een kleine uitleg met een handje toont het: in je eerste markt het tikken, in je volgende markt het zelf mikken. Kriek, de
+Fruitrek, de Rieten mand en Opa Rozijn helpen nu bij de katapult. De prijzen, wanneer je ze kunt kopen en je bewaarde markt blijven
+gelijk.
+
+**3. De korte reclame komt vóór je uitslag.** Een reclame die moet komen, komt nu meteen na de snee, vóór het kaartje met je uitslag,
+na minstens 1 seconde **"Reclame laden..."** (geteld vanaf het moment dat je vinger van het scherm is). Een knop op het kaartje brengt
+nooit meer een reclame. Stop je zelf (**Stop hier** of **Stoppen**), dan komt er geen reclame. De reclame midden in een poging (na het
+kaartje van een keukengang) is weg, ook in de testversie. De regels blijven: niet in de eerste pogingen van een nieuwe speler, niet bij 0
+hartjes, minstens 3 minuten ertussen, nooit met Plus of Reclamevrij. Het privacybeleid zegt nu ook dat de reclame komt aan het einde
+van een poging en vóór je uitslag; het nieuwe `privacy.html` moet dus online.
+
+**4. Minder gratis hartjes.** Gewonnen hartjes vullen je hartjes aan tot je maximum; elk gewonnen hartje daarboven wordt sap
+(hoogstens 1.000 sap per hartje). Dat geldt ook voor de hartjes uit de Toernooiwinkel. **Stop hier** aan het einde van een keukengang
+geeft je hartje nog maar **1 keer per dag** terug, en er is nog maar **1 Pech-hartje per dag**. Hartjes die je al hebt, houd je, ook
+boven je maximum. Hartjes die je met geld koopt, die van de betaalde Fruitpas en alle hartjes met Plus blijven altijd hartjes.
+
+Oude spellen laden gewoon; er komt geen nieuw veld bij en er gaat niets verloren. **Werk al je toestellen tegelijk bij** naar 0.38.2.
+Oude apps (0.37 tot en met 0.38.1) blijven werken, maar hun toernooiscore komt in 4 van de 5 weken niet op de server tot ze bijwerken;
+op het toestel zelf telt de ronde gewoon.
+
+**Wat Claude testte.** De volledige automatische test van het spel (1.977 controles) op de versie die je uploadt, in één keer doorlopen, zonder foutmeldingen op de pagina. Alles klopt, behalve 10 controles die op deze pc altijd mislukken (ze vergelijken beelden tot op de pixel of hangen af van de datum; ze mislukken ook op de vorige versie) en 2 oude controles die nog de oude hartjesregel verwachtten. Die twee zijn aangepast aan de nieuwe regel (gewonnen hartjes vullen aan tot je maximum) en daarna geslaagd. De nieuwe controles van het toernooi, de Fruitkatapult, de reclame en de hartjes slagen allemaal (231 controles, samen met de controles van het hele spel), en ze mislukken op een versie zonder die verandering, zoals het hoort. De server op een nagebootste server (niet op jouw Firebase-project) met versie 40: alle testen geslaagd; de testen die Java nodig hebben, konden op deze pc niet draaien. Oude spellen laden goed: spellen van v0.32.16 tot en met v0.37.1, van v0.38.0 en van v0.38.1 (ook met een markt die halverwege stopte). Het spel is twee keer opnieuw gebouwd: beide keren precies hetzelfde, en een derde keer verandert er niets.
+
+**Niet door Claude getest:** hoe het voelt (het mikken met de katapult, of het minder gratis hartjes nog leuk blijft), of de reclame op
+een echte telefoon nooit onder je vinger opent, de echte server (alleen een nagebootste), de Android-bouw, echte reclame en aankopen.
+
 ## Nieuw in v0.38.1: duidelijkere medailles, gloeiende Fruitsterren en een nieuwe Meesterkist
 
 Dit zijn de dingen uit jouw test van v0.38.0 (3 december 2026). Er is **geen server-update**: de server blijft versie 39, zoals je

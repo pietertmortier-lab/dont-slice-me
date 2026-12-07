@@ -58,6 +58,48 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## Nieuw in v0.39: Het Plein, met twee pleinen om te herstellen, het Fruitboek en elke dag een oogst
+
+Deze keer is er **geen `firebase deploy`**: de server blijft versie 40, er verandert niets aan de server. De app wordt **versionCode 19**
+(v0.38.2 ging op als 18), versionName **0.39.0**. Eerst de interne test (jouw test), daarna de gesloten test "Alpha". Alle stappen staan
+in `UITROL-STAPPEN.md` ("Wat jij moet doen bij v0.39", met exacte toetsen en commando's), je test in `TESTLIJST-v0.39.md`.
+
+**1. Een nieuw tabblad: Plein.** Onder **Spelen** staat nu, meteen rechts van **Levels**, het tabblad **Plein**: Levels, Plein, Duels,
+Toernooi, Seizoen. De messen sloegen het plein kapot; jij herstelt het, klusje per klusje.
+
+**2. Blaadjes.** Elk nieuw level dat je haalt, geeft Blaadjes (hoe hoger je level, hoe meer), elke keukengang er 3 extra. Wie al ver is,
+krijgt de eerste keer een cadeautje van 10 Blaadjes plus 1 per 5 levels (hoogstens 40). Blaadjes zijn geen munten: je kunt ze niet kopen
+en ze gaan nooit verloren. Duels, het toernooi en de minispelletjes geven geen Blaadjes.
+
+**3. Plein 1, het Marktplein: 11 klusjes.** Voor elk klusje toont een kaartje wat het kost en wat je krijgt; bij de eerste drie helpt een
+handje. Een klusje is een kort werkmomentje, daarna veegt de herstelde plek over de kapotte. Wat je krijgt: een bedje voor je druif,
+aardbei, kersen, citroen en kiwi (fruit dat je al had, krijgt zijn bedje gratis), de **Kassabel** (grotere kommen op de Fruitmarkt), de
+**Luifel** (je katapult kan ketsen: "Boem!"), de **Keukendeur** (je keuken op het plein), **Opa's werkplaats** (hulp voor je katapult, met
+level 2 voor 8 en level 3 voor 15 Blaadjes) en het **Marktfeest** met confetti en een reeksschild.
+
+**4. De balk bovenaan en het feest.** Bovenaan staat **"Plein 1: 4/11 hersteld"**. Is het plein af, dan zie je een kort filmpje (de
+herstelde plekken lichten op, het fruit juicht, confetti) en is het plein **voor altijd verdedigd**: **"Plein 1 is heel! Voor altijd
+verdedigd."** De eerste keer op een nieuw plein vliegt het spel er eerst eens over. Tikken slaat het filmpje en het overvliegen over.
+
+**5. Plein 2, De Boomgaard.** Is Plein 1 af, dan tik je in de mist bovenaan op **"Plein 2 is open! Tik hier."**: een oude hoeve in de
+lente, met 11 nieuwe klusjes (appelboom, sinaasappel, pruim, mandarijn, de bijen, de schuur met het Fruitboek, het Bloesemfeest ...). Na
+Plein 2 staat in de mist: **"Volgend hoofdstuk komt eraan!"**
+
+**6. Elke dag een oogst.** Eén keer per dag (de dag wisselt om 7 uur) staat er **"Oogst!"** boven je hoogste plant met een medaille van
+minstens zilver. Tik erop: je volgende Fruitmarkt geeft dan een fooi (**"Fooi van je plein: +... sap"**).
+
+**7. Het Fruitboek.** Bij **Verzamel > Fruit** staat een knop **Fruitboek**: een bladzijde per fruit dat je hebt, met de plant, de
+medaille, het gerecht en een stukje verhaal.
+
+Oude spellen laden gewoon; er komt één nieuw veld bij in je spel (`plein`, met een veilige beginwaarde) en er gaat niets verloren.
+Werk liefst al je toestellen tegelijk bij; een oud toestel houdt je Plein wel bij, maar toont het niet.
+
+**Wat Claude testte.** De nieuwe controles van het Plein (de Blaadjes, de prenten, het scherm, beide pleinen, de klusjes, de bedjes, de gebouwen, de hulp voor de Fruitkatapult, de oogst, de balk met het filmpje, het Fruitboek en hoe alles samenwerkt): 197 controles, allemaal geslaagd op precies de versie die je uploadt, en de controles van het samenspel mislukken op een versie zonder die verandering, zoals het hoort. De oude controles van de tabbladen, de Fruitmarkt en de Fruitkatapult met alles van het Plein aan: 474 controles, allemaal geslaagd. Zes oude controles verwachtten Plein nog achteraan in de rij; ze zijn aangepast aan de nieuwe volgorde (Levels, Plein, Duels, Toernooi, Seizoen), en zonder die aanpassing mislukken precies die zes. De volledige automatische test van het spel (2.174 controles) in één keer doorlopen, zonder foutmeldingen op de pagina: alles klopt, behalve 8 controles die op deze pc altijd mislukken (ze vergelijken beelden tot op de pixel of hangen af van de datum; ze mislukken ook op v0.38.2). Oude spellen laden goed (7 oude gevallen en een spel van v0.38.2 op level 210, ook als twee toestellen samenkomen). De server is niet veranderd (versie 40, hetzelfde bestand als bij v0.38.2). Claude maakte 296 foto's op 320 en 390 pixels breed, in het Nederlands en het Engels, en bekeek van elk scherm er minstens één. Het spel is twee keer opnieuw gebouwd: beide keren precies hetzelfde, en een derde keer verandert er niets.
+
+**Niet door Claude getest:** hoe het voelt (of het herstellen leuk is, of het filmpje en het overvliegen niet te lang duren), hoe de
+prenten er op je eigen telefoon uitzien en hoe vlot het plein daar loopt, de echte server (alleen een nagebootste), de Android-bouw,
+echte reclame en aankopen.
+
 ## Nieuw in v0.38.2: elke week De Grote Redding, de Fruitkatapult, de reclame vóór je uitslag en minder gratis hartjes
 
 Dit zijn jouw keuzes van 3 tot en met 6 december 2026. Deze keer is er weer **één `firebase deploy`**, en die doe je **eerst**: de

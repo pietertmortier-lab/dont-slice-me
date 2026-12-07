@@ -1,10 +1,11 @@
 // Don't Slice Me! service worker: the page itself is fetched network-first (so a new version shows up on the next
 // visit) and falls back to the cached copy offline; icons, the manifest and fonts are cached on first use.
 // Other pages (privacy.html, voorwaarden.html, stats.html) are network-first as well and fall back to their own cached copy (v0.32.8).
-const CACHE = 'dontsliceme-v0.38.2';
+const CACHE = 'dontsliceme-v0.39.0';
+const ART_CACHE = 'dontsliceme-art-1'; // v0.39 art-loader: the image art (art/*.webp) has its own cache that activate keeps; the page prunes it (ART.FILES)
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== ART_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   try { const hn = new URL(req.url).hostname; if (/\.firebasedatabase\.app$|\.firebaseio\.com$/.test(hn)) return; } catch (x) {} // v0.32.10: the live view's database (its long-poll fallback uses GET scripts) is never cached
@@ -16,6 +17,9 @@ self.addEventListener('fetch', e => {
     if (at === root || at === root + 'index.html') e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r; }).catch(() => caches.match('./index.html')));
     else e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || Response.error())));
     return; }
+  // v0.39 art-loader: a file under <scope>/art/ (a name never changes content) is cache-first and kept in ART_CACHE across releases; only a 200 answer is stored
+  let art = false; try { const u = new URL(req.url), sc = new URL(self.registration.scope); art = u.origin === sc.origin && u.pathname.startsWith(sc.pathname + 'art/'); } catch (x) { art = false; }
+  if (art) { e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.status === 200) { const copy = r.clone(); caches.open(ART_CACHE).then(c => c.put(req, copy)); } return r; }))); return; }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; }).catch(() => hit)));
 });
 

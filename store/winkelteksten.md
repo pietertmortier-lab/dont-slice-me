@@ -85,6 +85,12 @@ beschrijving van v0.37 kloppen drie regels niet meer (het toernooi, de Fruitmark
 die drie regels anders, staat in het deel "Nieuwe volledige beschrijving vanaf v0.38.2" hieronder (niet verplicht, maar wel eerlijker;
 UITROL-STAPPEN.md, "Wat jij moet doen bij v0.38.2", deel 7). De releaseopmerkingen staan bij "Voor v0.38.2 in de interne en de
 gesloten test". Er is geen blok voor de productie: die wacht op v0.39. Geen nieuwe schermafbeeldingen.
+v0.39 (7 december 2026): een nieuw tabblad Plein. Met Blaadjes uit je levels herstel je twee pleinen (het Marktplein en De Boomgaard),
+met bedjes voor je fruit, hulp voor je Fruitkatapult, elke dag een oogst voor een fooi op je volgende Fruitmarkt, en het Fruitboek bij
+Verzamel > Fruit. De appnaam, de korte en de volledige beschrijving blijven dezelfde: wat erin staat, klopt nog (het Plein komt er
+niet in voor). De releaseopmerkingen staan bij "Voor v0.39 in de interne en de gesloten test". Het blok voor de productie (zonder de
+zin over testadvertenties) komt samen met de productielijst (UITROL-STAPPEN.md, "Wat jij moet doen bij v0.39", deel 6). Geen nieuwe
+schermafbeeldingen.
 
 Kijk meteen ook bij **Winkelinstellingen** of het veld Website leeg is. Een oudere versie van dit bestand (10 november)
 noemde daar nog `https://pietertmortier-lab.github.io/dont-slice-me/`; staat dat er, maak het veld leeg (NIET NAGEKEKEN wat er nu staat).
@@ -622,6 +628,18 @@ Version 0.37: The Great Rescue, a new tournament every five weeks: swap fruit an
 </en-US>
 ```
 
+Voor v0.39 in de interne en de gesloten test (vervangt het blok van v0.38.2 bij die upload; hetzelfde blok in de interne test en
+in "Gesloten test - Alpha"; het blok voor de productie komt met de productielijst; NL 486 en EN 450 tekens, max 500):
+
+```
+<nl-NL>
+Versie 0.39: nieuw tabblad Plein. Met Blaadjes uit je levels herstel je klusje per klusje twee pleinen die de messen kapot sloegen: het Marktplein en De Boomgaard. Elk klusje geeft iets: een bedje voor je fruit, hulp voor je Fruitkatapult of een feest met een reeksschild. Elke dag een oogst voor een fooi op je volgende Fruitmarkt, en het Fruitboek bij Verzamel > Fruit. Testadvertenties: je ziet alleen voorbeeldreclame van Google. Vind je een fout? Mail naar dont.slice.me@gmail.com.
+</nl-NL>
+<en-US>
+Version 0.39: a new Square tab. With Leaves from your levels you repair, job by job, two squares the knives smashed: the Market Square and the Orchard. Every job gives something: a bed for your fruit, help for your fruit catapult or a festival with a streak shield. A harvest every day for a tip at your next fruit market, and the Fruit book in Collect > Fruit. Test ads: you only see Google's sample ads. Found a bug? E-mail dont.slice.me@gmail.com.
+</en-US>
+```
+
 Voor v0.38.2 in de interne en de gesloten test (vervangt het blok van v0.38.1 bij die upload; hetzelfde blok in de interne test en
 in "Gesloten test - Alpha"; geen blok voor de productie, die wacht op v0.39; NL 441 en EN 418 tekens, max 500):
 
@@ -723,7 +741,7 @@ Don't Slice Me! is on Google Play. Play live against your friends, save fruit in
 ## Controle (tekens geteld met een script)
 
 Appnaam NL 30, EN 28. Korte beschrijving NL 68, EN 70. Volledige beschrijving NL 2.270, EN 2.217 (max 4.000; nageteld na v0.32.9;
-met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500). Releaseopmerkingen v0.38.1 (test): NL 500, EN 470 (max 500). Releaseopmerkingen v0.38.1 (productie): NL 438, EN 426 (max 500). Releaseopmerkingen v0.38.2 (test): NL 441, EN 418 (max 500). Volledige beschrijving v0.38.2: NL 2.931, EN 2.891 (max 4000).
+met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500). Releaseopmerkingen v0.38.1 (test): NL 500, EN 470 (max 500). Releaseopmerkingen v0.38.1 (productie): NL 438, EN 426 (max 500). Releaseopmerkingen v0.38.2 (test): NL 441, EN 418 (max 500). Volledige beschrijving v0.38.2: NL 2.931, EN 2.891 (max 4000). Releaseopmerkingen v0.39 (test): NL 486, EN 450 (max 500).
 Winkelvermelding vanaf v0.36: korte beschrijving NL 78, EN 70 (max 80); volledige beschrijving NL 2.889, EN 2.822 (max 4.000).
 Winkelvermelding vanaf v0.37: korte beschrijving blijft NL 78, EN 70 (max 80); volledige beschrijving NL 2.893, EN 2.849 (max 4.000).
 Wat is er nieuw (eerste productieversie, vanaf v0.37): NL 183, EN 175 (max 500). Geen emoji.

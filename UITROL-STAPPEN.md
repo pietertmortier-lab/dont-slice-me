@@ -1,4 +1,4 @@
-# Don't Slice Me! - het stappenplan naar Google Play (6 december 2026, de gesloten test loopt sinds 18 november met 12 testers, v0.32.11 tot en met v0.38.1 uitgebracht in je repo, v0.38.1 in je interne en je gesloten test als versionCode 17, v0.38.2 klaar voor jouw test (eerst één `firebase deploy --only functions,firestore,database` en de controle van de server, versie 40, dan de app als versionCode 18, na jouw test ook naar de gesloten test; geen productie: die wacht op v0.39); v0.33.0 is nooit uitgebracht, die zit in v0.33.1)
+# Don't Slice Me! - het stappenplan naar Google Play (7 december 2026, de gesloten test loopt sinds 18 november met 12 testers, v0.32.11 tot en met v0.38.2 uitgebracht in je repo, v0.38.2 als versionCode 18 (eerst je interne test, na jouw test ook de gesloten test), v0.39 klaar voor jouw test (geen `firebase deploy` deze keer: de server blijft versie 40; de app als versionCode 19, na jouw test ook naar de gesloten test; de productie pas na jouw test en de reclame-controles, met een aparte lijst); v0.33.0 is nooit uitgebracht, die zit in v0.33.1)
 
 Dit is het enige actuele stappenplan. Het vervangt de versie van 23 oktober (v0.24.2). Elke stap is één handeling;
 onder de stap staat wat je dan ziet. Stappen met **[GEDAAN]** zijn al klaar (stand 13 november 2026, 's nachts; de delen
@@ -1185,6 +1185,88 @@ de Fruitmarkt speel je met de Fruitkatapult (tikken, of zelf mikken voor "Raak!"
 nooit na een knop en nooit als je zelf stopt, en de reclame midden in een poging is weg; gewonnen hartjes vullen aan tot je maximum en
 daarboven worden ze sap, **Stop hier** geeft je hartje 1 keer per dag terug en er is 1 Pech-hartje per dag. Oude spellen laden gewoon; er
 gaat niets verloren.
+
+Wat jij moet doen bij v0.39 (december 2026; Het Plein: het tabblad Plein, twee pleinen om te herstellen met Blaadjes, de gebouwen en hun
+hulp op de Fruitmarkt, elke dag een oogst, de balk bovenaan en het Fruitboek; bevat v0.38.2, dus je uploadt alleen v0.39). Bij elke stap
+staan de exacte toetsen en commando's.
+Deze keer is er **geen `firebase deploy`**: de server blijft versie 40 en er verandert niets aan de server, de regels of de indexen. Je
+zet niets in `AndroidManifest.xml`, `npm install` is niet nodig, er komt geen nieuw product bij en het privacybeleid blijft hetzelfde.
+- v0.38.2 ging op als versionCode 18. v0.39 wordt **versionCode 19** met versionName **"0.39.0"**.
+- Eerst de **interne test** (jouw test, `TESTLIJST-v0.39.md`), daarna, als jij het goed vindt, de **gesloten test** (deel 5).
+- **Nieuw in de app: de map `art`** met 8 prenten (samen 704 KB). Ze zit in je repo en `npm run sync` neemt ze mee (stap 4). Zonder die
+  map stopt `npm run sync` met een fout: dan bouw je de app niet en stuur je me wat je ziet.
+- **Werk liefst al je toestellen tegelijk bij** (stap 13). Een oud toestel houdt je Plein wel bij, maar toont het niet.
+- "Het zwarte venster" is het opdrachtvenster van Windows. Sluit je het tussendoor, open het dan opnieuw zoals in stap 1a en 1b.
+
+Deel 1, ophalen:
+1a. Druk op de **Windows-toets**, typ `cmd` en druk op **Enter**.
+    Je ziet: een zwart venster met een knipperend streepje.
+1b. Typ `cd %USERPROFILE%\dont-slice-me` en druk op **Enter**.
+    Je ziet: vooraan de regel staat nu de map `dont-slice-me`.
+1c. Typ `git pull` en druk op **Enter**.
+    Je ziet: een lijst met bestanden en op het einde iets als "files changed".
+2. Typ `dir art` en druk op **Enter**.
+   Je ziet: 8 bestanden die eindigen op `.webp` (onder meer `p1-heel.1.webp`, `p2-heel.1.webp` en `plein-spul.2.webp`).
+
+Deel 2, de app bouwen:
+3. Typ `cd native` en druk op **Enter**.
+   Je ziet: vooraan de regel staat nu `...\dont-slice-me\native>`.
+4. Typ `npm run sync` en druk op **Enter**. Wacht tot het klaar is (je kunt weer typen).
+   Je ziet zoals vorige keer `large screens (screen.portrait optional): ON`, `app push (FCM): ON` en `exact alarms (SCHEDULE_EXACT_ALARM):
+   removed`, en nieuw: **`art: 8 files, 704 KB`**. Staat er `art: missing in art/` of `art: the folder art/ is missing`? Stop dan en stuur
+   me wat je ziet.
+5. Kijk je laatste versionCode na: open Chrome, ga naar Play Console en log in met het Google-account van het spel > **Testen en
+   releasen** > **Testen** > **Interne test** > tab **Releases**. De bovenste release zegt "18 (0.38.2)". Kijk ook bij **Gesloten test** >
+   **Track beheren** > tab **Releases**; neem het hoogste getal van de twee.
+6a. Typ in het zwarte venster `npx cap open android` en druk op **Enter**.
+    Je ziet: Android Studio opent je project. Wacht tot de balk onderaan niet meer bezig is.
+6b. Klik links in de kolom **Project** (bovenaan die kolom staat **Android**) op het pijltje voor **Gradle Scripts** en dubbelklik op
+    **build.gradle (Module :app)**.
+7. Druk op **Ctrl+F**, typ `versionCode` en druk op **Enter**. Zet daar **`versionCode 19`** (het getal van stap 5 plus 1) en een paar
+   regels lager **`versionName "0.39.0"`**. (Google weigert een getal dat al gebruikt is.) Druk op **Ctrl+S**.
+8. Klik bovenaan op **Sync Now** als die balk verschijnt.
+9. Klik bovenaan in het menu **Build** > **Generate Signed App Bundle or APK** > kies **Android App Bundle** > **Next**.
+10. Typ je wachtwoord (dezelfde sleutel als altijd) > **Next**. Kies **release** > **Create**. Je ziet rechtsonder "Generate Signed
+    Bundle: ... successfully".
+
+Deel 3, uploaden naar de interne test:
+11a. Play Console: **Testen en releasen** > **Testen** > **Interne test** > **Nieuwe release maken**.
+11b. Klik bij **App-bundels** op **Uploaden**. Klik in het venster dat opent bovenaan in de adresbalk, typ
+     `%USERPROFILE%\dont-slice-me\native\android\app\release` en druk op **Enter**. Klik op `app-release.aab` en dan **Openen**.
+     Je ziet: "19 (0.39.0)".
+11c. Typ in het zwarte venster `notepad %USERPROFILE%\dont-slice-me\store\winkelteksten.md` en druk op **Enter**.
+11d. Druk in Kladblok op **Ctrl+F**, typ `Voor v0.39 in de interne en de gesloten test (vervangt` en druk op **Enter**. Sluit het
+     zoekvenster. Selecteer met de muis het blok eronder, van `<nl-NL>` tot en met `</en-US>`, en druk op **Ctrl+C**.
+11e. Klik in Play Console in het vak **Releaseopmerkingen**, druk op **Ctrl+A** en dan op **Ctrl+V**.
+11f. **Volgende** > **Opslaan en publiceren**. Wacht tot er "Beschikbaar voor interne testers" staat.
+12. Je website: de nieuwe versie (met de map `art`) staat vanzelf op je testpagina zodra ze in je repo staat (die haalde je op in stap
+    1c). Open je testpagina in Chrome en druk op **Ctrl+F5**. Tik **Spelen** > **Plein**.
+    Je ziet: het geschilderde plein (geen grijze vakken). Zie je na 1 minuut nog alleen grijze vakken? Stuur me een schermafbeelding.
+13. **Werk al je toestellen tegelijk bij**: je telefoon naar 0.39.0 via de Play Store, en speel je ook in Chrome op je pc, druk daar dan
+    één keer op **Ctrl+F5**. Kijk bij het tandwiel: "Versie v0.39.0" (in Chrome: "Prototype v0.39.0").
+
+Deel 4, jouw test:
+14. Typ in het zwarte venster `notepad %USERPROFILE%\dont-slice-me\TESTLIJST-v0.39.md` en druk op **Enter**. Doe de testen per deel en
+    stuur me "test N ok" of wat je ziet. Gegevensveiligheid: er verandert niets, je vult niets opnieuw in (je voortgang op het Plein is
+    gewoon spelvoortgang in hetzelfde spel; geen nieuw soort gegevens).
+
+Deel 5, dezelfde versie naar de gesloten test "Alpha" (pas na jouw test, als jij het goed vindt):
+15. Play Console: **Testen en releasen** > **Testen** > **Gesloten test** > bij "Gesloten test - Alpha" **Track beheren**.
+16. Tab **Releases** > **Nieuwe release maken**.
+17. Klik **Toevoegen uit bibliotheek**, kies **19 (0.39.0)** en klik **Toevoegen aan release**. Kies niet 18 (0.38.2).
+18. Releaseopmerkingen: hetzelfde blok als in stap 11d (doe stap 11c tot en met 11e opnieuw als het niet meer op je klembord staat).
+19. Klik **Volgende** en dan **Opslaan**.
+20. Open het **Publicatieoverzicht** (links in het menu) en klik **Wijzigingen ter beoordeling sturen**. Je ziet: "In beoordeling". Na
+    de controle door Google krijgen je testers de update.
+
+Deel 6, de productie (pas als jij het zegt, na je test): de productie wachtte op v0.39. Doe ze niet op eigen houtje: eerst jouw test,
+daarna de reclame-controles (stap 29e bij "Productie met v0.36", de controles 1 tot en met 10), en dan zet Claude de productieschakelaar
+voor 0.39.0 (echte reclame in plaats van testreclame, de zin over testreclame uit het privacybeleid). Daarvoor komt dan een aparte lijst.
+
+Wat er in het spel verandert: onder Spelen staat een nieuw tabblad **Plein** (rechts van Levels). Met Blaadjes uit je levels herstel je
+klusje per klusje twee pleinen (het Marktplein en De Boomgaard), met bedjes voor je fruit, hulp voor je katapult op de Fruitmarkt, je
+keuken op het plein, een feest met een reeksschild als een plein af is en daarna **"Volgend hoofdstuk komt eraan!"**; elke dag een oogst
+die een fooi geeft op je volgende Fruitmarkt; het Fruitboek bij Verzamel > Fruit. Oude spellen laden gewoon; er gaat niets verloren.
 
 Voor de **productie**:
 12. **[BESLIST, 15 november: 3A, gebouwd in v0.32.12]** De Fruitmanden met wisselende prijs zijn weg; alleen Alles-in-één

@@ -2,7 +2,7 @@
 
 Deze map maakt van de webversie een Android-app met echte advertenties (AdMob) en echte aankopen
 (RevenueCat op Google Play Billing). Het spel zelf blijft `index.html` in de hoofdmap; deze map voegt alleen de
-schil en de brug toe. Het volledige stappenplan staat in `../UITROL-STAPPEN.md` (deel C: de app bouwen).
+schil en de brug toe. Het volledige stappenplan staat in `UITROL-STAPPEN.md` van de publieke repository `dont-slice-me` (deel C: de app bouwen); `../UITROL-EN-MARKETING.md` hier is historisch (23 oktober).
 
 Bijgewerkt op 10 november 2026 (spel v0.32.6): Capacitor 8 (Google Play eist sinds 31 augustus 2026 target API 36),
 de echte AdMob-codes, en een brug die in de app ook echt start.
@@ -98,7 +98,7 @@ Deze codes zijn geen geheimen: ze staan ook in de app zelf.
 
 `bridge.js` heeft `testing: true`. Zo toont de app alleen testadvertenties van Google, ook met jouw echte codes. Dat
 moet zo blijven tijdens de interne en de gesloten test. Pas voor de productieversie zet je `testing: false`
-(UITROL-STAPPEN.md, deel H).
+(UITROL-STAPPEN.md van de publieke repository, deel H).
 
 Gedaan in AdMob (5 november 2026): het AVG-toestemmingsbericht is gepubliceerd (Privacy en berichten > Europese
 regelgeving) met de privacy-URL https://pietertmortier-lab.github.io/dont-slice-me/privacy.html. Pieters telefoon is

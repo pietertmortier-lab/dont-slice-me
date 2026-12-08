@@ -58,6 +58,175 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## Nieuw in v0.41: de Messenaanval op Plein 1, de Eetzaal op het plein, een duidelijkere Messenaanval en klare testprofielen
+
+**v0.41 bevat v0.38.2, v0.39 en v0.40.** Die drie gingen nooit naar Google Play: je doet alles in één keer. Eerst één
+**`firebase deploy`** (de server van v0.38.2, versie 40; daarna verandert er niets meer aan de server: v0.39, v0.40 en v0.41 laten hem
+zoals hij is), dan de app als **versionCode 18** (v0.38.1 ging op als 17; de versionCodes 18 en 19 in de delen over v0.38.2 en v0.39
+hieronder gelden niet meer), versionName **0.41.0**. Eerst de interne test (jouw test), daarna de gesloten test "Alpha". Alle stappen
+staan in `UITROL-STAPPEN.md` ("Wat jij moet doen bij v0.41 (bevat v0.38.2, v0.39 en v0.40)", 7 stappen met exacte toetsen en
+commando's), je test in `TESTLIJST-v0.41.md` (deel A is nieuw, deel B is v0.40, deel C v0.39 en deel D v0.38.2). Wat v0.38.2, v0.39 en
+v0.40 nieuw maakten, staat in hun eigen delen hieronder.
+
+**1. Plein 1 is groter.** Plein 1 (het Marktplein) kreeg bovenaan een stuk erbij: een kanaal met een kade en een bouwplaats. Alles wat er
+al was, staat op dezelfde plek, en het plein begint nog altijd onderaan bij de klusjes. Het overvliegen van de eerste keer duurt daardoor
+wat langer. De drie prenten van Plein 1 zijn nieuw (`p1-heel.2.webp`, `p1-kapot.2.webp` en `p1-mask.2.webp`). Plein 2 is niet veranderd.
+
+**2. De Messenaanval begint op Plein 1.** Na de Luifel ("Hang de luifel weer op", het derde klusje) staat op Plein 1 een label
+**"Messenaanval!"**. Plein 1 is de eerste les: **aanval 1 tot 4** speel je daar, met de uitleg, de les van Kriek en de kaartjes
+**"Nieuw: ...!"**. Op het label staat **"Aanval N"** (hoogstens 4); "Dagaanval klaar" staat er nooit. De Hoeve op Plein 1 toont aanval 1
+tot 4, met **"Aanval 5 tot 8 zijn op Plein 2."** en **"De Dagaanval is op Plein 2."** Win je aanval 4 op Plein 1, dan zegt het kaartje
+**"Aanval 5 is op Plein 2."**, met de grote knop **"Naar Plein 2"** (als Plein 2 open is; anders **"Naar de hoeve"**). Aanval 5 tot 8 en
+de Dagaanval blijven op Plein 2; daar kun je ook aanval 1 tot 4 nog spelen. Je aanvallen, je Zaadjes, je helpers, de Pleinmeester en de
+lessen zijn dezelfde op beide pleinen (de Pleinmeester zet **"(Plein 2)"** bij een opdracht die op Plein 2 hoort). Op Plein 1 zijn er geen
+stukken van Plein 2 (Hek, Schuur, Hangmat, Fruitkar), en een winst geeft 40, 60 of 90 Zaadjes, zoals op Plein 2. "‹" brengt je na een
+aanval op Plein 1 terug naar Plein 1. Je opstelling op Plein 1 onthoudt het spel apart van die op Plein 2.
+
+**3. Een duidelijkere Messenaanval** (optie S, uit de juryronde):
+- **"Zonnetjes"** in plaats van "Nieuwe levels": elk level dat je in het spel speelt, geeft 1 zonnetje (**"Speel een level in het spel:
+  +1 zonnetje."**). Vanaf Lv3 kost elke stap van een helper 1 zonnetje. Het level van een helper heet nu **"Lv"** (**"Kriek is nu Lv
+  2."**), en het kaartje toont wat er beter wordt, bijvoorbeeld **"Worp ... · Bereik ..."**, in gewone letters.
+- Met **"Kriek mikt zelf"** aan staat er **"auto"** op Kriek, en een winst met hoogstens 2 sterren zegt **"Tik zelf een helper voor 3
+  sterren."**
+- Kriek tikken en dan een mes gaat makkelijker: je mag wat verder naast het mes tikken.
+- De hint toont de twee regels tegelijk: **"Trek Kriek naar achteren en laat los."** en **"Of: tik Kriek, dan een mes."**
+- "‹" of de terugknop tijdens een golf vraagt eerst **"Stoppen?"** (**"Deze aanval telt dan niet."**, **"Doorgaan"** of **"Stoppen"**).
+  Stoppen telt niets: geen verlies en geen Zaadjes.
+- De uitleg ("?") zegt ook **"Moeilijk mikken? Zet in de hoeve ‘Kriek mikt zelf’ aan."** Na een verlies staat er **"Je hield het vol tot
+  golf N van 3."**
+- De Dagaanval toont de datum in woorden (bijvoorbeeld "woensdag 9 december") en nergens nog een code.
+- Onder de aanvallen in De Hoeve: **"Sterren x / 12"** op Plein 1 en **"Sterren x / 24"** op Plein 2, met op Plein 2 bij aanval 6 tot 8
+  onder 3 sterren **"3 sterren? Maak je helpers sterker."**
+- Een veilig plein zegt het juiste nummer: **"Plein 1 is veilig. Dit is een oefenaanval. Winnen geeft nog Zaadjes."** (of Plein 2).
+- De Herkansing en "Nog eens" zijn **één knop "Nog eens"** (je helpers blijven staan), zo vaak je wilt. In De Hoeve staat geen regel
+  meer over de Herkansing.
+
+**4. De Eetzaal op Plein 1.** Bovenaan Plein 1, op de nieuwe bouwplaats aan het kanaal, staat je Eetzaal als gebouw, zodra je Keukendeur
+hersteld is en het Marktfeest gevierd is. Vanaf level 100 staat er een **steiger**, met een label **"Na level 120"** (of **"Keuken
+n/20"** als je keuken nog niet vol is); een tik geeft de uitleg. Kun je bouwen, dan staat er **"Bouw je Eetzaal"** (een tik opent het
+gewone bouwkaartje). Het gebouw groeit mee met je koksrang:
+- Commis: je Eetzaal, gewoon;
+- Chef de partie: een koperen dak en een bar;
+- Souschef: ook een schoorsteen met rook;
+- Chef: een zilveren dak en extra tafels;
+- Chef-kok: een lange chefstafel en twee lantaarns;
+- Sterrenchef: een gouden dak en sterren op het bord.
+
+Met de **bolletjes** haal je op wat klaarstaat: boven de Eetzaal het geld, de pluimen en het hartje van de Bar (één kaartje **"Uit je
+Eetzaal"**, precies wat Vandaag > Ontvang alles geeft), boven de Keuken je keuken met het hartje van de Koelkast (één kaartje **"Uit je
+keuken"**), en een cadeautje heeft zijn eigen bolletje. Een **pijltje ▲** staat er als je een rang hoger kunt; een tik brengt je naar je
+rang. Een **tik op het gebouw** opent je keuken bij je Eetzaal, met bovenaan een kleine prent van je Eetzaal op het plein en de knop
+**"Bekijk op het plein"**. Kom je op een andere manier in je keuken, dan is dat een smalle balk **"Je Eetzaal op het plein ▸"**, die je
+met een tik opent. De uitleg van de Keuken kreeg zes regels over je Eetzaal op Plein 1. In het Engels heet ze **"Dining Room"**, zoals het
+tabblad. Er is (nog) geen brug naar de Eetzaal.
+
+**5. Klare testprofielen (alleen in de testversie).** Bij de testprofielen (tik op het tandwiel en dan **5 keer snel** op de titel
+**"Instellingen en hulp"**) staat nu ook **"Klare profielen"**: **"Plein 1 aanval (nieuw)"** (level 1, de eerste drie klusjes van Plein 1
+klaar, je eerste Messenaanval wacht), **"Eetzaal steiger"** (level 100, Plein 1 af, de steiger) en **"Eetzaal Chef"** (level 195, je
+Eetzaal open met de rang Chef). Elk start als een nieuw testprofiel, naast "Nieuwe speler starten"; je echte spel blijft veilig en je
+kunt altijd terug ("Wissel"). Het spel vraagt een naam, zoals bij elke nieuwe speler. De namen van de profielen blijven Nederlands, ook in
+het Engels. Een testprofiel kan niet koppelen met een ander toestel. De productieversie heeft geen testprofielen.
+
+In de Messenaanval komt **geen reclame**. Oude spellen laden gewoon. Er komt geen nieuw veld bij: binnen `mes` onthoudt het spel nu ook
+je opstelling op Plein 1 (`mes.lp`, standaard leeg). Er gaat niets verloren. Werk liefst al je toestellen tegelijk bij.
+
+**De prenten.** De map `art` heeft nu **10 prenten**
+(911 KB): `mn-kratten.1.webp`, `p1-eetzaal.1.webp`,
+`p1-heel.2.webp`, `p1-kapot.2.webp`, `p1-mask.2.webp`, `p2-heel.1.webp`, `p2-kapot.1.webp`, `p2-mask.1.webp`, `plein-ploeg.2.webp` en
+`plein-spul.2.webp`. Nieuw in v0.41 zijn de drie prenten van Plein 1 die eindigen op `.2.webp` (het grotere plein) en
+`p1-eetzaal.1.webp` (de Eetzaal, de steiger en de dingen per rang). Weg zijn `p1-heel.1.webp`, `p1-kapot.1.webp` en `p1-mask.1.webp`.
+`mn-kratten.1.webp` (de fruitkratten) kwam met v0.40. `native/copy-www.cjs` neemt ze mee in de app en waarschuwt als er een prent te veel
+in de map staat. De cache van de prenten (`ART_CACHE`) blijft dezelfde: een prent verandert nooit van inhoud onder dezelfde naam.
+
+**Hoe deze versie gemaakt is** (in de proto-repo, `tools/v041`):
+- `int41/final/mkfinal41.sh` maakt de testversie: eerst v0.40 met `mkfinal40.sh`, dan de v0.41-kits in een vaste volgorde met `mk41.sh`
+  (de laatste is de versie 0.41.0), dan de datum van het privacybeleid voor de testversie (twee keer, de tweede keer verandert er niets),
+  en op het einde een lijst met de md5 van elk bestand.
+- `int41/final/prod41-copy.sh` maakt later de productieversie, op een kopie: echte reclame in plaats van testreclame, de zin over
+  testreclame weg uit het privacybeleid met een nieuwe datum, geen testprofielen (ook de klare niet), en een controle in de browser. De
+  testversie zelf blijft onaangeroerd.
+
+**De versie.** De spelversie zegt overal 0.41.0: de app en de webpagina ("Versie v0.41.0", in Chrome "Prototype v0.41.0"), de service
+worker (`dontsliceme-v0.41.0`) en `native/package.json`. De server blijft versie 40 (`SERVER_V 40`; `native/tourney` is dezelfde als bij
+v0.40). `privacy.html` is gedateerd op 8 december 2026 voor 0.41.0
+(testversie). versionCode 18 en versionName "0.41.0" zet jij in Android Studio, na de controle in Play Console.
+
+**Wat Claude testte.** 130 nieuwe controles voor v0.41 (Plein 1 dat groeit, de Messenaanval op Plein 1, de Eetzaal op het plein, de duidelijkere Messenaanval met "Nog eens", en de klare testprofielen) slagen allemaal op precies de versie die je uploadt, en ze mislukken op een versie zonder die verandering. De oude controles met v0.41 uitgezet slagen allemaal (166 van v0.40, 474 van de oude tabbladen, de Fruitmarkt en de katapult, 197 van v0.39); met v0.41 aan zijn er alleen de 18 verschillen die we verwachtten. De volledige automatische test (2470 controles) slaagt op de definitieve versie, op één oude controle na die van de dag afhangt (een fout in de test zelf, niet in het spel; die herstel ik in v0.42). Negen oude spellen (v0.32.16 tot v0.39) en een gespeeld v0.40-spel laden in v0.41, ook heen en terug tussen v0.40 en v0.41 en via v0.39: er gaat niets verloren. De server blijft versie 40. De productieversie heeft geen testprofielen. Alles past op schermen van 320, 390 en 430 breed, in het Nederlands en in het Engels. De versie is twee keer gebouwd en is twee keer precies hetzelfde; een tweede ronde verandert niets. De versiecontroles (42, 163, 169, 177 en 236) slagen op v0.41 en mislukken op v0.40, precies waar ze de versie vastleggen; de datumcontrole van het privacybeleid (385) slaagt.
+
+**Niet door Claude getest:** hoe het voelt (of de Messenaanval op Plein 1 een goede eerste les is, of het mikken met Kriek op je telefoon
+goed gaat), hoe Plein 1 en je Eetzaal er op je eigen telefoon uitzien en hoe vlot het daar loopt, de echte server (alleen een
+nagebootste), het wisselen van testprofielen op een echte telefoon, de Android-bouw, echte reclame en aankopen.
+
+## Nieuw in v0.40: de Messenaanval op Plein 2, klanten die langer wachten en testprofielen
+
+**v0.40 ging nooit apart naar Google Play**: het zit in v0.41 (zie "Nieuw in v0.41" hierboven). De stappen en je test staan bij v0.41:
+`UITROL-STAPPEN.md` ("Wat jij moet doen bij v0.41") en `TESTLIJST-v0.41.md` (deel B is de lijst van v0.40). In v0.41 veranderde een paar
+dingen van wat hieronder staat: aanval 1 tot 4 beginnen op Plein 1, de Herkansing is opgegaan in "Nog eens", "Nieuwe levels" heten nu
+"Zonnetjes", de Dagaanval toont geen code meer, en een veilig plein zegt "Dit is een oefenaanval. Winnen geeft nog Zaadjes.".
+
+**1. Een label op Plein 2: "Messenaanval!".** Op Plein 2 (De Boomgaard) staat naast de hoeve een label **"Messenaanval!"**. Het verschijnt
+pas als je Plein 2 een eerste keer bezocht hebt, en nooit tijdens het overvliegen, het filmpje of een klusje. Op de tweede regel staat
+wat er klaarstaat, bijvoorbeeld **"Aanval 3"** of **"Dagaanval klaar"**. "Aanval N" is je volgende aanval die je nog niet won.
+"Dagaanval klaar" gaat voor: het staat er zolang je de Dagaanval van vandaag nog niet speelde. Won je alle 8 aanvallen en speelde je de
+Dagaanval van vandaag al, dan is er geen tweede regel.
+
+**2. De eerste keer.** Drie kaartjes leggen het uit: **"De messen vallen je plein aan."**, **"Kies een helper, tik een geel plekje."** en
+**"Red je fruitkratten!"**. Dan begint aanval 1 met een korte les: **"Trek Kriek naar achteren en laat los!"** (of tik Kriek en dan het
+mes). Later opent een tik op het label **De Hoeve**, op het plein zelf.
+
+**3. Een aanval.** De messen komen in **3 golven** over de paadjes naar je **10 fruitkratten**. Jij zet je helpers op de gele plekjes:
+**Kriek** (gooit een grote kers), **Citroen** (een zuurplas op een pad), **Pompoen** (een muur op het pad; duwt een mes, tik dan **"Duw!"**)
+en **Bijenkast** (maakt messen traag). Je begint met Kriek; Citroen komt in aanval 2, Pompoen in aanval 3 en Bijenkast in aanval 4, telkens
+met een kaartje **"Nieuw: ...!"**. **Start** gaat pas als er minstens één helper staat ("Zet eerst een helper op een plekje."). Er zijn
+**8 aanvallen**; in aanval 6 tot en met 8 komt de baas, een grote hakbijl (**"De baas komt!"**). Terwijl de prent van de kratten laadt,
+staat er kort **"Laden..."** en wacht Start.
+
+**4. Winnen en verliezen.** Gewonnen: **"Gewonnen!"**, 1 tot 3 sterren en **Zaadjes** (40, 60 of 90, volgens je sterren). Verloren:
+**"Net niet!"**. Eén keer per dag heb je een gratis **Herkansing**. Verlies je een aanval 2 keer, dan wordt die aanval **iets
+makkelijker**. Opnieuw spelen kan altijd. Het verlieskaartje zegt wat de Herkansing doet: **"Herkansing: meteen opnieuw, je helpers
+blijven staan."** Is je Herkansing van vandaag op, dan staat er **"Probeer het nog eens!"** en tik je **"Nog eens"** (ook dan blijven je
+helpers staan). Het verlieskaartje waarmee het makkelijker wordt, zegt dat één keer: **"Volgende keer iets makkelijker!"**; bovenaan staat
+dan **"Iets makkelijker"** (op een smal scherm **"Makkelijker"**). Staat "Kriek mikt zelf" uit, dan heeft het verlieskaartje een knop
+**"Laat Kriek zelf mikken"** (één tik zet het aan: **"Kriek mikt nu zelf. Uitzetten kan in de Hoeve."**). En het verlieskaartje geeft
+altijd één tip, bijvoorbeeld **"Tip: trek Kriek naar achteren en laat los."**
+
+**5. De Hoeve.** Hier zie je je **Zaadjes** (je begint met 120) en maak je je helpers sterker: level 2 kost 40 Zaadjes, level 3 70, level
+4 110 en level 5 160; vanaf level 3 heb je per stap ook **1 nieuw level** uit het gewone spel nodig ("Speel een level"). Met **"Kriek mikt
+zelf"** (Aan/Uit) gooit Kriek ook zonder jou. De **Pleinmeester** geeft je 5 opdrachtjes (bijvoorbeeld "Zet 3 verschillende helpers neer"),
+met Zaadjes of een extra plekje als beloning. Bij **"Je plein"** zie je welke herstellingen van Plein 2 je helpen.
+
+**6. Je plein helpt mee.** Vier klusjes van Plein 2 helpen in de aanvallen: het **Hek** ("Bij een aanval: 1e mes breekt niets."), de
+**Schuur** ("Na een winst: 1 krat gemaakt."), de **Hangmat** ("Laatste golf: 1 mes valt in slaap.") en de **Fruitkar** ("1 krat blijft 1
+keer heel."). Die regel staat op het Klusbord bij dat klusje, en tijdens een aanval zie je het gebeuren, bijvoorbeeld **"Hek: dat mes
+mist!"**. Op het Klusbord staat die regel als één regel extra onder "Je krijgt:". Open je De Hoeve op het plein, dan glinstert er een
+sterretje op de plekjes van de klusjes die je al herstelde, tot ongeveer 2 seconden nadat je De Hoeve sluit.
+
+**7. De Dagaanval.** Na aanval 3 gaat de **Dagaanval** open: **"Vandaag dezelfde aanval voor iedereen."** Je zet je helpers neer (vandaag
+allemaal level 3) en ze werken zelf. **1 poging telt** en geeft +30 Zaadjes; **Oefenen** mag altijd, maar telt niet mee. De dag wisselt om 7
+uur 's ochtends.
+
+**8. Plein 2 af.** Is Plein 2 helemaal hersteld (het Bloesemfeest), dan is het plein veilig: **"Plein 2 is veilig. De messen oefenen
+nog."** Je kunt blijven spelen: een gewonnen aanval geeft nog altijd Zaadjes en de Dagaanval telt nog. Plein 1 heeft geen aanvallen.
+
+**9. Klanten wachten langer.** Na het Bloesemfeest van Plein 2 wachten de klanten op de Fruitmarkt **10 % langer** (op het Klusbord staat
+erbij: "Klanten wachten langer."). In duels, het toernooi en de arena verandert niets.
+
+**10. Testprofielen (alleen in de testversie).** Tik in het spel op het tandwiel en tik dan **5 keer snel** op de titel **"Instellingen en
+hulp"**. Onderaan verschijnt **"Testprofielen"**: naast **"Mijn echte spel"** kun je tot 5 testprofielen maken (**"Nieuwe speler
+starten"**) en ertussen **wisselen**. Zo zie je het spel zoals een nieuwe speler het ziet. Je echte spel wordt daarbij nooit aangeraakt.
+In een testprofiel staat bovenaan **"Testprofiel N"**. De productieversie heeft dit niet. Verwijder je testprofielen als je klaar bent.
+
+In de Messenaanval komt **geen reclame**. Oude spellen laden gewoon; er komt één nieuw veld bij in je spel (`mes`, met een veilige
+beginwaarde) en er gaat niets verloren. De map `art` heeft nu **9 prenten** (de fruitkratten erbij). Werk liefst al je toestellen tegelijk
+bij.
+
+**Wat Claude testte.** De nieuwe controles van v0.40 (de Messenaanval, de Hoeve, de Dagaanval, de stukken van Plein 2, het label op het plein, het geduld van de klanten in de Fruitmarkt en de testprofielen): 166 controles, allemaal geslaagd op precies de versie die je uploadt, en ze mislukken op een versie zonder die verandering, zoals het hoort. De oude controles van de tabbladen, de Fruitmarkt en de Fruitkatapult: 474 controles, plus de 197 controles van v0.39, allemaal geslaagd, met v0.40 aan en met v0.40 uit. De volledige automatische test van het spel (2.340 controles) in één keer doorlopen, zonder foutmeldingen op de pagina: alles klopt, behalve één oude controle die op deze pc af en toe toevallig mislukt (ook zonder de nieuwe delen; ze wordt in v0.41 hersteld). Oude spellen laden goed: 9 oude gevallen van v0.32.16 tot en met v0.39 (ook een spel op level 210 met Plein 2 af), en een spel dat van v0.40 naar v0.39 en terug gaat, verliest niets. De server is niet veranderd (versie 40, dezelfde bestanden als bij v0.39). De productieversie heeft geen testprofielen: dat is apart nagekeken. Claude maakte 60 foto's op 320, 390 en 430 pixels breed, in het Nederlands en het Engels, en bekeek ze allemaal. Het spel is twee keer opnieuw gebouwd: beide keren precies hetzelfde, en een derde keer verandert er niets. De versie zelf: de spelversie zegt overal 0.40.0 (de app, de webpagina en de service worker), de server en zijn testen staan nog
+op versie 40, en de controles van de versie mislukken op v0.39.0, zoals het hoort.
+
+**Niet door Claude getest:** hoe het voelt (of de aanvallen leuk en niet te moeilijk zijn, of het mikken met Kriek op je telefoon goed
+gaat), hoe de prenten en de kratten er op je eigen telefoon uitzien en hoe vlot het daar loopt, de echte server (alleen een nagebootste),
+het wisselen van testprofielen op een echte telefoon, de Android-bouw, echte reclame en aankopen.
+
 ## Nieuw in v0.39: Het Plein, met twee pleinen om te herstellen, het Fruitboek en elke dag een oogst
 
 Deze keer is er **geen `firebase deploy`**: de server blijft versie 40, er verandert niets aan de server. De app wordt **versionCode 19**

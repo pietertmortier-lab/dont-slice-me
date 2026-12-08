@@ -92,6 +92,16 @@ niet in voor). De releaseopmerkingen staan bij "Voor v0.39 in de interne en de g
 zin over testadvertenties) komt samen met de productielijst (UITROL-STAPPEN.md, "Wat jij moet doen bij v0.39", deel 6). Geen nieuwe
 schermafbeeldingen.
 
+v0.41 (8 december 2026): de Messenaanval begint op Plein 1 als eerste
+les (aanval 1 tot 4) en gaat verder op Plein 2 (aanval 5 tot 8 en elke dag een Dagaanval), de Eetzaal als gebouw op Plein 1 (Plein 1 is
+bovenaan groter), een duidelijkere Messenaanval, klanten die op de Fruitmarkt langer wachten als Plein 2 af is, en testprofielen in de
+testversie. v0.38.2, v0.39 en v0.40 gingen nooit apart op: het blok van v0.41 vat ze alle vier samen. De appnaam en de korte beschrijving
+blijven dezelfde. De volledige beschrijving: de nieuwe van v0.38.2 ("Nieuwe volledige beschrijving vanaf v0.38.2" hieronder) is nog niet
+geplakt; plak ze als 0.41.0 in de gesloten test staat (UITROL-STAPPEN.md, "Wat jij moet doen bij v0.41", stap 6p tot en met 6s). De
+Messenaanval, het Plein en de Eetzaal op het plein komen er niet in voor; wat erin staat, klopt dan nog. De releaseopmerkingen staan bij
+"Voor v0.41 in de interne en de gesloten test". Het blok voor de productie (zonder de zin over testadvertenties) komt samen met de
+productielijst (stap 7). Geen nieuwe schermafbeeldingen.
+
 Kijk meteen ook bij **Winkelinstellingen** of het veld Website leeg is. Een oudere versie van dit bestand (10 november)
 noemde daar nog `https://pietertmortier-lab.github.io/dont-slice-me/`; staat dat er, maak het veld leeg (NIET NAGEKEKEN wat er nu staat).
 
@@ -628,6 +638,19 @@ Version 0.37: The Great Rescue, a new tournament every five weeks: swap fruit an
 </en-US>
 ```
 
+Voor v0.41 in de interne en de gesloten test (vervangt het blok van v0.39 bij die upload; vat v0.38.2, v0.39, v0.40 en v0.41 samen, want
+die drie gingen nooit apart op; hetzelfde blok in de interne test en in "Gesloten test - Alpha"; het blok voor de productie komt met de
+productielijst; NL 494 en EN 475 tekens, max 500):
+
+```
+<nl-NL>
+Versie 0.41: de Messenaanval begint op Plein 1 (aanval 1 tot 4) en gaat verder op Plein 2. Zet je helpers neer, red je fruitkratten en verdien Zaadjes. Je Eetzaal is nu een gebouw op Plein 1. Nieuw tabblad Plein: met Blaadjes uit je levels herstel je twee pleinen. Het toernooi is elke week De Grote Redding, de Fruitmarkt heeft de Fruitkatapult, een korte reclame komt vóór je uitslag en gewonnen hartjes vullen aan tot je maximum. Testadvertenties: je ziet alleen voorbeeldreclame van Google.
+</nl-NL>
+<en-US>
+Version 0.41: the Knife Raid starts on Square 1 (raids 1 to 4) and continues on Square 2. Place your helpers, save your fruit crates and earn Seeds. Your Dining Room is now a building on Square 1. A new Square tab: with Leaves from your levels you repair two squares. The tournament is The Great Rescue every week, the fruit market has the fruit catapult, a short ad comes before your result and won hearts fill up to your maximum. Test ads: you only see Google's sample ads.
+</en-US>
+```
+
 Voor v0.39 in de interne en de gesloten test (vervangt het blok van v0.38.2 bij die upload; hetzelfde blok in de interne test en
 in "Gesloten test - Alpha"; het blok voor de productie komt met de productielijst; NL 486 en EN 450 tekens, max 500):
 
@@ -741,7 +764,7 @@ Don't Slice Me! is on Google Play. Play live against your friends, save fruit in
 ## Controle (tekens geteld met een script)
 
 Appnaam NL 30, EN 28. Korte beschrijving NL 68, EN 70. Volledige beschrijving NL 2.270, EN 2.217 (max 4.000; nageteld na v0.32.9;
-met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500). Releaseopmerkingen v0.38.1 (test): NL 500, EN 470 (max 500). Releaseopmerkingen v0.38.1 (productie): NL 438, EN 426 (max 500). Releaseopmerkingen v0.38.2 (test): NL 441, EN 418 (max 500). Volledige beschrijving v0.38.2: NL 2.931, EN 2.891 (max 4000). Releaseopmerkingen v0.39 (test): NL 486, EN 450 (max 500).
+met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500). Releaseopmerkingen v0.38.1 (test): NL 500, EN 470 (max 500). Releaseopmerkingen v0.38.1 (productie): NL 438, EN 426 (max 500). Releaseopmerkingen v0.38.2 (test): NL 441, EN 418 (max 500). Volledige beschrijving v0.38.2: NL 2.931, EN 2.891 (max 4000). Releaseopmerkingen v0.39 (test): NL 486, EN 450 (max 500). Releaseopmerkingen v0.41 (test): NL 494, EN 475 (max 500).
 Winkelvermelding vanaf v0.36: korte beschrijving NL 78, EN 70 (max 80); volledige beschrijving NL 2.889, EN 2.822 (max 4.000).
 Winkelvermelding vanaf v0.37: korte beschrijving blijft NL 78, EN 70 (max 80); volledige beschrijving NL 2.893, EN 2.849 (max 4.000).
 Wat is er nieuw (eerste productieversie, vanaf v0.37): NL 183, EN 175 (max 500). Geen emoji.

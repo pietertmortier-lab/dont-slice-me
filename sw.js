@@ -1,7 +1,7 @@
 // Don't Slice Me! service worker: the page itself is fetched network-first (so a new version shows up on the next
 // visit) and falls back to the cached copy offline; icons, the manifest and fonts are cached on first use.
 // Other pages (privacy.html, voorwaarden.html, stats.html) are network-first as well and fall back to their own cached copy (v0.32.8).
-const CACHE = 'dontsliceme-v0.41.0';
+const CACHE = 'dontsliceme-v0.42.0';
 const ART_CACHE = 'dontsliceme-art-1'; // v0.39 art-loader: the image art (art/*.webp) has its own cache that activate keeps; the page prunes it (ART.FILES)
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });

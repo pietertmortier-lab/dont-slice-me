@@ -58,6 +58,114 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## New in v0.42: squares 3 to 6 with raids 9 to 24, a bigger welcome gift, a tip after the same lost raid and the Square bar on wide screens
+
+**v0.42 follows v0.41** (versionCode 18). No `firebase deploy` this time: the server stays version 40 (`SERVER_V 40`; `native/tourney` is the
+same as in v0.41). The app goes up as **versionCode 19** (the last upload, 18, plus 1), versionName **0.42.0**. First the internal test (your
+test), then the closed test "Alpha". All steps are in `UITROL-STAPPEN.md` ("Wat jij moet doen bij v0.42", 7 steps with the exact keys and
+commands); your test is `TESTLIJST-v0.42.md` (part A is new in v0.42; part B is the v0.41 list, for what you have not done yet).
+
+**1. Four new squares.** After the festival of Plein 2 (De Boomgaard) the mist says **"Plein 3 is open! Tik hier."** The squares follow each
+other: each one opens after the festival of the one before. Each has eleven tasks, a host, its own painted art and a festival that gives a
+streak shield ("Je krijgt 1 reeksschild.").
+- **Plein 3, De Moestuin** (The Kitchen Garden), host Sjef Zuurkool: 40 Blaadjes in all (2 to 6 a task), from "Open de poort van Sjefs
+  moestuin" to the **Zomerfeest**. The watermelon gets the melon bed and the avocado a big pot. The glasshouse (Serre) is the house of the new
+  helper **Wortel**.
+- **Plein 4, De Tropenkas** (The Tropical Glasshouse), host Lien: 115 Blaadjes (5 to 20). Banana, pineapple, coconut palm, dragon fruit, durian
+  and lychee. The big glasshouse is the house of **Kokosnoot**. Festival: **Tropenfeest**.
+- **Plein 5, Het Terras** (The Terrace), host Pien: 255 Blaadjes (12 to 45). Pomegranate, star fruit and passion fruit. The Juice Café
+  (Sapcafé) is the house of **Granaatappel**. Festival: **Terrasfeest**.
+- **Plein 6, De Heuvel** (The Hill), host Opa Rozijn: 338 Blaadjes (20 to 48). Miracle berry, blueberries and lantern fruit. Grandpa's villa is
+  the house of **Walnoot**; the lookout and the tag "Pleinen" open the list of squares. Festival: **Herfstfeest**. After it the mist says
+  **"Volgend hoofdstuk komt eraan!"**.
+
+Every Blaadje you saved stays yours: nothing is capped or carried over. As planned, a player who has had the Plein since level 1 reaches squares
+3, 4, 5 and 6 around levels 63, 100, 150 and 200. With two or more squares open, a tap on the Plein bar opens the list **"Pleinen"** (one row
+per square: **"Plein N · name · a/b"**; a closed square says **"Eerst Plein N heel maken."**), and a door tag **"Naar Plein N"** leads back to the
+square before.
+
+**2. The Messenaanval goes on: raids 9 to 24.** Win raid 8 on Plein 2 and the card says **"Aanval 9 is op Plein 3."** with **"Naar Plein 3"**
+(or **"Herstel eerst Plein 2."** while Plein 3 is not open yet). Every new square holds four raids: 9-12 on Plein 3, 13-16 on Plein 4, 17-20 on
+Plein 5 and 21-24 on Plein 6. The last raid of each four is a boss raid. The knives get a little stronger with every raid from raid 9. Each new
+square brings its own helper (once its house is repaired and its first raid is reached), its own knife and its own boss, which has its own
+warning and the wide boss health bar:
+- Plein 3: **Wortel** (Carrot) goes on a path, pops up and stuns a knife. **Zakmes** (pocket knife): the first hit only folds it. Boss
+  **Zeis** (scythe): **"De Zeis komt eraan!"**
+- Plein 4: **Kokosnoot** (Coconut) throws far and pushes knives back. **Pizzames** (pizza cutter): bees and acid do not slow it. Boss
+  **Kapmes** (machete): **"Het kapmes komt!"**
+- Plein 5: **Granaatappel** (Pomegranate) shoots seeds at three knives. **Broodmes** (bread knife) saws fast through walls. Boss **Groot
+  vleesmes** (big carving knife): **"Het grote vleesmes komt!"**
+- Plein 6: **Walnoot** (Walnut) rolls down a path and hits every knife on it. **Fileermes** (fillet knife) jumps over walls. Boss **Grote
+  snoeischaar** (giant pruning shears): **"De Grote snoeischaar komt!"**; it splits into two halves.
+
+A new helper only helps on its own square and the squares after it. The Dagaanval stays on Plein 2. A raid you never won pays, and so does a
+replay in the block of four of your next raid; any other replay on a whole square that has a square after it is practice (**"Oefenen"**,
+**"Oefenen telt niet mee."**). The Hoeve of such a square says **"Plein N is veilig. Oefenen hier geeft geen Zaadjes meer. Zaadjes verdien je nu
+op Plein M."** (or **"Win hier nog aanval A om verder te gaan."**), and each Hoeve shows its group, for example **"Plein 3 · Aanval 9-12"**.
+
+**3. A bigger welcome gift of Blaadjes.** The one-time welcome gift depends on your level when the Plein first opened for you. From level 40 on
+it is now **70** (enough to repair Plein 1 and Plein 2 at once: 32 + 36), at level 1 it stays 10, and it is never smaller than before. It is
+worked out from the save, not stored, so every existing save gets it at once (a player who got 40 before now has 30 more).
+
+**4. A tip after the same lost raid.** Lose the same raid three times in a row with your helpers on the same spots, and the loss card gets one
+green line **"Zet je helpers eens op een andere plek."** ("Try putting your helpers somewhere else."), once per layout per raid while the game
+is open. A win or another layout starts the count again. The Dagaanval, practice and a stopped raid do not count.
+
+**5. The Plein on a wide screen.** On a screen wider than the square (a PC, a tablet, a phone held sideways) the Blaadjes pill, the Plein bar
+and the flyover, the cheer and the festival film stay with the square in the middle (10 px inside it) instead of stretching across the whole
+window. Phones (up to 480 px wide) keep every pixel.
+
+**6. Sjef joins the team, and new plants.** `plein-ploeg.3.webp` adds Sjef Zuurkool to the drawn team of the squares. `plein-planten.1.webp`
+holds the new plant shapes (palm, banana, pineapple rosette, dragon-fruit cactus and shrub).
+
+**The Hoeve on squares 3 to 6.** In a raid on Plein 3 to 6 the Hoeve section **"Je plein"** shows that square's own pieces (each row named
+by that square's own task) and **"Herstellingen op Plein N helpen hier mee."**, and a piece's guard tip begins with **"Plein N:"**. Plein 1
+and 2 keep their v0.41 texts.
+
+**Test side only.** Two more ready test profiles in the test version (5 quick taps on "Instellingen en hulp", "Klare profielen"):
+**"Plein 3 klaar"** (level 45, squares 1 and 2 whole, raids 1-8 won, Plein 3 open, raid 9 next) and **"Plein 6 klaar"** (level 160, squares
+1 to 5 whole, raids 1-20 won, Plein 6 open, raid 21 next). Like the other test profiles they start as a new player, never touch the real game
+and are not in the production version. Check 117 no longer depends on the day, the bot gate draws one random stream per raid, and the innerHTML audit ignores
+letter case.
+
+**Saves.** No new top-level save field. Inside `mes` the per-raid lists `mes.b` and `mes.lr` grow from 9 to 25 entries (raids up to 24; the
+old entries stay), and `mes.lq` keeps your layout per new square (absent by default). Saves of v0.32.16 and newer load and nothing is lost. Update all your
+devices at the same time.
+
+**The art.** The `art` folder now holds **24 images** (2194 KB): `mn-kratten.1.webp`, `p1-eetzaal.1.webp`, `p1-heel.2.webp`, `p1-kapot.2.webp`,
+`p1-mask.2.webp`, `p2-heel.1.webp`, `p2-kapot.1.webp`, `p2-mask.1.webp`, `p3-heel.1.webp`, `p3-kapot.1.webp`, `p3-mask.1.webp`,
+`p4-heel.1.webp`, `p4-kapot.1.webp`, `p4-mask.1.webp`, `p5-heel.1.webp`, `p5-kapot.1.webp`, `p5-mask.1.webp`, `p6-heel.1.webp`,
+`p6-kapot.1.webp`, `p6-mask.1.webp`, `plein-planten.1.webp`, `plein-ploeg.2.webp`, `plein-ploeg.3.webp` and `plein-spul.2.webp`. New in v0.42
+are 14 files: the twelve of squares 3 to 6 (`p3` to `p6`), `plein-planten.1.webp` and `plein-ploeg.3.webp`. `plein-ploeg.2.webp` stays: the game uses it
+when the new art is switched off. Nothing is removed. `native/copy-www.cjs` copies them into the app and warns about a file that
+`index.html` does not name. The art cache (`ART_CACHE`) stays the same: an image never changes content under the same name.
+
+**How this version was made** (in the proto repo, `tools/v042`):
+- `int42/final/mkfinal42.sh` makes the test version: first v0.41 from scratch with `mkfinal41.sh`, then the v0.42 kits in a fixed order with
+  `mk42.sh` (KERN42, WIDE42, TIP42, FLAKE42, GIFT42, PLEINCORE42, PLEIN3, PLEIN4, PLEIN5, PLEIN6, ART42, INT42 and last VERSION42, the version
+  0.42.0), then the privacy date for the test version (twice; the second time changes nothing), and at the end a list with the md5 of every
+  file (834 files, manifest `a743f2cd`).
+- `int42/final/prod42-copy.sh` makes the production version later, on a copy: real ads instead of test ads, the test-ads sentence out of the
+  privacy policy with a new date, no test profiles, and a check in the browser. The test version itself is left untouched.
+
+**The version.** The game version says 0.42.0 everywhere: the app and the web page ("Versie v0.42.0" / "Version v0.42.0", in Chrome
+"Prototype v0.42.0"), the service worker (`dontsliceme-v0.42.0`) and `native/package.json`. `native/README.md` has no version line and is
+unchanged. The server stays version 40. `privacy.html` is dated 9 December 2026 for 0.42.0 (test version). You set versionCode 19 and versionName "0.42.0" in Android Studio, after the check in Play Console.
+
+**What Claude tested.** Every v0.42 block passes on exactly the version you upload: 132 checks (2092-2199), and the INT42 checks fail on a
+tree without INT42 (4 of 4). The old checks pass with v0.42 off (474 of the old tabs, the Fruitmarkt and the catapult, 197 of v0.39) and on
+(130 of v0.41, 166 of v0.40, with only the expected old-on differences). The full automatic test passes on the final version (2602 checks; one
+check timed out once while loading and passed in a hard rerun). The version pins pass (17 checks plus the privacy date) and, on a tree without
+the version step, exactly the asserts of the six pins fail. Ten old saves (v0.32.16 to v0.41) load in v0.42 with nothing lost, also back and
+forth between v0.42 and v0.41. Raids 9 to 24 were replayed thousands of times with all real helpers: with helpers at Lv5 almost every layout
+wins, the bosses included; with helpers at Lv3 raid 12 is the hardest (two in three layouts win). The squares and the list "Pleinen" fit at 320,
+390, 430 and 768 px wide. The production copy has no test profiles (index `21bd7024`). The version was built twice, byte for byte the
+same (834 files, manifest `a743f2cd`), and a second pass writes nothing.
+
+**Not tested by Claude:** how it feels (whether squares 3 to 6 are fun to repair, whether the raids 9 to 24 and their bosses are fair with real
+fingers), how the new squares look on your own phone and how smoothly they run there, the real server (only a mock), switching test profiles
+on a real phone, the Android build, real ads and purchases.
+
 ## Nieuw in v0.41: de Messenaanval op Plein 1, de Eetzaal op het plein, een duidelijkere Messenaanval en klare testprofielen
 
 **v0.41 bevat v0.38.2, v0.39 en v0.40.** Die drie gingen nooit naar Google Play: je doet alles in één keer. Eerst één

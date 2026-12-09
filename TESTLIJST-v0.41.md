@@ -1,5 +1,7 @@
 # Testlijst v0.41 - jouw test (versie 1, december 2026, voor app 0.41.0)
 
+(Deze lijst gebruik je nu als deel B van `TESTLIJST-v0.42.md`. Begin bij die lijst.)
+
 Dit is de lijst voor jouw test van v0.41. v0.41 bevat ook v0.38.2, v0.39 en v0.40 (die gingen nooit apart naar Google Play). Daarom heeft
 deze lijst vier delen:
 - **Deel A: nieuw in v0.41** (Plein 1 groeit, de Messenaanval op Plein 1, de Eetzaal op het plein, een duidelijkere Messenaanval en de

@@ -25,8 +25,9 @@
     appId: 'ca-app-pub-9632519764252496~5730966023',          // informative only: the SDK reads it from AndroidManifest.xml (meta-data APPLICATION_ID)
     rewarded: 'ca-app-pub-9632519764252496/1676170942',
     interstitial: 'ca-app-pub-9632519764252496/9538137064',
-    testing: true,                                            // Pieter: false only for the production release (Google wants test ads while testing)
-    maxAdContentRating: 'ParentalGuidance',                   // no ads above the game's own rating (13+ audience, cartoon violence only)
+    npaInConsentRegions: true, /* v0.43 production D6 */      // EEA / UK / CH ad requests are always non-personalised (some players are under the age of consent)
+    testing: false, /* v0.38 production */                    // Pieter: false only for the production release (Google wants test ads while testing)
+    maxAdContentRating: 'General', /* v0.43 production D6 */  // no ads above the game's own rating (PEGI 3 / IARC 3+ / ESRB Everyone, confirmed 9 December 2026)
   };
   const REVENUECAT = { apiKey: 'goog_FJgTybHYfqFWbkGXAXfgEJleTju' }; // public SDK key of the Google Play app in RevenueCat (safe to ship; client-side only)
   const SUBSCRIPTIONS = ['plus_month', 'plus_year'];          // everything else in PRODUCTS (index.html) is a one-time product
@@ -47,13 +48,14 @@
   // ---- consent and ads: started after FV_NATIVE exists, so the shop works while the player reads the consent form
   // v0.32.11 D12 (R4 review fix): initAds(false) only asks Google whether consent is needed and never opens the form (preloads); initAds()
   // may open it (the first start, a video the player asked for). formOpen is true while the form is on screen (FV_NATIVE.consentOpen).
-  const ads = { ready: false, canRequest: false, privacyRequired: false, busy: null, busyForm: false, formOpen: false };
+  const ads = { ready: false, canRequest: false, privacyRequired: false, busy: null, busyForm: false, formOpen: false, npa: true /* v0.43 production D6: non-personalised until Google's consent answer says otherwise */ };
+  const npaOf = info => !!ADMOB.npaInConsentRegions && !(!!info && info.status === 'NOT_REQUIRED' && info.privacyOptionsRequirementStatus !== 'REQUIRED'); /* v0.43 production D6: personalised only for NOT_REQUIRED without privacy options (outside the EEA, the UK and Switzerland) */
   const initAds = (form = true) => { if (ads.busy) return ads.busyForm || !form ? ads.busy : ads.busy.then(ok => ok || initAds(true)); ads.busyForm = !!form; return (ads.busy = (async () => {
     if (!AdMob) return false;
     try {
       let info = await AdMob.requestConsentInfo();
       if (info.isConsentFormAvailable && info.status === 'REQUIRED') { if (!form) return false; ads.formOpen = true; try { info = Object.assign({}, info, await AdMob.showConsentForm()); } finally { ads.formOpen = false; } }
-      ads.canRequest = !!info.canRequestAds; ads.privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
+      ads.canRequest = !!info.canRequestAds; ads.privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED'; ads.npa = npaOf(info); /* v0.43 production D6 */
       if (!ads.canRequest) return false;
       await AdMob.initialize({ initializeForTesting: ADMOB.testing, maxAdContentRating: ADMOB.maxAdContentRating });
       ads.ready = true; return true;
@@ -81,7 +83,7 @@
     const e = { ok: null, at: Date.now(), p: null, form: !!form };
     e.p = (async () => {
       if (!AdMob || (!ads.ready && !(await initAds(!!form)))) return false; // no consent or no ads
-      try { if (k === 'interstitial') await AdMob.prepareInterstitial({ adId: ADMOB.interstitial, isTesting: ADMOB.testing }); else await AdMob.prepareRewardVideoAd({ adId: ADMOB.rewarded, isTesting: ADMOB.testing }); return true; }
+      try { if (k === 'interstitial') await AdMob.prepareInterstitial({ adId: ADMOB.interstitial, isTesting: ADMOB.testing, npa: ads.npa }); else await AdMob.prepareRewardVideoAd({ adId: ADMOB.rewarded, isTesting: ADMOB.testing, npa: ads.npa }); return true; } /* v0.43 production D6: npa on every ad request */
       catch (err) { console.warn('ad prepare', k, err); return false; }
     })().then(ok => { e.ok = ok; e.at = Date.now(); if (!ok && prep[k] === e) prep[k] = null; return ok; });
     prep[k] = e; return e.p;
@@ -121,7 +123,7 @@
     consentOpen: () => !!ads.formOpen,
     // Whether the game should show a "Privacy en advertenties" button (Google's privacy options form exists for this player).
     privacyOptionsRequired: () => ads.privacyRequired,
-    async privacyOptions() { if (!AdMob) return false; try { await AdMob.showPrivacyOptionsForm(); const info = await AdMob.requestConsentInfo(); ads.canRequest = !!info.canRequestAds; return true; } catch (e) { console.warn('privacy options', e); return false; } },
+    async privacyOptions() { if (!AdMob) return false; try { await AdMob.showPrivacyOptionsForm(); const info = await AdMob.requestConsentInfo(); ads.canRequest = !!info.canRequestAds; const npa = npaOf(info); if (npa !== ads.npa) { ads.npa = npa; prep.interstitial = prep.rewarded = null; } /* v0.43 production D6: a changed answer drops the loaded ads */ return true; } catch (e) { console.warn('privacy options', e); return false; } },
     // sku: the Google Play product or subscription id. Resolves true on a completed purchase.
     async buy(sku) {
       if (!iapReady) return false;
@@ -179,6 +181,17 @@
         await new Promise(z => setTimeout(z, 1500)); // the Play service was busy or not connected: once more
       }
       return null;
+    },
+    // v0.43 REVIEW43 (PLAN-v043 3.11, Q9a): Google's own in-app review window (Play In-App Review API). Plugin @capawesome/capacitor-app-review
+    //   (window.Capacitor.Plugins.AppReview.requestReview()); @capacitor-community/in-app-review (InAppReview.requestReview()) works too. Resolves true
+    //   when the plugin took the request (Google alone decides whether its window shows and never says so; a rejection within 3 s = false), false
+    //   without the plugin (an app built before `npm install`) or on an error. Never throws. The game asks at most once every 90 days, only right
+    //   after a festival on a square, never after a loss and never for a reward (index.html, REVIEW43).
+    async askReview() {
+      const R = P.AppReview || P.InAppReview || null; if (!R || typeof R.requestReview !== 'function') return false;
+      try { return await Promise.race([Promise.resolve(R.requestReview()).then(() => true, e => { console.warn('app review', (e && (e.code || e.message)) || e); return false; }),
+        new Promise(ok => setTimeout(() => ok(true), 3000))]); } // the flow is on screen (it resolves only when the player closes it)
+      catch (e) { console.warn('app review', e); return false; }
     },
   };
 

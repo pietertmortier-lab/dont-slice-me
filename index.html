@@ -8197,7 +8197,7 @@ function skuFor(id) { return Object.prototype.hasOwnProperty.call(PRODUCTS, id) 
 const appOnly = id => !window.FV_NATIVE && !!skuFor(id);
 const appOnlyTag = id => `<span class="small" data-apponly="${id}">In de app te koop</span>`;
 function nativeBuyNeeded(id, el) { const sku = skuFor(id); if (!sku || !window.FV_NATIVE || !window.FV_NATIVE.buy || G.paidId === id) return false; if (BUYING.has(id)) return true; /* v0.32.7: still waiting for Google Play: no second sheet for the same product (shop, Fruitpas tab) */ BUYING.add(id); const done = () => BUYING.delete(id); window.FV_NATIVE.buy(sku).then(ok => { done(); if (ok) { buyNote(sku); /* v0.32.9 */ G.paidId = id; el.click(); G.paidId = ''; } }, done); return true; }
-function restorePurchases() { if (!window.FV_NATIVE || !window.FV_NATIVE.restore) return; window.FV_NATIVE.restore().then(list => { tkLateScan(); /* v0.32.12: a restore may bring a retired product's purchase */ let n = 0; /* v0.32.12 (2A): the Fruitpas is a monthly consumable and is never restored */ for (const e of list || []) { if (e === 'noads' && !save.noAds) { save.noAds = true; n++; } if (e === 'plus' && !plusActive() && !plusG()) { startPlus(30, false); n++; } } const fin = () => { store(); if (n) showReward({ note: 'Hersteld' }, 'Aankopen hersteld'); openShop(); }; if (!plusG()) { fin(); return; } const had = plusActive() && !!save.plus.g; plusRefresh('restore').then(() => { if (!had && plusActive() && save.plus.g) n++; fin(); }, fin); }); } /* v0.32.9 */
+function restorePurchases() { if (!window.FV_NATIVE || !window.FV_NATIVE.restore) return; window.FV_NATIVE.restore().then(list => { tkLateScan(); /* v0.32.12: a restore may bring a retired product's purchase */ let n = 0; /* v0.32.12 (2A): the Fruitpas is a monthly consumable and is never restored */ for (const e of list || []) { if (e === 'noads' && !save.noAds) { save.noAds = true; n++; } if (e === 'plus' && !plusActive() && !plusG()) { startPlus(30, false); n++; } } /* v0.43 SEAM IAP43-FRUIT */ const i43 = typeof iap43Fruit === 'function' ? iap43Fruit(list) : null; if (i43) n++; const fin = () => { store(); if (n && !(i43 && typeof iap43Card === 'function' && iap43Card(i43, n > 1))) showReward({ note: 'Hersteld' }, 'Aankopen hersteld'); openShop(); }; if (!plusG()) { fin(); return; } const had = plusActive() && !!save.plus.g; plusRefresh('restore').then(() => { if (!had && plusActive() && save.plus.g) n++; fin(); }, fin); }); } /* v0.32.9 */
 const WHEEL_AD_SAP = 300; // v0.30.4: the wheel's second turn of the day, after a video (declared before ADS, whose literal reads it at load)
 // ---- Advertenties. Every video goes through one door (ADS.show) so the real SDK (AdMob through Capacitor)
 // later replaces only this part. Rewarded: the player chooses and gets something. Interstitial: between runs
@@ -9154,7 +9154,7 @@ function openShop(group) { // v0.32.0: Winkel > Aanbod, Spullen or Sap; without 
     kkShopHTML() + /* v0.36 keuken E13a: the Gereedschapskist moved into the kitchen; the Winkel points there */
     `<div class="sec" data-grp="spullen"><h3>Hulpmiddelen</h3>${item('shield-sap', 'Reeksschild', `Vangt één gemiste dag van je dagreeks op. Met sap koop je er een zolang je er minder dan ${SAP_STOCK_MAX} hebt; je hebt er ${save.shields}.`, save.shields >= SAP_STOCK_MAX ? `Vol (${SAP_STOCK_MAX})` : `${fmtSap(shieldSap())} sap`, save.sap >= shieldSap() && save.shields < SAP_STOCK_MAX, save.sap < shieldSap() || save.shields >= SAP_STOCK_MAX)}</div>` +
     `<div class="sec" data-grp="sap" id="sec-sap"><h3>Sap</h3>${item('sap3000', `Kleine sappot · ${fmtSap(sapPrices().sap3000)}\u00a0sap`, 'Groeit mee met je ronde, tot level\u00a0151. Nooit minder dan 3.000 sap. Om te sparen voor fruit of de Gereedschapskist.', '€0,99')}${item('sap10000', `Grote sappot · ${fmtSap(sapPrices().sap10000)}\u00a0sap`, 'Groeit mee met je ronde, tot level\u00a0151. Nooit minder dan 10.000 sap. De voordelige pot om te sparen.', '€2,49', true)}</div>` +
-    (window.FV_NATIVE ? `<div class="sec" data-grp="sap"><h3>Aankopen</h3>${item('restore', 'Aankopen herstellen', 'Had je al Plus of Reclamevrij op een ander toestel? Haal ze hier terug.', 'Herstel')}</div>` : '') +
+    (window.FV_NATIVE ? `<div class="sec" data-grp="sap"><h3>Aankopen</h3>${item('restore', 'Aankopen herstellen', /* v0.43 SEAM IAP43-ROW */ (typeof iap43Row === 'function' && iap43Row()) || 'Had je al Plus of Reclamevrij op een ander toestel? Haal ze hier terug.', 'Herstel')}</div>` : '') +
     `<div class="sec" data-grp="aanbod"><h3>Fruitpas</h3>${passPremium() ? '<div class="small">Fruitpas: betaald spoor actief.</div>' : passRow() /* v0.32.12 (2A): the button names the end of the season, on a line of its own */}</div><div class="sec" data-grp="sap"><h3>Reclame</h3>${adFree() ? '<div class="small">Reclamevrij: actief. Filmpjes worden overgeslagen.</div>' : item('noads', 'Reclamevrij', 'Geen filmpjes meer bij doorgaan en hartjes; je krijgt de beloning meteen.', '€3,99')}</div>` +
     (window.FV_NATIVE ? `<div class="small">Aankopen met geld lopen via Google Play. Je sap: ${fmtSap(save.sap)}.</div>` : `<div class="small">Webdemo: aankopen met geld kan alleen in de app. Je sap: ${fmtSap(save.sap)}.</div>`);
   $('#shop-body').querySelectorAll('[data-grp]').forEach(sec => { sec.hidden = sec.dataset.grp !== shopGroup; }); // v0.32.0: one screen, three sub-tabs; only the open one's parts show
@@ -10615,7 +10615,7 @@ $('#gear-music').addEventListener('click', e => { const b = e.target.closest ? e
 const HOOK = window.dontsliceme = {
   difficulty, updateTricks,
   LVSND,
-  version: '0.42.0', freeze: false, /* v0.42.0 release (plazas 3 to 6 and the small fixes; the choices of 8 December 2026): four new plazas after plaza 2 on one shared plaza core (De Moestuin, De Tropenkas, Het Terras, De Heuvel: their tasks, raids 9 to 24 with new helpers, knives and bosses, unlock levels about 63, 100, 150 and 200), the larger welcome gift for veterans (W(b) = 10 + P(min(b, 40)), enough for plazas 1 and 2 at once; derived, no new save field), the Plein band and the Blaadjes pill held inside the plaza strip on wide screens, a tip after three lost raids with the same layout, the test fixes; SERVER_V stays 40 */ /* v0.41.0 release (plaza 1 grows and gets the raid, the Eetzaal on the plaza, option S; the choices of 8 December 2026): the plaza-1 board grows 512 px at the top (768 x 1888; the p1 art as the .2 files p1-heel, p1-kapot and p1-mask), the Messenaanval comes to plaza 1 after a3 (attacks 1-4 there as the first lesson, plaza 2 keeps 1-8, one global ladder; save field mes.lp), the Eetzaal grows on its own lot on plaza 1 (the stages from the empty lot and the scaffold to the props per rank, bubbles, an arrow to the rank, a close-up; one new art atlas for it; art/ now holds 10 files), option S on the side game (the suns, the stop sheet, dates in words, the stars line, Nog eens with the retry flag), three more test profiles in test builds only (TP_TESTBUILD); SERVER_V stays 40 */ /* v0.40.0 release (the Messenaanval on plaza 2, the choices of 7 December 2026): a side game on De Boomgaard behind one plaza tag Messenaanval! (screen scr-mes: 8 raids of 3 waves against 10 fruit crates, the helpers Kriek, Citroen, Pompoen and Bijenkast on spots, the boss knife in raids 6-8, the Daily Raid after raid 3, Zaadjes for helper levels and the Pleinmeester steps, one free retry a day, iets makkelijker after 2 losses, no ads; the plaza-2 repairs b1, b4, b10 and b8 help in a raid; one new save field mes), Fruitmarkt customers wait 10% longer once plaza 2 is done (b11), the shared crate atlas art/mn-kratten.1.webp (art/ now holds 9 files), test profiles in test builds only (TP_TESTBUILD); SERVER_V stays 40 */ /* v0.39 release (Het Plein): a fifth Spelen sub-tab right after Levels where Blaadjes earned by playing levels repair two painted plazas task by task (De Markt, then De Boomgaard behind the mist), with the Kraam, the Keuken and the Werkplaats as buildings, their aids at the Fruitmarkt, a daily harvest, the plaza bar in the top bar and the fruit book in Verzamel > Fruit; image art cached apart (art/); SERVER_V stays 40 */ /* v0.38.2 release (Pieter's choices of 3 to 6 December 2026): the weekly tournament is De Grote Redding every week (SERVER_V 40, old events and their fruits kept as possessions), the Fruitmarkt is played with the Fruitkatapult (tap a crate, tap a customer, or pull back and aim: Raak! pays 10% more, every third order in a row pays a combo), the due interstitial comes after the cut and before the game-over card (Reclame laden... at least 1 s after the last finger) and never in the middle of a run, won hearts fill up to the maximum and each heart above it becomes sap, Stop hier gives the heart back once a day, one Pech-hartje a day */ /* v0.38.1 fix release (Pieter's playtest of v0.38.0): the Menukaart dish stars are medals (a medal disc and word, the levels to the next medal, the explanation), a bought Fruitster glows yellow-gold and is larger than an empty one, the Fruitsterren show on the Menukaart cards from level 200, the Meesterkist sits right under the Gereedschapskist, the five Meesterkist lines are new (Kalme keuken, Meesterschil, Snelle pluk, Goudader, Sapkracht; same slots, prices and cap, a maximum per line) and the test switch is gone; SERVER_V stays 39 */ /* v0.38 release (Na level 200): Fruitsterren (1 to 5 stars per owned fruit for sap from level 200, each star a little more of that fruit's own trait and fruit bonus, the fifth a fruit-specific extra), Proviand (Reserveschil, Noodschild and Kokspauze taken into a solo run for sap, paid when the run really starts, unused items refunded, two button items one after the other), the Meesterreeks (from level 201 a steeper endless curve with whole-step bars, a meesterster every 10 levels with 25,000 sap, the Meesterkist with five lines bought step by step, the Meesterlijst), the Nieuw in v0.38 card, all only in the player's own normal runs; SERVER_V 39 with cap mr1 */ /* v0.37.1 fix release: during the Fruitmarkt the other bonus cards are hidden and their timers pause, so the market's top row stays free (T1); Fruitmarkt purchases cost KRAAM_UP_COST 1 2 4 6 9 13 18 KU and at most one per new keukengang, save.kraam.bg (T2, Pieter B en 2) */ /* v0.37 release: De Grote Redding (a fruit puzzle week in the tournament rotation, 20 moves, red lines, the Messenblok, the Oefenplank, server replay pz1), De Fruitmarkt after each finished keukengang (sell fruit for sap, staff and stall upgrades that stay), the daily knife mode and the album removed with a one-time payout (weekend game on Seizoen, Los spelletje on Vandaag with a clear coin counter, Chefstempel from the three missions, set items at keukengang 2/4/6/8/10/20, Verzamel Trofeeen), one Eetzaal screen, the friends list refresh and the tasting card that waits for the menu; SERVER_V 38 */ /* v0.36 release: keukengangen (Kitchen courses) with the rest card and Gestopt, fruit discovery, the faster early knives, the level-scaled kitchen with presents, stars for every minigame (Rijpe kersen, Pannenkoeken), random duels with the 3-minute bot fallback and the Rivalentrofee, the mid-run duel challenge (D21) and instant friend requests (D22), the friends standing and pluimen, the first-start tour and hazard cards with clips, 3 free runs and one ad per 2 hearts lost (D31), Goudklontjes (D28); SERVER_V 37 */ /* v0.33.3 release: the ad counter (adcount333: the app counts the ads it really showed, daily totals on stats.html), the testers' bugs of 29 Nov (fix333: B1 a second contact never steals the fruit, B2 nothing to reach hides behind a status card, B3 every card text fits its card, B4 the playfield ends above the Android system bars), the screen.portrait report in npm run sync (C1) */ /* v0.33.1 release: De brigade, kitchen step 2 (ranks 3-6, silver and gold, Huisspecialiteit, Chefspecial, endless stars, Jacht 3C), with De deur */ /* v0.33.0 release: De deur, the Eetzaal behind a full kitchen (dishes, guests, Commis, Chef de partie, copper) */ /* v0.32.16 polish: English hit words, the price line from level 151 says the highest level, banner lines fit 320 px */ /* v0.32.15 sap prices: one price row per round of 30 levels, growing sap pots, euro doubler EUR 1,99 */ /* v0.32.14 Mes van de dag: the level bar counts cubes, 0.5 s rest, no level-100 prize in the daily */ /* v0.32.13 peer look: the friend's fruit in a live duel as their own phone draws it */ /* v0.32.12 shop: no tournament tickets for money (10 free a day), Fruitpas season line, only the Alles-in-een basket */ /* v0.32.11 live friend duel: aimed knives, claims (earliest touch wins), event log, settle verification (Stap B) */ /* v0.32.10 live friend duel: RTDB live view, one clock, one board, shared arena (Stap A) */ /* v0.32.9 delete account, names, Plus via Google Play, fair duels, Play invites */ /* v0.32.8 lobby 90 s, app-test fixes */ /* v0.32.7 Google Play fixes */ /* v0.32.6 big menu icons */ /* v0.32.5 live duel */ /* v0.32.4 geen cosmetica */ pollOff: false, DOUBLER_SAP, DOUBLER_MAX_H, BOOST_SAP_CAP, BUYING, doublerLeftMs, doublerRoom, doublerInfo, dblSapRow, dealRow, shopBlocked, fmtHm, TOUGH_SHELL_CAP, VIDEO_PER_LEVEL_DAY, videoLeft, videoDay, canContinueRun, heartVideoLevel, interPay, interLevel, interMult, interCeil, interTop, INTER_PAR_PAY, INTER_GOAL_PAY, INTER_MIN_BAR, INTER_TOP, INTER_TOP_LEVEL, INTER_SOLO_MAX, CANDLE_FL, SLIP_HOLD, SLIP_SLOW, APPLIANCES, APPLIANCE_KEYS, KITCHEN_TIERS, ORDER_POOL, ORDER_REWARDS, CHEFS, ensureKitchen, kitchenLevels, kitchenTier, kitchenTierName, kitchenRate, kitchenRateOf, kitchenReady, kitchenCollect, buyAppliance, kitchenScore, kitchenPayload, ensureOrders, claimOrder, openKitchen, tipFriend, drawKitchenScene, track, KITCHEN_CAP_MS, TIP_COST, TIP_SAP, FORM_NAMES, seasonById, seasonAt, curSeason, seasonNo, keepSeasonForm, SEASON_SERIES, CHEF_RULE_POOL, SEASON_WEEKS, ensureSeason, seasonWeek, seasonChapter, seasonForm, seasonFx, seasonFruitOk, seasonOver, chapterOpen, chapterBadge, chapterDate, chefLevel, startChef, chefFinish, startDuel, duelBot, botPos, ghostPos, duelPlayedToday, duelInit, setDuelOpp: o => { duelOpp = o; }, todayChallenges, canChallenge, applyNotes, challengeFriend, fetchRivals, checkRivals, DUEL_MS, DUEL_WIN_SAP, DUEL_LEVEL, CHEF_MS, CHAPTER_SAP, SEASON_SAP, RIVAL_SAP, GHOST_STEP, nemesis, NEMESIS, nemesisLine, nemesisName, spawnPattern, addFlow, feverStart, feverOn, FEVER_MS, FEVER_SLOW, REVENGE_AT, REVENGE_SAP, NEMESIS_SLOW, countHit, todayBadge, hubBadges, renderIcon, setFaceMood: m => { FACE_MOOD = m; board = null; }, faceMood: () => FACE_MOOD, store, mergeSaves, parseSave, adoptSave, cloudPush, cloudPull, linkWith, linkCodeNew, storedRev: () => storedRev, NET, openFriends, renderFriends, tryBefriend, syncProfile, fetchFriends, netTick, parseInvite, inviteLink, inviteText, FRIEND_SAP, god: false, testAll: false, aiFrozen: false, G, save, FRUITS, ORDER,
+  version: '0.43.0', freeze: false, /* v0.43.0 release (the production release; the choices of 9 December 2026): a summary card every 5 new levels with the Blaadjes total and the new fruit, a yellow dot on the Plein tab when a repair can be paid, the Plein in the new-player introduction, pips in English, the helper bar with 8 helpers, the Dagaanval texts that follow the plaza on screen, harder raids 16 to 24, bundle_all restored through the entitlement fruit_all, the in-app review question with the Beoordeel ons row, the small fixes; the shipped build has real ads, no test profiles and non-personalised ads in the EEA, the UK and Switzerland; SERVER_V stays 40 */ /* v0.42.0 release (plazas 3 to 6 and the small fixes; the choices of 8 December 2026): four new plazas after plaza 2 on one shared plaza core (De Moestuin, De Tropenkas, Het Terras, De Heuvel: their tasks, raids 9 to 24 with new helpers, knives and bosses, unlock levels about 63, 100, 150 and 200), the larger welcome gift for veterans (W(b) = 10 + P(min(b, 40)), enough for plazas 1 and 2 at once; derived, no new save field), the Plein band and the Blaadjes pill held inside the plaza strip on wide screens, a tip after three lost raids with the same layout, the test fixes; SERVER_V stays 40 */ /* v0.41.0 release (plaza 1 grows and gets the raid, the Eetzaal on the plaza, option S; the choices of 8 December 2026): the plaza-1 board grows 512 px at the top (768 x 1888; the p1 art as the .2 files p1-heel, p1-kapot and p1-mask), the Messenaanval comes to plaza 1 after a3 (attacks 1-4 there as the first lesson, plaza 2 keeps 1-8, one global ladder; save field mes.lp), the Eetzaal grows on its own lot on plaza 1 (the stages from the empty lot and the scaffold to the props per rank, bubbles, an arrow to the rank, a close-up; one new art atlas for it; art/ now holds 10 files), option S on the side game (the suns, the stop sheet, dates in words, the stars line, Nog eens with the retry flag), three more test profiles in test builds only (TP_TESTBUILD); SERVER_V stays 40 */ /* v0.40.0 release (the Messenaanval on plaza 2, the choices of 7 December 2026): a side game on De Boomgaard behind one plaza tag Messenaanval! (screen scr-mes: 8 raids of 3 waves against 10 fruit crates, the helpers Kriek, Citroen, Pompoen and Bijenkast on spots, the boss knife in raids 6-8, the Daily Raid after raid 3, Zaadjes for helper levels and the Pleinmeester steps, one free retry a day, iets makkelijker after 2 losses, no ads; the plaza-2 repairs b1, b4, b10 and b8 help in a raid; one new save field mes), Fruitmarkt customers wait 10% longer once plaza 2 is done (b11), the shared crate atlas art/mn-kratten.1.webp (art/ now holds 9 files), test profiles in test builds only (TP_TESTBUILD); SERVER_V stays 40 */ /* v0.39 release (Het Plein): a fifth Spelen sub-tab right after Levels where Blaadjes earned by playing levels repair two painted plazas task by task (De Markt, then De Boomgaard behind the mist), with the Kraam, the Keuken and the Werkplaats as buildings, their aids at the Fruitmarkt, a daily harvest, the plaza bar in the top bar and the fruit book in Verzamel > Fruit; image art cached apart (art/); SERVER_V stays 40 */ /* v0.38.2 release (Pieter's choices of 3 to 6 December 2026): the weekly tournament is De Grote Redding every week (SERVER_V 40, old events and their fruits kept as possessions), the Fruitmarkt is played with the Fruitkatapult (tap a crate, tap a customer, or pull back and aim: Raak! pays 10% more, every third order in a row pays a combo), the due interstitial comes after the cut and before the game-over card (Reclame laden... at least 1 s after the last finger) and never in the middle of a run, won hearts fill up to the maximum and each heart above it becomes sap, Stop hier gives the heart back once a day, one Pech-hartje a day */ /* v0.38.1 fix release (Pieter's playtest of v0.38.0): the Menukaart dish stars are medals (a medal disc and word, the levels to the next medal, the explanation), a bought Fruitster glows yellow-gold and is larger than an empty one, the Fruitsterren show on the Menukaart cards from level 200, the Meesterkist sits right under the Gereedschapskist, the five Meesterkist lines are new (Kalme keuken, Meesterschil, Snelle pluk, Goudader, Sapkracht; same slots, prices and cap, a maximum per line) and the test switch is gone; SERVER_V stays 39 */ /* v0.38 release (Na level 200): Fruitsterren (1 to 5 stars per owned fruit for sap from level 200, each star a little more of that fruit's own trait and fruit bonus, the fifth a fruit-specific extra), Proviand (Reserveschil, Noodschild and Kokspauze taken into a solo run for sap, paid when the run really starts, unused items refunded, two button items one after the other), the Meesterreeks (from level 201 a steeper endless curve with whole-step bars, a meesterster every 10 levels with 25,000 sap, the Meesterkist with five lines bought step by step, the Meesterlijst), the Nieuw in v0.38 card, all only in the player's own normal runs; SERVER_V 39 with cap mr1 */ /* v0.37.1 fix release: during the Fruitmarkt the other bonus cards are hidden and their timers pause, so the market's top row stays free (T1); Fruitmarkt purchases cost KRAAM_UP_COST 1 2 4 6 9 13 18 KU and at most one per new keukengang, save.kraam.bg (T2, Pieter B en 2) */ /* v0.37 release: De Grote Redding (a fruit puzzle week in the tournament rotation, 20 moves, red lines, the Messenblok, the Oefenplank, server replay pz1), De Fruitmarkt after each finished keukengang (sell fruit for sap, staff and stall upgrades that stay), the daily knife mode and the album removed with a one-time payout (weekend game on Seizoen, Los spelletje on Vandaag with a clear coin counter, Chefstempel from the three missions, set items at keukengang 2/4/6/8/10/20, Verzamel Trofeeen), one Eetzaal screen, the friends list refresh and the tasting card that waits for the menu; SERVER_V 38 */ /* v0.36 release: keukengangen (Kitchen courses) with the rest card and Gestopt, fruit discovery, the faster early knives, the level-scaled kitchen with presents, stars for every minigame (Rijpe kersen, Pannenkoeken), random duels with the 3-minute bot fallback and the Rivalentrofee, the mid-run duel challenge (D21) and instant friend requests (D22), the friends standing and pluimen, the first-start tour and hazard cards with clips, 3 free runs and one ad per 2 hearts lost (D31), Goudklontjes (D28); SERVER_V 37 */ /* v0.33.3 release: the ad counter (adcount333: the app counts the ads it really showed, daily totals on stats.html), the testers' bugs of 29 Nov (fix333: B1 a second contact never steals the fruit, B2 nothing to reach hides behind a status card, B3 every card text fits its card, B4 the playfield ends above the Android system bars), the screen.portrait report in npm run sync (C1) */ /* v0.33.1 release: De brigade, kitchen step 2 (ranks 3-6, silver and gold, Huisspecialiteit, Chefspecial, endless stars, Jacht 3C), with De deur */ /* v0.33.0 release: De deur, the Eetzaal behind a full kitchen (dishes, guests, Commis, Chef de partie, copper) */ /* v0.32.16 polish: English hit words, the price line from level 151 says the highest level, banner lines fit 320 px */ /* v0.32.15 sap prices: one price row per round of 30 levels, growing sap pots, euro doubler EUR 1,99 */ /* v0.32.14 Mes van de dag: the level bar counts cubes, 0.5 s rest, no level-100 prize in the daily */ /* v0.32.13 peer look: the friend's fruit in a live duel as their own phone draws it */ /* v0.32.12 shop: no tournament tickets for money (10 free a day), Fruitpas season line, only the Alles-in-een basket */ /* v0.32.11 live friend duel: aimed knives, claims (earliest touch wins), event log, settle verification (Stap B) */ /* v0.32.10 live friend duel: RTDB live view, one clock, one board, shared arena (Stap A) */ /* v0.32.9 delete account, names, Plus via Google Play, fair duels, Play invites */ /* v0.32.8 lobby 90 s, app-test fixes */ /* v0.32.7 Google Play fixes */ /* v0.32.6 big menu icons */ /* v0.32.5 live duel */ /* v0.32.4 geen cosmetica */ pollOff: false, DOUBLER_SAP, DOUBLER_MAX_H, BOOST_SAP_CAP, BUYING, doublerLeftMs, doublerRoom, doublerInfo, dblSapRow, dealRow, shopBlocked, fmtHm, TOUGH_SHELL_CAP, VIDEO_PER_LEVEL_DAY, videoLeft, videoDay, canContinueRun, heartVideoLevel, interPay, interLevel, interMult, interCeil, interTop, INTER_PAR_PAY, INTER_GOAL_PAY, INTER_MIN_BAR, INTER_TOP, INTER_TOP_LEVEL, INTER_SOLO_MAX, CANDLE_FL, SLIP_HOLD, SLIP_SLOW, APPLIANCES, APPLIANCE_KEYS, KITCHEN_TIERS, ORDER_POOL, ORDER_REWARDS, CHEFS, ensureKitchen, kitchenLevels, kitchenTier, kitchenTierName, kitchenRate, kitchenRateOf, kitchenReady, kitchenCollect, buyAppliance, kitchenScore, kitchenPayload, ensureOrders, claimOrder, openKitchen, tipFriend, drawKitchenScene, track, KITCHEN_CAP_MS, TIP_COST, TIP_SAP, FORM_NAMES, seasonById, seasonAt, curSeason, seasonNo, keepSeasonForm, SEASON_SERIES, CHEF_RULE_POOL, SEASON_WEEKS, ensureSeason, seasonWeek, seasonChapter, seasonForm, seasonFx, seasonFruitOk, seasonOver, chapterOpen, chapterBadge, chapterDate, chefLevel, startChef, chefFinish, startDuel, duelBot, botPos, ghostPos, duelPlayedToday, duelInit, setDuelOpp: o => { duelOpp = o; }, todayChallenges, canChallenge, applyNotes, challengeFriend, fetchRivals, checkRivals, DUEL_MS, DUEL_WIN_SAP, DUEL_LEVEL, CHEF_MS, CHAPTER_SAP, SEASON_SAP, RIVAL_SAP, GHOST_STEP, nemesis, NEMESIS, nemesisLine, nemesisName, spawnPattern, addFlow, feverStart, feverOn, FEVER_MS, FEVER_SLOW, REVENGE_AT, REVENGE_SAP, NEMESIS_SLOW, countHit, todayBadge, hubBadges, renderIcon, setFaceMood: m => { FACE_MOOD = m; board = null; }, faceMood: () => FACE_MOOD, store, mergeSaves, parseSave, adoptSave, cloudPush, cloudPull, linkWith, linkCodeNew, storedRev: () => storedRev, NET, openFriends, renderFriends, tryBefriend, syncProfile, fetchFriends, netTick, parseInvite, inviteLink, inviteText, FRIEND_SAP, god: false, testAll: false, aiFrozen: false, G, save, FRUITS, ORDER,
   get state() { return G.state; },
   get SEASON() { return curSeason(); }, // v0.30.3: the current season of the series
   start: (t, mode) => startRun(t, true, mode), theme: () => boardTheme, themeIndex, THEMES, WEEKEND, EXAM, weekendGame, weekendOpen, dayKey, weekKey, xpLevel, PERKS, perkAt, perkKitchen, hasPerk, maxHearts, HAZ,
@@ -12514,7 +12514,7 @@ function delWrap(fn) { // NET.call: while a deletion runs nothing else goes out 
 }
 NET.call = delWrap(NET.call);
 function delGone() { return ['Je spelersnaam en je vriendencode', 'Je vrienden en je vriendschapsverzoeken', 'Je duels, schimmen en uitslagen tegen vrienden', 'Je proefbezoeken in de Eetzaal', 'Je toernooiscores', 'Je online opslag (ook de kopieën van de laatste 7 dagen)', 'Je meldingsadressen en je keuzes voor meldingen' /* v0.33.2 int-fix1 (review V-6): as privacy.html 14 and deleteAccount */, 'Je meldingen van namen en je lijst met geblokkeerde spelers', 'Alles op dit toestel en op je gekoppelde toestellen: je voortgang, sap en fruit']; }
-function delKept() { return ['Dagtotalen zonder spelersgegevens (zoals "zoveel spelers speelden vandaag")'].concat(window.FV_NATIVE ? ['Je aankopen bij Google Play: die blijven bij Google. Met Winkel › Aankopen herstellen krijg je Plus, Reclamevrij en Fruitpas Premium terug.'] : []); }
+function delKept() { return ['Dagtotalen zonder spelersgegevens (zoals "zoveel spelers speelden vandaag")'].concat(window.FV_NATIVE ? [/* v0.43 SEAM FIX43-KEPT */ (typeof f43Kept === 'function' && f43Kept()) || 'Je aankopen bij Google Play: die blijven bij Google. Met Winkel › Aankopen herstellen krijg je Plus, Reclamevrij en Fruitpas Premium terug.'] : []); }
 function delListHTML() { const li = a => '<ul>' + a.map(t => `<li>${escH(t)}</li>`).join('') + '</ul>'; return `<p class="dl-h">Wordt gewist</p>${li(delGone())}<p class="dl-h">Blijft bewaard</p>${li(delKept())}`; }
 const delSubs = () => { const N = window.FV_NATIVE; return N && typeof N.manageSubscriptions === 'function'; }; // the app: Plus is cancelled in Google Play, never by deleting
 function delPaint() { // the red button: enabled after DEL_WAIT_S seconds, or at once when the typed name matches
@@ -21368,7 +21368,7 @@ var MRCORE = (() => {
   return Object.freeze(api);
 })();
 /* v0.38 MR38 CORE END */
-var MR_TESTSWITCH = true; /* v0.38 MR38 R31 test build */ // v0.38.1 (DECISIONS T): the "Meesterkist tijdelijk uit" switch is gone (no row, no
+var MR_TESTSWITCH = false; /* v0.38 MR38 R31 production */ // v0.38.1 (DECISIONS T): the "Meesterkist tijdelijk uit" switch is gone (no row, no
 // G.mkOffTest gate, nothing reads this flag). The line stays only because the production step (patch-mr38-production.py, called by
 // patch-v038-production.py) and its checks flip exactly this text; it changes nothing in the game.
 var MRPACE = MRCORE.pace(k => mk(k)); // same shape as PACE; carries the kist factors (E1 returns it from paceFor)
@@ -27539,7 +27539,7 @@ var MNG = (function () {
   let pmNews = [], pmHide = false;
   const pmReward = id => id === 'daily' ? tx('pm.r.daily') : tx('res.zaad', { n: MNS.C.PM[id] || 0 });
   function pmDone(id) { const m = mes(); if (PM.indexOf(id) < 0 || pmHas(id)) return false; m.pm.push(id); pmNews.push(['pm.got', id]); MNGS.pm++; store(); return true; }
-  function pmPiece() { try { const p = MNS.pieces(save); if (Object.keys(p).some(k => p[k])) pmDone('piece'); } catch (e) { err('pm piece', e); } }
+  function pmPiece() { try { const p = MNS.pieces(save); if (Object.keys(p).some(k => p[k]) || /* v0.43 SEAM PLTXT43-PIECE */ (typeof pltxt43Piece === 'function' && pltxt43Piece())) pmDone('piece'); } catch (e) { err('pm piece', e); } }
   const pmNext = () => { for (const id of PM) if (!pmHas(id)) return id; return null; };
   const pmLine = n => tx('pm.got', { r: pmReward(n[1]) });
   // ---------- the round state
@@ -27664,7 +27664,7 @@ var MNG = (function () {
   function defTip() { const n = el('div', 'mn-tip'), ic = el('canvas'); icon(ic, 'shield', 22, 22); n.appendChild(ic); n.appendChild(el('span', null, tx('def.line'))); n.dataset.def = 1; tip(n, 3600, false); }
   function wavePreview(e) {
     const n = el('div', 'mn-tip wave'); n.appendChild(el('b', null, tx('wave', { i: e.wave + 1, n: S.waves() }))); const row = el('div', 'mn-row');
-    ['mes', 'schaar', 'kaas', 'bijl', 'baas'].forEach(k => { const c = e.counts[k]; if (!c) return; const s = el('span'), ic = el('canvas'); icon(ic, iconPose(k), 18, 18); s.appendChild(ic);
+    (/* v0.43 SEAM FIX43-WKINDS */ (typeof f43Kinds === 'function' && f43Kinds(e.counts)) || ['mes', 'schaar', 'kaas', 'bijl', 'baas']).forEach(k => { const c = e.counts[k]; if (!c) return; const s = el('span'), ic = el('canvas'); icon(ic, iconPose(k), 18, 18); s.appendChild(ic);
       s.appendChild(document.createTextNode(c + ' ' + tx('knife.' + k + (c === 1 ? '.1' : '.n')))); row.appendChild(s); });
     n.appendChild(row); n.dataset.wave = e.wave + 1; tip(n, (e.wave ? MN_C.GAP + MN_C.PREVIEW : MN_C.PREVIEW) * 1000 - 200, true);
     const bk42 = /* v0.42 SEAM PLEINCORE42-PBOSS */ e.counts.baas ? 'baas' : (typeof pc42Boss === 'function' && Object.keys(e.counts).find(k => e.counts[k] && pc42Boss(k))) || '';
@@ -27697,7 +27697,7 @@ var MNG = (function () {
       b.children[1].textContent = name(k); b.children[2].textContent = !op ? tx('lockCard', { n: MNCORE.UNLOCK[k] - 1 }) : full ? tx('placedCard') : tx('lv', { n: lvlOf(k) });
       b.children[3].style.display = op && !full ? '' : 'none'; b.children[5].textContent = op && mx > 1 ? countKind(k) + '/' + mx : ''; b.children[5].style.display = op && mx > 1 ? '' : 'none';
       b.dataset.count = countKind(k); b.dataset.max = mx; if (!b.dataset.ic) { b.dataset.ic = 1; icon(b.children[0], iconPose(k), 28, 26); } });
-    mnFitCards(trx);
+    /* v0.43 SEAM PLEKJE43-FIT */ if (typeof plekje43Fit === 'function') plekje43Fit(trx, mnFitCards); else mnFitCards(trx);
   }
   // backlog 5: the where-line says "op een plekje" / "on a spot" when it fits on one line in its card, else the short word "plekje" / "spot"
   function mnFitCards(trx) {
@@ -28618,7 +28618,7 @@ var GED40 = (function () {
    never dropped by a journal. Off key 'tp' (V36.v40.off('tp'), HOOK.tpOff): off at load = nothing installed, nothing read or written; off later
    = every wrapper passes through. Production (the PROD40 switch below set to false, or the test seam window.__tpProd): no HOOK.TP, no UI; a
    device left in a test profile boots back into the real profile (rescue), its test profiles stay parked. No save field. */
-var TP_TESTBUILD = true; /* TESTPROF40 test build */
+var TP_TESTBUILD = false; /* TESTPROF40 production */
 const TPCORE = (function () { // pure core (tests/tp40-unit.cjs runs it on fake storages): key classes, checksums, the journal executor
   const PRE = 'dsmtp:', K = { reg: 'dsmtp:reg', j: 'dsmtp:j', gen: 'dsmtp:gen', lock: 'dsmtp:lock', msg: 'dsmtp:msg', tab: 'dsmtp:tab' };
   const C = { MAX: 5, CAP: 1500000, LOCK_MS: 30000, SHARED: ['dontsliceme-ref-v1'], SAVE: 'dontsliceme-save-v1', IDB: 'firebaseLocalStorageDb' };
@@ -29882,13 +29882,7 @@ function ez41ViewState() { const v = document.getElementById('ez41-view'); if (!
    - R-INERT: nothing is installed or published unless v0.41 is live, tp41 is on at load, TESTPROF40 is on (TPS.on) and this is a test build
      (!TPS.prod). No save field. HOOK.TP41 (v41Hook, key tp41). Texts NL + EN; the profile names stay Dutch. No new keyboard shortcut. */
 /* v0.41 TP41 PROFILES BEGIN */
-var TP41P = [ // test builds only: patch-tp41-production.py empties this list (BUILD-v041 10)
-  { id: 'p1raid', name: 'Plein 1 aanval (nieuw)', lv: 1, upto: 'a3', seen: ['pl:intro', 'pl:tut', 'pl:fly1'] },
-  { id: 'steiger', name: 'Eetzaal steiger', lv: 100, runs: 100, upto: 'a11', tour: 4, kitchen: { plank: 3, oven: 3, koelkast: 2, vitrine: 2 },
-    seen: ['pl:intro', 'pl:tut', 'pl:a7', 'pl:a9', 'pl:a11', 'pl:fly1'] },
-  { id: 'chef', name: 'Eetzaal Chef', lv: 195, runs: 195, upto: 'a11', tour: 4, kitchen: { plank: 5, oven: 5, koelkast: 5, vitrine: 5 }, rank: 4, pl: 750,
-    seen: ['pl:intro', 'pl:tut', 'pl:a7', 'pl:a9', 'pl:a11', 'pl:fly1'] }
-];
+var TP41P = [];
 /* v0.41 TP41 PROFILES END */
 var TP41C = { V: 'testprof41-1', KEY: 'tp41', PRE: 'dsmtp41:pre', NAMES: 'dsmtp41:names', MS: 600000,
   T: { // NL, EN (picked at paint / card time)
@@ -32227,6 +32221,779 @@ if (V42S.live) { try { if (HOOK.V42 && typeof HOOK.V42 === 'object' && !Object.p
   else v42Err('int42', 'hook', new Error('HOOK.V42.int42 cannot be added')); } catch (e) { v42Err('int42', 'hook', e); } }
 /* v0.42 INT42 BLOCK END */
 /* v0.42 SLOT INT42 */
+/* v0.43 KERN43 BLOCK BEGIN: the v0.43 core (tools/v043/kern43/KERN43.md). The first v0.43 block. The v0.43 region lies right after the INT42 slot
+   marker (the last line of the v42 region) and right before the boot call: it runs at load, after every older global (the v42 region included) and
+   right before boot() is called. The slot markers PIPS43, PLEKJE43, PLTXT43, GANGCARD43, PLEINDOT43, INTRO43, BALANS43, FIX43, IAP43, REVIEW43 and INT43
+   follow this block; each kit inserts its block right before its own marker (block order = slot order = the binding ORDER). VERSION43 and PROD43
+   have no game slot.
+   - Load order: v0.43 code picks every text at open / draw time (initLang() runs after boot()). It never writes the older versions' state objects.
+   - R-INERT: v0.43 is live only when the v42 below it is live (HOOK.V42 there; the older smoke also loads this page with the v42 region cut out,
+     with every v42 key off, and with every v41 key off) and not every v0.43 key is off at load. V43S.why: 'cut' (no live-able v42: its region cut
+     out, or a region under it cut out), 'v42' (the v42 region there but not live), 'off' (every v0.43 key off), 'on'. When not live v0.43 publishes
+     nothing: no HOOK key, no V36 entry, no save default, no art file, no scene id, no wrapper. A kit tests V43S.live, or v43Off(k), which is true for
+     every key then, before it registers anything.
+   - v43Off(k) = V36.v43.off(k): HOOK[k + 'Off'], or window.__v43off = 1 / true / 'pips43,intro43' unless (window.__v43on || {})[k]; true for every
+     key when not live. Read at call time; false on any error. Keys: pips43, plekje43, pltxt43, gangcard43, pleindot43, intro43, balans43, fix43,
+     iap43, review43.
+   - v43Err(kind, id, e): a v0.43 hook error is logged once per message (console.error), kept in V36._e and HOOK.V43.state(), never thrown; silent
+     on a 'cut' page.
+   - v43Hook(k, name, obj): a kit's top-level HOOK entry, added only when v0.43 is live and key k is on at that moment (at load); else noted in
+     held. A name HOOK already has is never replaced (v43Err). The names it added are listed in HOOK.V43.state().added (smoke 2200 [oldon]: every
+     HOOK key the v0.43 region adds is V43 or one of these).
+   - V43C.seam(id, kit): each kit registers each of its seams once, at load, by a literal call in its own block (KERN43.md 5). Refused (v43Err,
+     false): an id that is not upper case KIT-NAME, an unknown kit, an id that does not start with its kit, an id registered before. A kit earlier
+     in the binding ORDER than one registered before is logged (v43Err) but kept. The registry is plain data (V43C.SEAMS); HOOK.V43.seams() reads it.
+   - V43C.mode() = HOOK.V43.mode(): the production switch points of this build, read at call time (KERN43.md 8, the hook for PROD43 and INT43):
+     { mr, tp, tp41, mode }: mr = MR_TESTSWITCH, tp = TP_TESTBUILD, tp41 = the number of TP41P profiles (null when the region that holds one is cut
+     out); mode 'test' (every switch in its test state), 'prod' (every switch in its production state) or 'mixed'. Read only: no v0.43 code ever
+     writes a switch point (kern43-scan.js [switch]).
+   - No save field and no UI. HOOK.V43 = { version, off, slots, seams, err, state, hook, mode }. */
+var V43C = { SLOTS: ['PIPS43', 'PLEKJE43', 'PLTXT43', 'GANGCARD43', 'PLEINDOT43', 'INTRO43', 'BALANS43', 'FIX43', 'IAP43', 'REVIEW43', 'INT43'],
+  KEYS: ['pips43', 'plekje43', 'pltxt43', 'gangcard43', 'pleindot43', 'intro43', 'balans43', 'fix43', 'iap43', 'review43'],
+  ORDER: ['kern43', 'pips43', 'plekje43', 'pltxt43', 'gangcard43', 'pleindot43', 'intro43', 'balans43', 'fix43', 'iap43', 'review43', 'int43', 'version43', 'prod43'],
+  KITS: ['KERN43', 'PIPS43', 'PLEKJE43', 'PLTXT43', 'GANGCARD43', 'PLEINDOT43', 'INTRO43', 'BALANS43', 'FIX43', 'IAP43', 'REVIEW43', 'INT43', 'VERSION43', 'PROD43'],
+  SEAMS: {}, seam: null, mode: null };
+var V43S = { live: false, why: '', errs: 0, errSeen: {}, msgs: [], held: {}, added: [], seq: [], last: -1 }; // KERN43 state (HOOK.V43.state())
+function v43Sw(k) { // the raw switch: HOOK[k + 'Off'], or window.__v43off covers k and window.__v43on does not name it (an error passes through)
+  const H = window.dontsliceme; if (H && H[k + 'Off']) return true; const o = window.__v43off; let cov = false;
+  if (o === 1 || o === true) cov = true; else if (typeof o === 'string') cov = o.split(',').some(x => x.trim() === k);
+  return cov && !(window.__v43on && window.__v43on[k]); }
+function v43Off(k) { if (!V43S.live) return true; try { return v43Sw(k); } catch (e) { return false; } } // at call time; false on any error
+function v43Err(kind, id, e) { // a v0.43 hook that throws is logged once per message (console.error), kept in V36._e, and never breaks the game
+  try { const m = 'v0.43 ' + kind + ' ' + id + ': ' + (e && e.message ? e.message : String(e)); if (V43S.errSeen[m]) { V43S.errSeen[m]++; return; }
+    V43S.errSeen[m] = 1; V43S.errs++; V43S.msgs.push(m); if (V43S.msgs.length > 20) V43S.msgs.shift(); if (V43S.why === 'cut') return;
+    try { V36._e.push(m); if (V36._e.length > 20) V36._e.shift(); } catch (x) {} try { console.error(m); } catch (x) {} } catch (x) {} }
+function v43Hook(k, name, obj) { // a v0.43 kit's top-level HOOK entry, only when live and key k is on now; true when added
+  try { if (!V43S.live) { V43S.held[name] = k; return false; }
+    if (Object.prototype.hasOwnProperty.call(HOOK, name)) { v43Err('kern43', 'hook', new Error('HOOK.' + name + ' is taken')); return false; }
+    if (v43Off(k)) { V43S.held[name] = k; return false; } HOOK[name] = obj; V43S.added.push(name); return true; } catch (e) { v43Err('kern43', 'hook', e); return false; } }
+V43C.seam = function (id, kit) { // one seam of a kit, registered once at load from the kit's own block; true when registered
+  try { const ki = V43C.KITS.indexOf(kit);
+    if (typeof id !== 'string' || !/^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/.test(id) || ki < 0 || id.indexOf(kit + '-') !== 0) {
+      v43Err('seam', String(id), new Error('not a seam id <KIT>-<NAME> of a v0.43 kit (kit ' + String(kit) + ')')); return false; }
+    if (Object.prototype.hasOwnProperty.call(V43C.SEAMS, id)) { v43Err('seam', id, new Error('registered twice')); return false; }
+    if (ki < V43S.last) v43Err('seam', id, new Error('out of ORDER: ' + kit + ' after ' + V43C.KITS[V43S.last]));
+    V43S.last = Math.max(V43S.last, ki); V43S.seq.push(id); V43C.SEAMS[id] = { kit: kit, n: V43S.seq.length }; return true;
+  } catch (e) { v43Err('seam', String(id), e); return false; } };
+V43C.mode = function () { // the production switch points, read at call time (read only); null for a switch whose region is cut out
+  const rd = f => { try { return f(); } catch (e) { return null; } };
+  const mr = rd(() => MR_TESTSWITCH), tp = rd(() => TP_TESTBUILD), n = rd(() => TP41P.length), tp41 = typeof n === 'number' ? n : null;
+  const test = [mr === true, tp === true, tp41 !== null && tp41 > 0], prod = [mr === false, tp === false, tp41 === 0];
+  return { mr: typeof mr === 'boolean' ? mr : null, tp: typeof tp === 'boolean' ? tp : null, tp41: tp41, mode: test.every(Boolean) ? 'test' : prod.every(Boolean) ? 'prod' : 'mixed' }; };
+try { const b = typeof V42S === 'object' && V42S ? V42S : null;
+  V43S.why = !b || b.why === 'cut' ? 'cut' : !(b.live && typeof HOOK === 'object' && HOOK && HOOK.V42) ? 'v42'
+    : V43C.KEYS.every(k => { try { return v43Sw(k); } catch (e) { return false; } }) ? 'off' : 'on'; } catch (e) { V43S.why = 'cut'; }
+V43S.live = V43S.why === 'on';
+if (V43S.live) { V36.v43 = { version: '0.43', off: v43Off };
+  Object.assign(HOOK, { V43: { version: '0.43', off: k => v43Off(k), slots: () => V43C.SLOTS.slice(), seams: () => V43S.seq.map(id => ({ id: id, kit: V43C.SEAMS[id].kit, n: V43C.SEAMS[id].n })),
+    err: v43Err, state: () => ({ live: V43S.live, why: V43S.why, errs: V43S.errs, msgs: V43S.msgs.slice(), held: Object.assign({}, V43S.held), added: V43S.added.slice(), seq: V43S.seq.slice() }),
+    hook: v43Hook, mode: () => V43C.mode() } }); }
+/* v0.43 KERN43 BLOCK END */
+/* v0.43 PIPS43 BLOCK BEGIN: the Granaatappel's projectiles are "pips" in English (tools/v043/pips43; PLAN-v043 3.2; DECISIONS batch
+   answers 1a (round v0.42) and Q4a (round v0.43)). The raid currency is "Seeds" (Zaadjes), so the pomegranate's seeds are called "pips" in EN, in the
+   Messenaanval AND in the main game. Dutch stays "pitten": no NL text changes. Text values only: no text key is renamed or removed, no save field,
+   no seam, no UI.
+   - MN_T (the Messenaanval): the five EN strings of PLEIN5's MN table (new.granaat.1, first.granaat, hv.eff.granaat, info.up.granaat.0,
+     mns41.n.granaat), set by assignment after PLEIN5, each only while its EN text is still the known older "seeds" text (else v43Err, kept).
+   - EN (the main game's NL -> EN map): the pomegranate's lines that say "seeds" (its two burst toasts, its trait, its kitchen-course pitch, its duel
+     note, its fruit-star step text and step line), each only while its EN text is the known older text; and the fruit-star "now" lines
+     "<n> pitten bij het barsten" for every star count, registered before fsEN() would add them with "seeds".
+   - The census (README): every other EN "seed" text is the raid currency (Seeds) or another fruit's (strawberry, passion fruit, watermelon).
+   Key pips43 is read at load (the texts are set once, like every text table): off at load = nothing changed, no hook (held).
+   HOOK.PIPS43 = { version, C, on, state }. */
+var PIPS43C = { version: '0.43',
+  MN: { // MN_T key: [the older EN text, the EN text now] (NL unchanged)
+    'new.granaat.1': ['It shoots seeds at three knives.', 'It shoots pips at three knives.'],
+    'first.granaat': ['Pomegranate: shoots seeds at three knives.', 'Pomegranate: shoots pips at three knives.'],
+    'hv.eff.granaat': ['seeds harder and further', 'pips harder and further'],
+    'info.up.granaat.0': ['Seeds hurt more.', 'Pips hurt more.'],
+    'mns41.n.granaat': ['Seeds {a} \u2192 {b} \u00b7 Range {c} \u2192 {d}', 'Pips {a} \u2192 {b} \u00b7 Range {c} \u2192 {d}'] },
+  EN: [ // [the NL text (the EN map's key), the older EN text, the EN text now]
+    ['Pitten! Ze slurpen sap op', 'Seeds! They slurp up juice', 'Pips! They slurp up juice'],
+    ['Pitten! Je speelt kleiner verder', 'Seeds! You play on smaller', 'Pips! You play on smaller'],
+    ['Gesneden? Dan spat hij uiteen in pitten die naar alle hoeken schieten en klontjes opslurpen; jij speelt kleiner verder.',
+      'Cut? Then it bursts into seeds that shoot into every corner and slurp up cubes; you play on smaller.',
+      'Cut? Then it bursts into pips that shoot into every corner and slurp up cubes; you play on smaller.'],
+    ['Gesneden? Dan spat hij uiteen in pitten die klontjes opslurpen.', 'Cut? Then it bursts into seeds that slurp up cubes.', 'Cut? Then it bursts into pips that slurp up cubes.'],
+    ['De pitten slurpen geen klontjes op; kleiner verder spelen werkt wel.', 'The seeds collect no cubes; playing on smaller still works.', 'The pips collect no cubes; playing on smaller still works.'],
+    ['\u00e9\u00e9n pit meer bij het barsten', 'one more seed when you burst', 'one more pip when you burst']],
+  STEP: ['one more seed when you burst.', 'one more pip when you burst.'],   // the end of the fruit-star step line (fsStepLine)
+  NOW: [/^(\d+) seeds when you burst$/, ' pips when you burst'] };       // the fruit-star "now" text (fsNowRaw)
+var PIPS43S = { on: false, why: '', mn: 0, en: 0, now: 0, absent: [], other: [] };
+function pips43On() { return PIPS43S.on === true; } // the texts are set at load only
+function pips43En(nl, old, now, add) { // one EN map entry: set when it holds the older text (or, add: when it has none yet)
+  const has = Object.prototype.hasOwnProperty.call(EN, nl);
+  if (has && EN[nl] === now) return 0;
+  if ((has && EN[nl] === old) || (!has && add)) { EN[nl] = now; return 1; }
+  if (!has) PIPS43S.absent.push(nl.slice(0, 40)); else { PIPS43S.other.push(nl.slice(0, 40)); v43Err('load', 'pips43 en', new Error('another EN text for ' + nl.slice(0, 40))); }
+  return 0; }
+// ---- load: only when v0.43 is live with pips43 on (R-INERT)
+PIPS43S.why = (function () { try { if (!V43S.live) return 'v43'; if (v43Off('pips43')) return 'off'; if (typeof EN !== 'object' || !EN) return 'en'; return ''; }
+  catch (e) { v43Err('load', 'pips43', e); return 'err'; } })();
+PIPS43S.on = PIPS43S.why === '';
+if (PIPS43S.on) {
+  try { if (typeof MN_T === 'object' && MN_T) Object.keys(PIPS43C.MN).forEach(k => { const t = PIPS43C.MN[k], p = Object.prototype.hasOwnProperty.call(MN_T, k) ? MN_T[k] : null;
+      if (!p) { PIPS43S.absent.push(k); return; } if (p[1] === t[1]) return;
+      if (p[1] !== t[0]) { PIPS43S.other.push(k); v43Err('load', 'pips43 mn', new Error('another EN text for ' + k)); return; }
+      MN_T[k] = [p[0], t[1]]; PIPS43S.mn++; }); }
+  catch (e) { v43Err('load', 'pips43 mn', e); }
+  try { PIPS43C.EN.forEach(x => { PIPS43S.en += pips43En(x[0], x[1], x[2], false); }); } catch (e) { v43Err('load', 'pips43 en', e); }
+  try { if (typeof fsStepLine === 'function' && typeof FS_PP !== 'undefined') { const nl = fsStepLine('granaatappel'), old = 'Each star: +' + FS_PP + '% fruit bonus and ' + PIPS43C.STEP[0];
+      PIPS43S.en += pips43En(nl, old, old.slice(0, -PIPS43C.STEP[0].length) + PIPS43C.STEP[1], false); } }
+  catch (e) { v43Err('load', 'pips43 step', e); }
+  try { if (typeof fsNowRaw === 'function' && typeof FSCORE === 'object' && FSCORE && FSCORE.C) { const seen = {};
+      for (let n = 0; n <= (FSCORE.C.MAX | 0); n++) [false, true].forEach(x5 => { const r = fsNowRaw('granaatappel', n, x5), m = r && PIPS43C.NOW[0].exec(r[1] || '');
+        if (!m || seen[r[0]]) return; seen[r[0]] = 1; PIPS43S.now += pips43En(r[0], r[1], m[1] + PIPS43C.NOW[1], true); }); } }
+  catch (e) { v43Err('load', 'pips43 now', e); }
+  try { if (typeof TR_MEMO === 'object' && TR_MEMO && typeof TR_MEMO.clear === 'function') TR_MEMO.clear(); } catch (e) {}
+}
+v43Hook('pips43', 'PIPS43', { version: '0.43', C: PIPS43C, on: () => pips43On(),
+  state: () => ({ on: pips43On(), why: PIPS43S.why, mn: PIPS43S.mn, en: PIPS43S.en, now: PIPS43S.now, absent: PIPS43S.absent.slice(), other: PIPS43S.other.slice() }) });
+/* v0.43 PIPS43 BLOCK END */
+/* v0.43 SLOT PIPS43 */
+/* v0.43 PLEKJE43 BLOCK BEGIN: no word in the Messenaanval helper tray breaks in two (tools/v043/plekje43; PLAN-v043 3.3; DECISIONS batch
+   answer 3a of round v0.42). With many helpers (8 on plaza 6) a tray card is narrow (34 px at 320, 43 px at 390): the where-line's short word "plekje" broke
+   in the middle at 390 ("plekj / e"), and at 320 every short word ("pad", "spot", "path") and the EN "Already" of a placed card did too.
+   One seam, PLEKJE43-FIT, at the tray's one call of mnFitCards(trx) (MNGAME tray(), older code): plekje43Fit(trx, fit) first undoes its own
+   marks of the last call, lets mnFitCards do its long / short choice exactly as before, then, only when a word of a card is still broken (Range
+   rects on two lines) or sticks out of its card, takes the next step of one ladder for the whole tray (every card the same look):
+   - where-line (the icon + "plekje" / "pad" / "spot" / "path"): step 1 the word without the icon; step 2 the word without the icon at 9 px;
+     step 3 the icon only (the word goes to the line's title and aria-label).
+   - a placed card's line ("Staat al op het plein" / "Already on the square"): step 1 at 9 px; step 2 the line empty (the card keeps its green
+     tick and grey look; the text goes to the card's aria-label).
+   Nothing else changes: no text, no card size rule, no save field. Its own marks: data-pk43 on the tray, the where-line and the placed line.
+   Key plekje43: off at load = the seam calls mnFitCards alone (no hook, held); off at call time = its marks undone, mnFitCards alone.
+   HOOK.PLEKJE43 = { version, C, on, broken, state }. */
+var PLEKJE43C = { version: '0.43', FS: '9px', WH: 3, ST: 2 }; // FS: the smaller font step; WH / ST: the last step of each ladder
+var PLEKJE43S = { on: false, why: '', fits: 0, wh: 0, st: 0, last: null };
+function plekje43On() { try { return PLEKJE43S.on === true && !v43Off('plekje43') && !V36.v40.off('mes'); } catch (e) { return false; } }
+function plekje43Broken(el, box) { // a word of el broken over two lines, or a text box of el sticking out of box (2 px slack); hidden text never counts
+  try { if (!el || el.offsetParent === null) return false; const br = box ? box.getBoundingClientRect() : null;
+    if (br) { const r = el.getBoundingClientRect(); if (r.width > 0 && (r.left < br.left - 0.5 || r.right > br.right + 0.5)) return true; }
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let nd;
+    while ((nd = tw.nextNode())) { const s = nd.nodeValue || '', re = /\S+/g; let m;
+      while ((m = re.exec(s))) { const rg = document.createRange(); rg.setStart(nd, m.index); rg.setEnd(nd, m.index + m[0].length);
+        const rs = Array.prototype.filter.call(rg.getClientRects(), q => q.width > 0 && q.height > 0);
+        if (rs.length > 1 && rs.some(q => Math.abs(q.top - rs[0].top) > 1)) return true;
+        if (br && rs.some(q => q.left < br.left - 0.5 || q.right > br.right + 0.5)) return true; } }
+    return false; } catch (e) { return false; } }
+function plekje43Undo(trx) { // its own marks of the last call: the icon, the font, the titles, the card's aria-label (tray() has just set every
+  // card's texts again, in the current language, so no text is put back here)
+  if (!trx || trx.dataset.pk43 == null) return; delete trx.dataset.pk43;
+  // (a style attribute left empty is removed: the tray's markup is again the one mnFitCards alone makes)
+  const clr = e => { if (e && e.getAttribute('style') === '') e.removeAttribute('style'); };
+  Array.prototype.forEach.call(trx.children, b => { const st = b.children[2], wh = b.children[3];
+    if (wh && wh.dataset.pk43 != null) { delete wh.dataset.pk43; const ic = wh.children[0], sp = wh.children[1]; if (ic) { ic.style.display = ''; clr(ic); } if (sp) { sp.style.fontSize = ''; clr(sp); }
+      wh.removeAttribute('title'); wh.removeAttribute('aria-label'); }
+    if (st && st.dataset.pk43 != null) { delete st.dataset.pk43; st.style.fontSize = ''; clr(st); }
+    if (b.dataset.pk43t != null) { delete b.dataset.pk43t; b.removeAttribute('aria-label'); } }); }
+function plekje43Wh(b, k, word) { // the where-line of card b at ladder step k (0: as mnFitCards left it)
+  const wh = b.children[3], ic = wh && wh.children[0], sp = wh && wh.children[1]; if (!sp || k <= 0) return;
+  wh.dataset.pk43 = k; if (ic) ic.style.display = k >= 3 ? '' : 'none'; sp.style.fontSize = k === 2 ? PLEKJE43C.FS : '';
+  if (k >= 3) { wh.title = word; wh.setAttribute('aria-label', word); sp.textContent = ''; } else sp.textContent = word; }
+function plekje43St(b, k, text) { // the placed line of card b at ladder step k (0: as it is)
+  const st = b.children[2]; if (!st || k <= 0) return; st.dataset.pk43 = k; st.style.fontSize = k === 1 ? PLEKJE43C.FS : '';
+  if (k >= 2) { b.dataset.pk43t = text; st.textContent = ''; const nm = b.children[1] ? b.children[1].textContent : ''; b.setAttribute('aria-label', nm + ', ' + text); } }
+function plekje43Fit(trx, fit) { // seam PLEKJE43-FIT: undo, mnFitCards as before, then the ladders when a word is still broken
+  try { plekje43Undo(trx); } catch (e) { v43Err('hook', 'plekje43.undo', e); }
+  fit(trx);
+  if (!plekje43On() || !trx) return;
+  try { PLEKJE43S.fits++; const cs = Array.prototype.filter.call(trx.children, b => b.offsetParent !== null && b.children.length >= 4);
+    const whs = cs.filter(b => b.children[3].style.display !== 'none'), sts = cs.filter(b => b.classList.contains('done'));
+    const words = new Map(whs.map(b => [b, b.children[3].children[1].textContent])), texts = new Map(sts.map(b => [b, b.children[2].textContent]));
+    const bad = (list, i) => list.some(b => plekje43Broken(b.children[i], b));
+    trx.dataset.pk43 = '0.0';
+    let w = 0; while (w < PLEKJE43C.WH && bad(whs, 3)) { w++; whs.forEach(b => plekje43Wh(b, w, words.get(b))); }
+    let s = 0; while (s < PLEKJE43C.ST && bad(sts, 2)) { s++; sts.forEach(b => plekje43St(b, s, texts.get(b))); }
+    trx.dataset.pk43 = w + '.' + s; PLEKJE43S.wh = w; PLEKJE43S.st = s; PLEKJE43S.last = { n: cs.length, w: w, s: s }; }
+  catch (e) { v43Err('hook', 'plekje43.fit', e); } }
+// ---- load: the seam (always registered), then the hook only when v0.43 is live with plekje43 and mes on (R-INERT)
+V43C.seam('PLEKJE43-FIT', 'PLEKJE43');
+PLEKJE43S.why = (function () { try { if (!V43S.live) return 'v43'; if (v43Off('plekje43')) return 'off'; if (V36.v40.off('mes')) return 'mes'; return ''; }
+  catch (e) { v43Err('load', 'plekje43', e); return 'err'; } })();
+PLEKJE43S.on = PLEKJE43S.why === '';
+v43Hook('plekje43', 'PLEKJE43', { version: '0.43', C: PLEKJE43C, on: () => plekje43On(), broken: (el, box) => plekje43Broken(el, box),
+  state: () => ({ on: plekje43On(), why: PLEKJE43S.why, fits: PLEKJE43S.fits, wh: PLEKJE43S.wh, st: PLEKJE43S.st, last: PLEKJE43S.last ? Object.assign({}, PLEKJE43S.last) : null }) });
+/* v0.43 PLEKJE43 BLOCK END */
+/* v0.43 SLOT PLEKJE43 */
+/* v0.43 PLTXT43 BLOCK BEGIN: the plaza-2 texts of the Hoeve follow the plaza the player is on (tools/v043/pltxt43; PLAN-v043 3.4; DECISIONS
+   the batch answers 4a (round v0.42) and Q3a (round v0.43)).
+   - The Pleinmeester step "piece" reads "Herstel iets op Plein N" / "Repair something on Square N", N = the session plaza (MN41S.area: plaza 2..6;
+     on plaza 1, which has no raid pieces, it stays "Plein 2"), and a repaired raid piece on ANY plaza from 2 on completes it (seam PLTXT43-PIECE in
+     MNGAME's pmPiece(), older code: plaza 2 as before, then plazas 3.. through MNS.pieces(save, n)). MN41's " (Plein 2)" suffix is not added to
+     this step any more (it names its own plaza); the "daily" step keeps it.
+   - The Dagaanval stays on Plein 2 (Q3a). On every other plaza the Hoeve's Dagaanval part keeps "De Dagaanval is op Plein 2." and gets the button
+     "Naar Plein 2" (MN41's own text mn41.toP2): it leaves the raid or closes the plaza sheet, goes to plaza 2 and opens plaza 2's Hoeve at its
+     Dagaanval. While plaza 2 is not open yet the line "Herstel eerst Plein 1." shows instead of the button.
+   - The Dagaanval itself (its rules, kit, score, rewards, save state) is not touched. No save field: the Pleinmeester steps stay mes.pm.
+   Texts: two new MN_T keys, pltxt43.piece and pltxt43.first, added at load only when on (an existing key is never written over). The text of
+   pm.piece is picked through a wrapper of mnT (the key pm.piece itself is unchanged); mn41Pm and mn41HvDaily are wrapped the same way.
+   Key pltxt43: off at load = no text, no wrapper, no hook (held), the seam asks a function that answers false; off at call time = the wrappers
+   give the older answers. HOOK.PLTXT43 = { version, C, on, n, piece, go, state }. */
+var PLTXT43C = { version: '0.43', P2: 'a2', FIRST: 3, // P2: the Dagaanval's plaza; FIRST: the first plaza after 2 (its pieces count too)
+  T: { 'pltxt43.piece': ['Herstel iets op Plein {n}', 'Repair something on Square {n}'],
+    'pltxt43.first': ['Herstel eerst Plein 1.', 'Repair Square 1 first.'] } };
+var PLTXT43S = { on: false, why: '', texts: 0, wraps: 0, pieces: 0, hits: 0, names: 0, btns: 0, firsts: 0, gos: 0, opened: 0 };
+var PLTXT43O = { mnT: null, pm: null, hv: null }; // the wrapped older functions
+function pltxt43On() { try { return PLTXT43S.on === true && !v43Off('pltxt43') && !V36.v40.off('mes'); } catch (e) { return false; } }
+function pltxt43N() { // the plaza the step names: the session plaza from 2 on; plaza 1 (no raid pieces) and an unknown area name plaza 2
+  try { const a = typeof MN41S === 'object' && MN41S ? String(MN41S.area || '') : '', m = /^a(\d+)$/.exec(a), n = m ? +m[1] : 2; return n >= 2 ? n : 2; } catch (e) { return 2; } }
+function pltxt43Areas() { // the plazas after plaza 2 that the game knows now (HOOK.plein.areas()), as numbers
+  try { return HOOK.plein.areas().map(a => /^a(\d+)$/.exec(String(a && a.k))).filter(Boolean).map(m => +m[1]).filter(n => n >= PLTXT43C.FIRST); } catch (e) { return []; } }
+function pltxt43Piece() { // seam PLTXT43-PIECE: a repaired raid piece on a plaza after plaza 2 (plaza 2 itself is pmPiece's own check)
+  if (!pltxt43On()) return false; PLTXT43S.pieces++;
+  for (const n of pltxt43Areas()) { try { const p = MNS.pieces(save, n); if (p && typeof p === 'object' && Object.keys(p).some(k => p[k])) { PLTXT43S.hits++; return true; } } catch (e) { v43Err('hook', 'pltxt43.piece', e); } }
+  return false; }
+function pltxt43Go() { // "Naar Plein 2": out of the raid (MN41's own way) or off the plaza sheet, to plaza 2, then plaza 2's Hoeve at its Dagaanval
+  try { PLTXT43S.gos++;
+    if (typeof curScreen === 'string' && curScreen === 'scr-mes') mn41ToP2();
+    else { MNG.sheetClose(); if (curScreen !== 'scr-plein' || HOOK.plein.area() !== PLTXT43C.P2) HOOK.plein.areaGo(PLTXT43C.P2); }
+    if (curScreen === 'scr-plein' && HOOK.plein.area() === PLTXT43C.P2 && MNG.sheet() === true) { PLTXT43S.opened++;
+      const d = document.querySelector('#mn-hv2 [data-sec="daily"]'); if (d) { try { d.scrollIntoView({ block: 'start' }); } catch (e) {} } } }
+  catch (e) { v43Err('hook', 'pltxt43.go', e); } }
+function pltxt43Daily(sd) { // after MN41's line "De Dagaanval is op Plein 2.": the button "Naar Plein 2" (plaza 2 open) or "Herstel eerst Plein 1."
+  try { if (!sd || sd.querySelector('#pltxt43-go2, #pltxt43-first')) return;
+    if (typeof mn41P2Open === 'function' && mn41P2Open()) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mn-b mn-sun wide';
+      b.id = 'pltxt43-go2'; b.dataset.act = 'toP2'; b.textContent = mnT('mn41.toP2'); b.onclick = pltxt43Go; sd.appendChild(b); PLTXT43S.btns++; }
+    else { const p = document.createElement('p'); p.className = 'soft'; p.id = 'pltxt43-first'; p.textContent = mnT('pltxt43.first'); sd.appendChild(p); PLTXT43S.firsts++; } }
+  catch (e) { v43Err('hook', 'pltxt43.daily', e); } }
+// ---- load: the seam (always registered), then texts, wrappers and the hook only when v0.43 is live with pltxt43 and mes on (R-INERT)
+V43C.seam('PLTXT43-PIECE', 'PLTXT43');
+PLTXT43S.why = (function () {
+  try { if (!V43S.live) return 'v43'; if (v43Off('pltxt43')) return 'off';
+    if (V36.v40.off('mes') || typeof MN_T !== 'object' || !MN_T || typeof MNG !== 'object' || !MNG || typeof mnT !== 'function') return 'mes';
+    if (typeof mn41Pm !== 'function' || typeof mn41HvDaily !== 'function' || typeof mn41ToP2 !== 'function' || !MN_T['mn41.toP2'] || !MN_T['pm.piece']) return 'mn41';
+    return ''; }
+  catch (e) { v43Err('load', 'pltxt43', e); return 'err'; } })();
+PLTXT43S.on = PLTXT43S.why === '';
+if (PLTXT43S.on) {
+  try { Object.keys(PLTXT43C.T).forEach(k => { if (Object.prototype.hasOwnProperty.call(MN_T, k)) throw new Error('MN_T already has ' + k); MN_T[k] = PLTXT43C.T[k].slice(); PLTXT43S.texts++; }); }
+  catch (e) { v43Err('load', 'pltxt43 texts', e); }
+  try { PLTXT43O.mnT = mnT; PLTXT43O.pm = mn41Pm; PLTXT43O.hv = mn41HvDaily;
+    mnT = function (k, o) { if (k === 'pm.piece' && pltxt43On() && MN_T['pltxt43.piece']) { PLTXT43S.names++; return PLTXT43O.mnT('pltxt43.piece', { n: pltxt43N() }); } return PLTXT43O.mnT(k, o); };
+    mn41Pm = function (id) { if (id === 'piece' && pltxt43On()) return ''; return PLTXT43O.pm(id); };
+    mn41HvDaily = function (sd) { PLTXT43O.hv(sd); if (pltxt43On()) pltxt43Daily(sd); };
+    PLTXT43S.wraps = 3; }
+  catch (e) { v43Err('load', 'pltxt43 wraps', e); }
+}
+v43Hook('pltxt43', 'PLTXT43', { version: '0.43', C: PLTXT43C, on: () => pltxt43On(), n: () => pltxt43N(), piece: () => pltxt43Piece(), go: () => pltxt43Go(),
+  state: () => Object.assign({}, PLTXT43S) });
+/* v0.43 PLTXT43 BLOCK END */
+/* v0.43 SLOT PLTXT43 */
+/* v0.43 GANGCARD43 BLOCK BEGIN: the 5-level card for every player, with the Blaadjes total and the fruit line (tools/v043/gangcard43; PLAN-v043 3.5,
+   DECISIONS "v0.43 BATCH ANSWERS" Q1a; BACKLOG-v043 "onboarding for new players"). Three wrappers, no seam, no save field:
+   - gangEnd: in a free run (a new player's first 3 runs) the keukengang end opens the rest card too (GANG.GANG_CARD_FREE is true only while the
+     base gangEnd runs), instead of the short O26 banner. The card's own rules stay: once per keukengang, ever, on new ground (gangEnd: g > save.gang.got,
+     G.gangTop === G.level). save.gang.got is the "highest card" marker: a max across devices, and an old save without it gets floor((level - 1) / 5)
+     at norm (GANG, v0.36), so an existing player starts at the current level and never gets a pile of cards. In a free run there is no heart to
+     give back (no heart line), and ADS.gangEnd never shows an ad there (gangOk() is false in a free run): "Speel door" and "Stop hier" only.
+   - the 'plein' gangrow row (KERN37 P8; PLEIN-CORE's fill, id and order kept, so its tap to the Plein stays): "+N Blaadjes" = the Blaadjes of the
+     five levels of this keukengang (the +3 included), "\u00b7 je hebt er nu T" = what you have now (PL.shown, the session's one shared purse); on the
+     full AND the short card. Before the first repair, when one is affordable: "Genoeg voor je eerste herstelling op het Plein!" (tap: plGo('rest'),
+     the Plein opens after the run). Plein off or not started: no row (as before).
+   - gangNewSection: with a new fruit on the card ("Nieuw te koop: X" / "Nieuw: X"), "je hebt genoeg sap" after the price when the bank covers it,
+     and the line the owner asked for (Q1a): "Elk fruit heeft een eigen voordeel. Een nieuw fruit helpt je verder." (before "Ook nieuw te koop").
+   Off key gangcard43: off at load = no text, no wrapper, no hook (held); off at call time = every wrapper is the base. HOOK.GANGCARD43 = { version, C,
+   on, row, state }. */
+var GC43C = { version: '0.43', SIZE: 5,
+  T: { have: ['\u00b7 je hebt er nu ', '\u00b7 you now have '], first: ['Genoeg voor je eerste herstelling op het Plein!', 'Enough for your first repair on the Square!'],
+    adv1: ['Elk fruit heeft een eigen voordeel.', 'Every fruit has its own advantage.'], adv2: ['Een nieuw fruit helpt je verder.', 'A new fruit helps you get further.'],
+    enough: [' \u00b7 je hebt genoeg sap', ' \u00b7 you have enough juice'] } };
+var GC43S = { on: false, why: '', free: 0, rows: 0, firsts: 0, advs: 0, enough: 0, taps: 0, last: null };
+function gc43On() { try { return GC43S.on === true && !v43Off('gangcard43'); } catch (e) { return false; } }
+function gc43Purse() { // the Blaadjes of the session: null when the Plein is off or not started (no init yet)
+  if (typeof plOff !== 'function' || plOff() || !plReady(save.plein)) return null; const p = PLCORE.norm(save.plein);
+  return { b: p.b | 0, shown: Math.max(0, PL.shown(save.plein, save.level) | 0), ready: Math.max(0, PL.ready(save.plein, save.level) | 0), paid: p.t.some(id => !!PLCORE.TASKS[id]) }; }
+function gc43Gain(g, b) { // the Blaadjes of keukengang g: reaching levels from + 1 .. to + 1 (completing from .. to, the +3 of level to included), only above b
+  const to = Math.max(1, g | 0) * GC43C.SIZE, lo = Math.max(to - GC43C.SIZE + 1, b | 0); return lo >= to + 1 ? 0 : Math.max(0, PL.P(to + 1) - PL.P(lo)); }
+function gc43First(P) { return !!P && !P.paid && P.ready > 0 && typeof NAV_SUB === 'object' && !!NAV_SUB && !!NAV_SUB.plein && !(typeof plsOff === 'function' && plsOff()); }
+function gc43Row(g) { // the rows of the 'plein' fill: [{ b: '+N Blaadjes', t: '\u00b7 je hebt er nu T' }, (first repair)]; null = no row
+  const P = gc43Purse(); if (!P) return null; const n = gc43Gain(g, P.b), out = [{ b: plWord(n), t: GC43C.T.have[0] + P.shown }];
+  if (gc43First(P)) out.push({ b: GC43C.T.first[0], gc43: 'first' });
+  GC43S.last = { g: g | 0, n: n, shown: P.shown, ready: P.ready, paid: P.paid, first: out.length > 1 }; return out; }
+function gc43Fruit(out, k) { // a new-fruit section: "je hebt genoeg sap" when the bank covers the price, then the advantage line
+  const f = FRUITS[k]; if (!f || !Array.isArray(out) || !out.length || !out[0]) return false; const pt = '\u00b7 ' + fmtSap(f.price) + ' sap';
+  if (out[0].t === pt && !fruitWaiting(k) && !owned(k) && (+save.sap || 0) >= f.price) { out[0].t = pt + GC43C.T.enough[0]; GC43S.enough++; }
+  let i = out.findIndex(x => x && typeof x.t === 'string' && x.t.indexOf('Ook nieuw te koop: ') === 0); if (i < 0) i = out.length;
+  out.splice(i, 0, { b: GC43C.T.adv1[0], t: GC43C.T.adv2[0] }); GC43S.advs++; return true; }
+function gc43Tap(body) { // every 'plein' row of the card goes to the Plein (PLEIN-CORE's own listener arms only the first one)
+  try { if (!body || !gc43On()) return; body.querySelectorAll('li[data-v37="plein"]').forEach(li => { if (li.__pl) return; li.__pl = 1; li.classList.add('pl-rest');
+    li.addEventListener('click', ev => { ev.stopPropagation(); GC43S.taps++; plGo('rest'); }); }); } catch (e) { v43Err('gangcard43', 'tap', e); } }
+// ---- load (R-INERT): the texts, the three wrappers and the hook only when v0.43 is live with gangcard43 on and the v0.36 GANG / KERN37 parts present
+GC43S.why = (function () {
+  try { if (!V43S.live) return 'v43'; if (v43Off('gangcard43')) return 'off';
+    if (typeof GANG !== 'object' || !GANG || typeof gangEnd !== 'function' || typeof gangNewSection !== 'function' || typeof gangNewFruit !== 'function' || typeof V36.list !== 'function') return 'gang';
+    return ''; } catch (e) { v43Err('load', 'gangcard43', e); return 'err'; } })();
+GC43S.on = GC43S.why === '';
+if (GC43S.on) {
+  try {
+    const T = GC43C.T, en = {}; ['first', 'adv1', 'adv2'].forEach(k => { en[T[k][0]] = T[k][1]; }); TX(en);
+    EN_RX.unshift([/^\u00b7 je hebt er nu (\d+)$/, m => T.have[1] + m[1]], [/^\u00b7 ([\d.]+) sap \u00b7 je hebt genoeg sap$/, m => '\u00b7 ' + m[1] + ' juice' + T.enough[1]]); TR_MEMO.clear();
+    { const base = gangEnd; gangEnd = function (from) { // a free run: the card instead of the O26 banner (the flag only while the base runs)
+      if (!G.freeRun || GANG.GANG_CARD_FREE || !gc43On()) return base.apply(this, arguments);
+      let r; GANG.GANG_CARD_FREE = true; try { r = base.apply(this, arguments); } finally { GANG.GANG_CARD_FREE = false; }
+      if (r === true && G.gangPend) GC43S.free++; return r; }; }
+    { const base = gangNewSection; gangNewSection = function (g) { // the fruit line (computed before the base marks the fruit told)
+      let L = []; const on = gc43On(); if (on) { try { L = gangNewFruit(g); } catch (e) { L = []; } }
+      const out = base.apply(this, arguments); if (on && L.length) { try { gc43Fruit(out, L[0]); } catch (e) { v43Err('gangcard43', 'fruit', e); } } return out; }; }
+    const pf = V36.list('gangrow').find(e => e && e.id === 'plein');
+    if (pf && typeof pf.fn === 'function') { const f0 = pf.fn; // the 'plein' row: same id and order (KERN37 replaces it), so PLEIN-CORE's tap listener still finds it
+      V36.fill('gangrow', 'plein', pf.order, function (ctx) { if (!gc43On()) return f0.apply(this, arguments);
+        try { const L = gc43Row(ctx && ctx.g); if (!L) return null; GC43S.rows++; if (L.length > 1) GC43S.firsts++; try { PLS.lines++; } catch (e) {} return { list: L, short: L[0].b }; }
+        catch (e) { v43Err('gangcard43', 'row', e); return f0.apply(this, arguments); } }); }
+    uxOn('render', (body, spec) => { if (spec && spec.v37g) gc43Tap(body); });
+  } catch (e) { v43Err('load', 'gangcard43', e); }
+}
+v43Hook('gangcard43', 'GANGCARD43', { version: '0.43', C: GC43C, on: () => gc43On(), row: g => gc43Row(g), gain: (g, b) => gc43Gain(g, b),
+  state: () => ({ on: gc43On(), why: GC43S.why, free: GC43S.free, rows: GC43S.rows, firsts: GC43S.firsts, advs: GC43S.advs, enough: GC43S.enough, taps: GC43S.taps,
+    last: GC43S.last ? Object.assign({}, GC43S.last) : null }) });
+/* v0.43 GANGCARD43 BLOCK END */
+/* v0.43 SLOT GANGCARD43 */
+/* v0.43 PLEINDOT43 BLOCK BEGIN: a yellow dot on Spelen > Plein while a repair is affordable (tools/v043/pleindot43; PLAN-v043 3.6, DECISIONS
+   "v0.43 BATCH ANSWERS" Q2a: whenever at least one repair can be paid now, no save field). One wrapper on hubBadges (the v0.32.0 badge table):
+   B.plein = { n: 0, dot } with dot = PL.ready(save.plein, save.level) > 0, the open tasks of the Klusbord that the Blaadjes you have pay now (one
+   shared purse; the open tasks are always those of the plaza being repaired, plazas 2-6 included, because a plaza's first task needs the festival
+   of the one before). The older rules stay: no yellow dot before the first run (save.runs 0: no dot); the Spelen tab shows it through navSum (a red
+   number there wins, as for every sub-tab). Not on the Plein screen itself (you are there). Nothing when the Plein or its screen is off.
+   Off key pleindot43: off at load = no wrapper, no hook (held); off at call time = the base table. HOOK.PLEINDOT43 = { version, on, ready, dot, state }. */
+var PD43S = { on: false, why: '', calls: 0, dots: 0 };
+function pd43On() { try { return PD43S.on === true && !v43Off('pleindot43'); } catch (e) { return false; } }
+function pd43Ready() { // affordable open tasks now; 0 when the Plein, its screen or its sub-tab is off, or the Plein is not started
+  try { if (typeof plOff !== 'function' || plOff() || (typeof plsOff === 'function' && plsOff()) || typeof NAV_SUB !== 'object' || !NAV_SUB || !NAV_SUB.plein || !plReady(save.plein)) return 0;
+    return Math.max(0, PL.ready(save.plein, save.level) | 0); } catch (e) { v43Err('pleindot43', 'ready', e); return 0; } }
+function pd43Dot() { return !!save.runs && curScreen !== 'scr-plein' && pd43Ready() > 0; }
+PD43S.why = (function () {
+  try { if (!V43S.live) return 'v43'; if (v43Off('pleindot43')) return 'off'; if (typeof hubBadges !== 'function' || typeof PL !== 'object' || !PL || typeof PL.ready !== 'function') return 'base';
+    return ''; } catch (e) { v43Err('load', 'pleindot43', e); return 'err'; } })();
+PD43S.on = PD43S.why === '';
+if (PD43S.on) {
+  try { const base = hubBadges; hubBadges = function () { const B = base.apply(this, arguments); if (!pd43On() || !B || typeof B !== 'object') return B;
+    try { PD43S.calls++; const dot = pd43Dot(); B.plein = { n: 0, dot: dot }; if (dot) PD43S.dots++; } catch (e) { v43Err('pleindot43', 'badges', e); } return B; }; }
+  catch (e) { v43Err('load', 'pleindot43', e); }
+}
+v43Hook('pleindot43', 'PLEINDOT43', { version: '0.43', on: () => pd43On(), ready: () => pd43Ready(), dot: () => pd43On() && pd43Dot(),
+  state: () => ({ on: pd43On(), why: PD43S.why, calls: PD43S.calls, dots: PD43S.dots }) });
+/* v0.43 PLEINDOT43 BLOCK END */
+/* v0.43 SLOT PLEINDOT43 */
+/* v0.43 INTRO43 BLOCK BEGIN: the Plein in the new-player introduction (tools/v043/intro43; PLAN-v043 3.7, DECISIONS "v0.43 BATCH ANSWERS" Q6a;
+   BACKLOG-v043 "onboarding for new players": the Plein in the introduction for new players). No seam, no save field:
+   - "Zo speel je" (#scr-intro) gets a 4th picture, added at load after the three steps: "4. Herstel het Plein" with "Elk level geeft Blaadjes, elke 5 levels extra.
+     Daarmee herstel je het Plein (Spelen > Plein)." (the game writes the path with its own arrow, as "Verzamel > Fruit"); its canvas #intro-4 is drawn
+     with the other three (a drawIntroCards wrapper, same size rule). The help's "Zo speel je" button replays the same screen, so it shows step 4 too.
+   - One "NIEUW VOOR JOU" pointer to the Plein (a derived KAART menu card, key i43:plein, once): after the first run, on the Spelen menu, the first
+     time a repair can be paid, only for a player who never opened the Plein (save.seen.plein, set when its sub-tab opens) and never repaired
+     anything there (no task id in plein.t). So a player who already uses the Plein never sees it, and nobody sees it twice. While the card is
+     open the Plein sub-tab gets a yellow ring; "Naar het Plein" opens it.
+   Off key intro43: off at load = no step, no card, no text, no hook (held); off at call time = the step hidden, the card not due. HOOK.INTRO43 =
+   { version, C, on, due, draw, state }. */
+var IN43C = { version: '0.43', KEY: 'i43:plein',
+  T: { step: ['4. Herstel het Plein', '4. Repair the Square'],
+    text: ['Elk level geeft Blaadjes, elke 5 levels extra. Daarmee herstel je het Plein (Spelen\u00a0\u203a\u00a0Plein).', 'Every level gives Leaves, every 5 levels extra. Use them to repair the Square (Play\u00a0\u203a\u00a0Square).'],
+    title: ['Het Plein', 'The Square'], l1: ['Je hebt genoeg Blaadjes voor je eerste herstelling.', 'You have enough Leaves for your first repair.'],
+    l2: ['Je vindt het onder Spelen\u00a0\u203a\u00a0Plein.', 'You find it under Play\u00a0\u203a\u00a0Square.'], go: ['Naar het Plein', 'To the Square'] } };
+var IN43S = { on: false, why: '', draws: 0, shows: 0, goes: 0, step: false };
+function in43On() { try { return IN43S.on === true && !v43Off('intro43'); } catch (e) { return false; } }
+function in43Due() { // the pointer's rule (KAART asks at pump time): after a run, on the menu, a first repair affordable, the Plein never opened or used
+  if (!in43On() || !(save.runs > 0) || (save.seen && save.seen.plein)) return false;
+  if (typeof plOff !== 'function' || plOff() || (typeof plsOff === 'function' && plsOff()) || typeof NAV_SUB !== 'object' || !NAV_SUB || !NAV_SUB.plein || !plReady(save.plein)) return false;
+  if (PLCORE.norm(save.plein).t.some(id => !!PLCORE.TASKS[id])) return false;
+  return PL.ready(save.plein, save.level) > 0 && uxOfferOk(); }
+function in43Spec() { const T = IN43C.T; return { screens: ['scr-menu'], kicker: 'NIEUW VOOR JOU', title: T.title[0], in43: 1, items: [{ t: T.l1[0] }, { t: T.l2[0] }],
+  acts: [[T.go[0], () => { IN43S.goes++; goTo('plein'); }, true], ['Later', null]] }; }
+function in43Ring(on) { try { const b = document.querySelector('#nav-subs [data-sub="plein"]'); if (b) b.classList.toggle('in43-ring', !!on); } catch (e) { v43Err('intro43', 'ring', e); } }
+function in43Leaf(g, x, y, s) { // the Blaadjes leaf (plsLeaf's path) at x, y, s units per 24
+  g.save(); g.translate(x, y); g.scale(s / 24, s / 24); g.beginPath(); g.moveTo(5, 19.5); g.bezierCurveTo(2.5, 9.5, 9.5, 3, 21.5, 2.8); g.bezierCurveTo(21.8, 14, 15.5, 21.5, 5, 19.5); g.closePath();
+  const gr = g.createLinearGradient(5, 19, 21, 3); gr.addColorStop(0, '#4fae32'); gr.addColorStop(1, '#b3e04f'); g.fillStyle = gr; g.fill(); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#2c5a1c'; g.lineWidth = 1.7; g.stroke();
+  g.lineWidth = 1.3; g.beginPath(); g.moveTo(2.8, 21.6); g.quadraticCurveTo(9, 14.5, 17, 7.6); g.stroke(); g.restore(); }
+function in43Draw() { // picture 4 on the 110 x 75 card: Blaadjes, an arrow, a market stall with a fresh awning
+  const c = document.getElementById('intro-4'); if (!c) return false; const w = iconPx('step-w', 110); if (c.width !== w * 2) { c.width = w * 2; c.height = Math.round(w * 75 / 110) * 2; }
+  const g = c.getContext('2d'); g.setTransform(w / 55, 0, 0, w / 55, 0, 0); g.clearRect(0, 0, 110, 75);
+  in43Leaf(g, 6, 16, 22); in43Leaf(g, 20, 30, 18); in43Leaf(g, 8, 42, 16);
+  g.fillStyle = '#8fd16a'; g.font = '800 11px ' + FU; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('+3', 22, 60);
+  g.strokeStyle = '#ffd54a'; g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(42, 38); g.lineTo(56, 38); g.moveTo(51, 33); g.lineTo(56, 38); g.lineTo(51, 43); g.stroke();
+  g.fillStyle = '#5a3a22'; g.fillRect(66, 26, 3, 38); g.fillRect(99, 26, 3, 38); g.fillStyle = '#7a4e2c'; g.fillRect(63, 48, 42, 8); g.fillStyle = '#4a2f1a'; g.fillRect(63, 56, 42, 3);
+  for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#fff4e4' : '#e0533d'; g.beginPath(); g.moveTo(62 + i * 7.5, 14); g.lineTo(69.5 + i * 7.5, 14); g.lineTo(69.5 + i * 7.5, 26); g.arc(65.75 + i * 7.5, 26, 3.75, 0, Math.PI); g.closePath(); g.fill(); }
+  g.fillStyle = '#c0392b'; g.fillRect(62, 11, 45, 4);
+  g.fillStyle = '#e74c3c'; g.beginPath(); g.arc(72, 44, 4, 0, Math.PI * 2); g.fill(); g.fillStyle = '#f1c40f'; g.beginPath(); g.arc(82, 44, 4, 0, Math.PI * 2); g.fill(); g.fillStyle = '#7fbf3f'; g.beginPath(); g.arc(92, 44, 4, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#ffd54a'; g.lineWidth = 1.6; [[60, 8], [108, 20], [104, 6]].forEach(p => { g.beginPath(); g.moveTo(p[0] - 3, p[1]); g.lineTo(p[0] + 3, p[1]); g.moveTo(p[0], p[1] - 3); g.lineTo(p[0], p[1] + 3); g.stroke(); });
+  IN43S.draws++; return true; }
+function in43Step() { // the 4th step, hidden while intro43 is off at call time
+  const d = document.getElementById('in43-step'); if (!d) return false; d.hidden = !in43On(); IN43S.step = !d.hidden; if (!d.hidden) in43Draw(); return !d.hidden; }
+// ---- load (R-INERT): the step, the texts, the wrapper, the CSS and the pointer only when v0.43 is live with intro43 on and the intro screen present
+IN43S.why = (function () {
+  try { if (!V43S.live) return 'v43'; if (v43Off('intro43')) return 'off';
+    if (!document.querySelector('#scr-intro .steps') || typeof drawIntroCards !== 'function' || typeof uxDeriveAdd !== 'function' || typeof iconPx !== 'function') return 'intro';
+    return ''; } catch (e) { v43Err('load', 'intro43', e); return 'err'; } })();
+IN43S.on = IN43S.why === '';
+if (IN43S.on) {
+  try {
+    const T = IN43C.T, en = {}; Object.keys(T).forEach(k => { en[T[k][0]] = T[k][1]; }); TX(en);
+    const st = document.createElement('style'); st.id = 'in43-css'; st.textContent = '#in43-step[hidden]{display:none}#nav-subs button.in43-ring{border-radius:12px;box-shadow:0 0 0 3px #ffd54a;animation:in43p .9s ease-in-out infinite alternate}' +
+      '@keyframes in43p{from{box-shadow:0 0 0 2px rgba(255,213,74,.55)}to{box-shadow:0 0 0 4px #ffd54a}}@media (prefers-reduced-motion:reduce){#nav-subs button.in43-ring{animation:none}}'; document.head.appendChild(st);
+    const d = document.createElement('div'), cv = document.createElement('canvas'), b = document.createElement('b'), s = document.createElement('span');
+    d.className = 'step'; d.id = 'in43-step'; cv.id = 'intro-4'; cv.width = 220; cv.height = 150; b.textContent = T.step[0]; s.textContent = T.text[0];
+    d.appendChild(cv); d.appendChild(b); d.appendChild(s); document.querySelector('#scr-intro .steps').appendChild(d);
+    { const base = drawIntroCards; drawIntroCards = function () { const r = base.apply(this, arguments); try { in43Step(); } catch (e) { v43Err('intro43', 'draw', e); } return r; }; }
+    uxDeriveAdd(IN43C.KEY, 'spot', 'menu', () => in43Due(), () => in43Spec());
+    uxOn('open', spec => { if (spec && spec.in43) { IN43S.shows++; in43Ring(true); } });
+    uxOn('close', spec => { if (spec && spec.in43) in43Ring(false); });
+  } catch (e) { v43Err('load', 'intro43', e); }
+}
+v43Hook('intro43', 'INTRO43', { version: '0.43', C: IN43C, on: () => in43On(), due: () => { try { return in43Due(); } catch (e) { return false; } }, draw: () => in43Step(),
+  state: () => ({ on: in43On(), why: IN43S.why, draws: IN43S.draws, shows: IN43S.shows, goes: IN43S.goes, step: IN43S.step, seen: !!(save.uitleg && save.uitleg.seen && save.uitleg.seen[IN43C.KEY]) }) });
+/* v0.43 INTRO43 BLOCK END */
+/* v0.43 SLOT INTRO43 */
+/* v0.43 BALANS43 BLOCK BEGIN (tools/v043/balans43; PLAN-v043 3.8, DECISIONS Q5a of 9 Dec 2026): raids 16-24 harder. Plan: helpers at
+   Lv5 win about 8 in 10 of the placements, helpers at Lv3 about half (reached: README "Numbers"); raids 1-15 and the Dagaanval stay
+   exactly as they are; the calm check stays (the plaza kits' CALM gate: a calm player with Lv4 helpers on its best placement wins >= 12 of
+   20 seeds). A data override, applied at call time on top of the plaza kits:
+   B43CORE.T = the new wave tables of raids 16-24 (more and tougher late knives), B43CORE.HP = a factor on the raid's knife hit points,
+   B43CORE.KF = a factor per knife kind on top of HP (the boss and the big knives). The numbers come from tools/v043/balans43/tests/int43-raids.cjs
+   (README "Numbers"). No save field, no text, no art, no seam. Off key balans43 (read at every new attack). */
+// ---- B43-CORE BEGIN
+var B43CORE = (function () {
+  'use strict';
+  // a group = [kind, count, path, start s, gap s] (MNCORE's own shape); every kind here is one the plaza kits already register and draw
+  var C = { V: 'balans43-1', KEY: 'balans43', FROM: 16, TO: 24, BOARD: { 16: 'a4', 17: 'a5', 18: 'a5', 19: 'a5', 20: 'a5', 21: 'a6', 22: 'a6', 23: 'a6', 24: 'a6' } };
+  var T = {"16": [[["mes", 3, "W", 0, 2.3], ["pizza", 2, "Z", 2, 2.6], ["kaas", 1, "N", 4, 2.4]], [["bijl", 1, "Z", 0, 1], ["pizza", 3, "N", 2, 2.3], ["schaar", 1, "W", 5, 2.8], ["zakmes", 2, "W", 5, 2.6]], [["kapmes", 1, "N", 0, 1], ["pizza", 3, "W", 3, 2.4], ["mesje", 3, "Z", 8, 1.4], ["bijl", 1, "W", 5, 1], ["bijl", 1, "Z", 9, 1], ["bijl", 1, "N", 12, 1]]], "17": [[["mes", 3, "W", 0, 2.4], ["schaar", 1, "Z", 2, 2.9]], [["mes", 3, "Z", 0, 2.3], ["kaas", 1, "N", 3, 2.4], ["schaar", 1, "W", 5, 2.8]], [["mes", 4, "N", 0, 2.2], ["bijl", 1, "W", 4, 1], ["bijl", 1, "W", 5, 1], ["bijl", 1, "Z", 9, 1], ["bijl", 1, "N", 12, 1]]], "18": [[["brood", 2, "W", 0, 3], ["mes", 3, "Z", 2, 2.4]], [["brood", 3, "N", 0, 2.6], ["schaar", 1, "W", 3, 2.8], ["kaas", 1, "Z", 5, 2.4]], [["bijl", 1, "Z", 0, 1], ["brood", 3, "W", 2, 2.4], ["mesje", 3, "N", 6, 1.4], ["bijl", 1, "W", 8, 1], ["bijl", 1, "Z", 12, 1]]], "20": [[["mes", 3, "W", 0, 2.3], ["brood", 2, "Z", 2, 2.6], ["kaas", 1, "N", 4, 2.4]], [["bijl", 1, "Z", 0, 1], ["brood", 3, "N", 2, 2.3], ["schaar", 1, "W", 5, 2.8], ["pizza", 2, "W", 5, 2.6]], [["vlees", 1, "N", 0, 1], ["brood", 3, "W", 3, 2.4], ["mesje", 3, "Z", 8, 1.4], ["bijl", 1, "W", 5, 1]]], "21": [[["mes", 3, "W", 0, 2.4], ["schaar", 1, "Z", 2, 2.9]], [["mes", 3, "Z", 0, 2.3], ["kaas", 1, "N", 3, 2.4], ["schaar", 1, "W", 5, 2.8], ["bijl", 1, "N", 6, 1], ["bijl", 1, "Z", 8, 1]], [["mes", 4, "N", 0, 2.2], ["bijl", 1, "W", 4, 1], ["bijl", 1, "W", 5, 1], ["bijl", 1, "Z", 9, 1]]], "22": [[["filet", 2, "W", 0, 3], ["mes", 3, "Z", 2, 2.4]], [["filet", 3, "N", 0, 2.6], ["schaar", 1, "W", 3, 2.8], ["kaas", 1, "Z", 5, 2.4], ["bijl", 1, "N", 6, 1], ["bijl", 1, "Z", 8, 1]], [["bijl", 1, "Z", 0, 1], ["filet", 3, "W", 2, 2.4], ["mesje", 3, "N", 6, 1.4], ["bijl", 1, "W", 5, 1], ["bijl", 1, "Z", 9, 1]]], "23": [[["mes", 3, "N", 0, 2.3], ["filet", 2, "W", 2, 2.6], ["kaas", 1, "Z", 4, 2.4]], [["bijl", 1, "W", 0, 1], ["filet", 3, "Z", 2, 2.4], ["schaar", 1, "N", 5, 2.8]], [["bijl", 1, "N", 0, 1], ["bijl", 1, "Z", 6, 1], ["mesje", 4, "W", 3, 1.3], ["filet", 2, "N", 9, 2.4], ["bijl", 1, "W", 8, 1]]], "24": [[["mes", 3, "W", 0, 2.3], ["filet", 2, "Z", 2, 2.6], ["kaas", 1, "N", 4, 2.4]], [["bijl", 1, "Z", 0, 1], ["filet", 3, "N", 2, 2.3], ["schaar", 1, "W", 5, 2.8], ["brood", 2, "W", 5, 2.6]], [["gschaar", 1, "N", 0, 1], ["filet", 3, "W", 3, 2.4], ["mesje", 3, "Z", 8, 1.4], ["bijl", 1, "W", 8, 1]]]};   // B43-DATA T
+  var HP = {};   // B43-DATA HP
+  var KF = {"16": {"bijl": 1.6, "kapmes": 1.3}, "17": {"bijl": 1.6}, "18": {"bijl": 2}, "19": {"bijl": 3}, "20": {"vlees": 1.15}, "21": {"bijl": 2}, "22": {"bijl": 2.5}, "23": {"bijl": 3}, "24": {"gschaar": 3, "bijl": 3}};   // B43-DATA KF
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function kinds(t) { var o = []; (t || []).forEach(function (w) { (w || []).forEach(function (g) { if (o.indexOf(g[0]) < 0) o.push(g[0]); }); }); return o; }
+  // ok(t, K): a table of 3 waves whose every group is well formed and whose every kind is a registered knife
+  function ok(t, K) {
+    if (!Array.isArray(t) || t.length !== 3) return false;
+    return t.every(function (w) { return Array.isArray(w) && w.length > 0 && w.every(function (g) {
+      return Array.isArray(g) && g.length === 5 && typeof g[0] === 'string' && !!K && own(K, g[0]) && g[1] >= 1 && (g[1] | 0) === g[1] &&
+        (g[2] === 'N' || g[2] === 'W' || g[2] === 'Z') && g[3] >= 0 && g[4] > 0; }); });
+  }
+  function copy(t) { return JSON.parse(JSON.stringify(t)); }
+  // pick(n, gid, data, own0, K, D): what a new attack n on board gid gets; own0 = the board's own table of raid n (the plaza kit's); data = what
+  // the attack holds now. Only an attack that holds its board's own table changes (never a Dagaanval, a test's custom table or another board).
+  // D = { T, HP, KF } (default the block's own). -> { data, hp, kf } or null (then the attack stays as it is)
+  function pick(n, gid, data, own0, K, D) {
+    D = D || { T: T, HP: HP, KF: KF }; n = +n;
+    if (!(n >= C.FROM && n <= C.TO) || (n | 0) !== n || gid !== C.BOARD[n] || !own0 || data !== own0) return null;
+    var t = D.T && own(D.T, n) ? D.T[n] : null, h = D.HP && own(D.HP, n) ? +D.HP[n] : 1, f = D.KF && own(D.KF, n) ? D.KF[n] : null, kf = {}, k;
+    if (t && !ok(t, K)) return null;
+    if (!(h > 0 && h <= 4)) return null;
+    if (f) { if (typeof f !== 'object' || Array.isArray(f)) return null;
+      for (k in f) if (own(f, k)) { if (!K || !own(K, k) || !(+f[k] > 0 && +f[k] <= 4)) return null; if (+f[k] !== 1) kf[k] = +f[k]; } }
+    if (!t && h === 1 && !Object.keys(kf).length) return null;
+    return { data: t ? copy(t) : null, hp: h, kf: kf };
+  }
+  // set(R, opts, K, hasBoss): apply pick to a new attack R (right after MNCORE.Night and PLEINCORE42's raid 9+ part built it); -> true when changed
+  function set(R, opts, K, hasBoss, D) {
+    opts = opts || {}; if (!R || R.daily || opts.daily || opts.dailyKey || R.phase !== 'setup') return false;
+    var G = R.G, n = R.night, own0 = G && G.nights ? G.nights[n] : null, p = pick(n, G && G.id, R.data, own0, K, D); if (!p) return false;
+    if (p.data) { R.data = p.data; R.boss = !!hasBoss(R.data); }
+    if (p.hp !== 1) R.hpMul = R.hpMul * p.hp;
+    R.b43 = { n: n, hp: p.hp, kf: p.kf, t: !!p.data };
+    return true;
+  }
+  // kf(R, k): the factor on a new knife of kind k in attack R (a changed attack only; 1 otherwise)
+  function kf(R, k) { var b = R && R.b43; return b && b.kf && own(b.kf, k) ? b.kf[k] : 1; }
+  return { C: C, T: T, HP: HP, KF: KF, kinds: kinds, ok: ok, pick: pick, set: set, kf: kf };
+})();
+// ---- B43-CORE END
+var B43S = { v: B43CORE.C.V, why: '', on: false, nights: 0, set: 0, tough: 0, wrapped: [], held: '' };
+(function () {
+  'use strict';
+  function err(id, e) { try { if (typeof v43Err === 'function') v43Err('balans43', id, e); } catch (x) {} }
+  function off() { try { return typeof v43Off !== 'function' || !!v43Off(B43CORE.C.KEY); } catch (e) { return true; } }
+  try {
+    if (typeof V43S !== 'object' || !V43S || !V43S.live) { B43S.why = 'v43'; return; }
+    if (off()) { B43S.why = 'off'; return; }
+    if (typeof MNCORE !== 'object' || !MNCORE || typeof MNCORE.Night !== 'function' || !MNCORE.KNIFE) { B43S.why = 'mn'; return; }
+    if (typeof PLC42 !== 'object' || !PLC42) { B43S.why = 'pc42'; return; }
+    var N1 = MNCORE.Night, P = N1.prototype, spawn0 = P.spawn;
+    function Night43(opts) {
+      N1.apply(this, arguments); B43S.nights++;
+      try { if (!off() && B43CORE.set(this, opts, MNCORE.KNIFE, MNCORE.hasBoss)) B43S.set++; } catch (e) { err('night', e); }
+    }
+    Object.keys(N1).forEach(function (k) { Night43[k] = N1[k]; });
+    Night43.prototype = P; MNCORE.Night = Night43; B43S.wrapped.push('MNCORE.Night');
+    P.spawn = function (k) {
+      var n = spawn0.apply(this, arguments);
+      if (n && this.b43) { try { var f = B43CORE.kf(this, k); if (f !== 1) { n.hp *= f; n.maxhp *= f; B43S.tough++; } } catch (e) { err('spawn', e); } }
+      return n; };
+    B43S.wrapped.push('Night.prototype.spawn'); B43S.on = true; B43S.why = 'on';
+  } catch (e) { B43S.why = 'error'; err('load', e); }
+})();
+/* v0.43 BALANS43 BLOCK END */
+/* v0.43 SLOT BALANS43 */
+/* v0.43 FIX43 BLOCK BEGIN: the smaller fixes (tools/v043/fix43/README.md; PLAN-v043 3.9, BACKLOG-v043 "Smaller"). Four game parts, each read at call time:
+   - hasBoss: ONE boss rule at the plaza-core level for every raid table, in place of the per-kit chain (the core's baas rule wrapped by PLEIN4,
+     PLEIN5 and PLEIN6, while PLEIN3 never wrapped it, so raid 12 with its Zeis said "no boss"). A table has a boss when one of its groups is the baas,
+     or a knife that PLEINCORE42 calls a boss knife (pc42Boss: boss: true in its knife data while plaza N is live; the same rule as the boss tip and
+     the wide hp bar) whose own plaza kit is on at call time (as each kit's wrapper did). With fix43 on, MNCORE.hasBoss no longer calls the chain;
+     off at call time it calls the chain it found at load. hasBoss feeds the raid's boss flag (Night.boss, MNG.state().boss); no stat, no reward and
+     no timing reads it, so nothing in a raid's play changes.
+   - The Wortel pose box: PLEIN3's five Wortel poses draw down to 104.75 units in a box of 104 (INT42 old-on note on check 1965 (c)); the box gets
+     h 105 at load (only a box still [56, 104, 28, 96]); the anchor stays, so every put() position stays and only the cache cell and the icon
+     centring see one unit more. Pose data is set at load (as the plaza kits add their poses at load): fix43 off at load leaves 104.
+   - The wave preview (seam FIX43-WKINDS in the raid screen's wavePreview): MNGAME lists only mes, schaar, kaas, bijl and baas, so the plaza
+     knives (Broodmes, Groot vleesmes, Zakmes, Zeis, Pizzames, Kapmes, Fileermes, Grote snoeischaar) never showed. f43Kinds(counts) adds every
+     knife of the wave that has its own knife.<k>.1 / .n texts and is not one of the six core knives: the normal ones after bijl, the boss ones
+     after baas. A wave without such a knife (plazas 1 and 2) keeps MNGAME's own list (the same DOM). The boss tip line is unchanged: it never
+     covered the boss (the BACKLOG wording meant "announces"; check 2259 measures it).
+   - The account-deletion sheet (seam FIX43-KEPT in delKept): its purchases line said Restore brings back "Plus, Reclamevrij en Fruitpas
+     Premium", but restorePurchases reads only the entitlements noads and plus (the Fruitpas is never restored, privacy.html 14 says so). The line
+     now says "Plus en Reclamevrij", or with IAP43 on (iap43Restores()) "Plus, Reclamevrij en het fruit van Alles-in-een".
+   Texts: two new NL keys in the main EN map (added only when absent; no existing key changes). No save field, no storage, no store().
+   Key fix43: off at load = no hook (held), no text, no wrapper, the box stays, the seams call functions that answer null / ''; off at call time =
+   hasBoss is the chain again, the preview and the line are MNGAME's own. HOOK.FIX43 = { version, C, on, boss, bossK, chain, kinds, kept, state }. */
+var FIX43C = { version: '0.43',
+  BOX: { names: ['wortel', 'wortelA', 'wortelJ', 'wortelS', 'wortelX'], from: [56, 104, 28, 96], h: 105 },
+  CORE: ['mes', 'schaar', 'mesje', 'kaas', 'bijl', 'baas'],          // MNCORE's own knives (MNGAME's preview shows five of them, never the mesje)
+  OLD: ['mes', 'schaar', 'kaas', 'bijl', 'baas'],                    // MNGAME's preview list
+  KITS: [['P3S', 'plein3'], ['P4S', 'plein4'], ['P5S', 'plein5'], ['P6S', 'plein6']],   // the plaza kits' state objects (their knives) and off keys
+  KEPT: 'Je aankopen bij Google Play: die blijven bij Google. Met Winkel \u203a Aankopen herstellen krijg je Plus en Reclamevrij terug.',
+  KEPT_EN: 'Your Google Play purchases: they stay with Google. Shop \u203a Restore purchases brings back Plus and Ad-free.',
+  KEPTF: 'Je aankopen bij Google Play: die blijven bij Google. Met Winkel \u203a Aankopen herstellen krijg je Plus, Reclamevrij en het fruit van Alles-in-\u00e9\u00e9n terug.',
+  KEPTF_EN: 'Your Google Play purchases: they stay with Google. Shop \u203a Restore purchases brings back Plus, Ad-free and the fruit of All-in-one.' };
+var FIX43S = { on: false, why: '', chain: null, wrap: false, box: 0, boss: 0, chained: 0, kinds: 0, kept: 0, texts: 0 };
+function f43On() { try { return FIX43S.on === true && !v43Off('fix43'); } catch (e) { return false; } }
+function f43Kit(n) { // [state, off key] of the plaza kit n = 0..3 (PLEIN3..PLEIN6), null when its block is not in this page
+  try { const s = n === 0 ? (typeof P3S === 'object' ? P3S : null) : n === 1 ? (typeof P4S === 'object' ? P4S : null) : n === 2 ? (typeof P5S === 'object' ? P5S : null) : (typeof P6S === 'object' ? P6S : null);
+    return s ? [s, FIX43C.KITS[n][1]] : null; } catch (e) { return null; } }
+function f43BossK(k) { // a boss knife now: the baas, or a boss knife of PLEINCORE42 (pc42Boss) whose own plaza kit is on (a knife of no kit: pc42Boss alone)
+  if (k === 'baas') return true;
+  if (typeof k !== 'string' || typeof pc42Boss !== 'function' || pc42Boss(k) !== true) return false;
+  for (let i = 0; i < FIX43C.KITS.length; i++) { const x = f43Kit(i); if (x && Array.isArray(x[0].knives) && x[0].knives.indexOf(k) >= 0) return !v42Off(x[1]); }
+  return true; }
+function f43HasBoss(data) { // the one rule: a group of the table is a boss knife now
+  return Array.isArray(data) && data.some(w => Array.isArray(w) && w.some(g => Array.isArray(g) && f43BossK(g[0]))); }
+function f43Kinds(counts) { // seam FIX43-WKINDS: the kinds the wave preview lists (null: MNGAME's own five)
+  try { if (!f43On() || !counts || typeof counts !== 'object' || typeof MN_T !== 'object' || !MN_T) return null;
+    const own = k => Object.prototype.hasOwnProperty.call(MN_T, k), K = typeof MNCORE === 'object' && MNCORE ? MNCORE.KNIFE || {} : {};
+    const ex = Object.keys(counts).filter(k => counts[k] > 0 && FIX43C.CORE.indexOf(k) < 0 && own('knife.' + k + '.1') && own('knife.' + k + '.n'));
+    if (!ex.length) return null; FIX43S.kinds++;
+    const boss = k => !!K[k] && K[k].boss === true;
+    return FIX43C.OLD.slice(0, 4).concat(ex.filter(k => !boss(k)), ['baas'], ex.filter(boss)); }
+  catch (e) { v43Err('hook', 'fix43.kinds', e); return null; } }
+function f43Kept() { // seam FIX43-KEPT: the purchases line of the account-deletion sheet ('' : the old line)
+  try { if (!f43On()) return ''; FIX43S.kept++; return (typeof iap43Restores === 'function' && iap43Restores() === true) ? FIX43C.KEPTF : FIX43C.KEPT; }
+  catch (e) { v43Err('hook', 'fix43.kept', e); return ''; } }
+function f43Box() { // PLEIN3's Wortel poses: box h 104 -> 105 (only a box that is still [56, 104, 28, 96]); -> the number changed
+  let n = 0; const P = typeof MNDRAW === 'object' && MNDRAW && MNDRAW.POSE ? MNDRAW.POSE : null; if (!P) return 0; const F = FIX43C.BOX.from;
+  FIX43C.BOX.names.forEach(nm => { const p = Object.prototype.hasOwnProperty.call(P, nm) ? P[nm] : null;
+    if (Array.isArray(p) && p[0] === F[0] && p[1] === F[1] && p[2] === F[2] && p[3] === F[3] && typeof p[4] === 'function') { p[1] = FIX43C.BOX.h; n++; } });
+  return n; }
+// ---- load: the seams (always registered), then the rest only when v0.43 is live with fix43 on (R-INERT)
+V43C.seam('FIX43-WKINDS', 'FIX43'); V43C.seam('FIX43-KEPT', 'FIX43');
+FIX43S.why = (function () { try { if (!V43S.live) return 'v43'; if (v43Off('fix43')) return 'off'; return ''; } catch (e) { v43Err('load', 'fix43', e); return 'err'; } })();
+FIX43S.on = FIX43S.why === '';
+if (FIX43S.on) {
+  try { if (typeof MNCORE === 'object' && MNCORE && typeof MNCORE.hasBoss === 'function') { const chain = MNCORE.hasBoss; FIX43S.chain = chain;
+      MNCORE.hasBoss = function (data) { if (!f43On()) { FIX43S.chained++; return chain.apply(this, arguments); }
+        try { FIX43S.boss++; return f43HasBoss(data); } catch (e) { v43Err('hook', 'fix43.hasBoss', e); FIX43S.chained++; return chain.apply(this, arguments); } };
+      FIX43S.wrap = true; } } catch (e) { v43Err('load', 'fix43 hasBoss', e); }
+  try { FIX43S.box = f43Box(); } catch (e) { v43Err('load', 'fix43 box', e); }
+  try { if (typeof EN === 'object' && EN) [[FIX43C.KEPT, FIX43C.KEPT_EN], [FIX43C.KEPTF, FIX43C.KEPTF_EN]].forEach(x => {
+      if (Object.prototype.hasOwnProperty.call(EN, x[0])) { if (EN[x[0]] !== x[1]) v43Err('load', 'fix43 en', new Error('another EN text for ' + x[0].slice(0, 40))); return; }
+      EN[x[0]] = x[1]; FIX43S.texts++; }); } catch (e) { v43Err('load', 'fix43 en', e); }
+}
+v43Hook('fix43', 'FIX43', { version: '0.43', C: FIX43C, on: () => f43On(), boss: d => f43HasBoss(d), bossK: k => f43BossK(k),
+  chain: d => (FIX43S.chain ? FIX43S.chain(d) : null), kinds: c => f43Kinds(c), kept: () => f43Kept(),
+  state: () => ({ on: f43On(), why: FIX43S.why, wrap: FIX43S.wrap, box: FIX43S.box, boss: FIX43S.boss, chained: FIX43S.chained, kinds: FIX43S.kinds, kept: FIX43S.kept, texts: FIX43S.texts }) });
+/* v0.43 FIX43 BLOCK END */
+/* v0.43 SLOT FIX43 */
+/* v0.43 IAP43 BLOCK BEGIN: "Alles-in-een" (Google Play product bundle_all, EUR 9.99, non-consumable) comes back with "Aankopen herstellen"
+   (tools/v043/iap43/README.md; PLAN-v043 3.10, the owner's answer Q7a). The owner attaches bundle_all to a new RevenueCat entitlement fruit_all; the
+   bridge's FV_NATIVE.restore() already answers every ACTIVE entitlement id (native/bridge.js is not changed).
+   - Seam IAP43-FRUIT in restorePurchases: when the restore's list holds fruit_all, iap43Fruit gives the classic fruit you still miss through the
+     game's own basket grant fairGrant (the same rule as the purchase: fruit up to your level now, the rest waits in fruitWait for its level; owned
+     or waiting fruit is never given twice). The restore then shows one card "Aankopen hersteld" with that fruit (iap43Card; the fruit that waits:
+     fairBuySub's line). A list without fruit_all (the owner's RevenueCat step not done yet, a refund, the bridge's [] on an error) gives nothing and takes
+     nothing away; a second restore finds nothing missing and changes nothing. The Fruitpas (pass) stays never restored; noads and plus as before.
+   - Seam IAP43-ROW in openShop: the restore row names it ("Had je al Plus, Reclamevrij of Alles-in-een ...").
+   - iap43Restores() tells FIX43 that a restore gives the fruit back (its account-deletion line), true while iap43 is on.
+   - The EN map gets two NL keys that it does not have yet: the row's line and the restore card's title "Aankopen hersteld" (it had no EN text,
+     so the app showed Dutch in English). No existing key changes. No save field; the only save writes are fairGrant's own (owned, fruitWait) and
+     the restore's own store().
+   Key iap43: off at load = no hook (held), no text, the seams call functions that answer null / false / ''; off at call time = no fruit, the old
+   row line and card. HOOK.IAP43 = { version, C, on, fruit, state }. */
+var IAP43C = { version: '0.43', ENT: 'fruit_all', SKU: 'bundle_all',
+  ROW: 'Had je al Plus, Reclamevrij of Alles-in-\u00e9\u00e9n op een ander toestel? Haal ze hier terug.',
+  ROW_EN: 'Already had Plus, Ad-free or All-in-one on another device? Get them back here.',
+  CARD: 'Aankopen hersteld', CARD_EN: 'Purchases restored', NOTE: 'Hersteld' };
+var IAP43S = { on: false, why: '', lists: 0, asks: 0, grants: 0, cards: 0, last: null, texts: 0 };
+function iap43On() { try { return IAP43S.on === true && !v43Off('iap43'); } catch (e) { return false; } }
+function iap43Restores() { return iap43On(); }
+function iap43Fruit(list) { // seam IAP43-FRUIT: the restore's active entitlement ids; -> { now, later } of the fruit given now, or null
+  try { IAP43S.last = null; if (!iap43On()) return null; IAP43S.lists++;
+    if (!Array.isArray(list) || list.indexOf(IAP43C.ENT) < 0) return null; IAP43S.asks++;
+    const miss = ORDER.filter(k => !save.owned.includes(k) && !fruitWaiting(k)); if (!miss.length) return null;
+    const fw = fairGrant(miss); if (!fw || !(fw.now.length + fw.later.length)) return null;
+    IAP43S.grants++; IAP43S.last = { now: fw.now.slice(), later: fw.later.slice() }; return { now: fw.now.slice(), later: fw.later.slice() }; }
+  catch (e) { v43Err('hook', 'iap43.fruit', e); return null; } }
+function iap43Card(g, other) { // the restore's card when it gave fruit: the fruit that is yours now, the note "Hersteld" when nothing came now or when
+  // something else came back too (other: noads / plus), the line for the fruit that waits (fairBuySub); true when shown (else the restore's own card)
+  try { if (!g || !iap43On()) return false; const now = Array.isArray(g.now) ? g.now.slice() : [], later = Array.isArray(g.later) ? g.later : [], r = {};
+    if (now.length) r.fruits = now; if (!now.length || other) r.note = IAP43C.NOTE;
+    const ok = showReward(r, IAP43C.CARD, fairBuySub(later)); if (ok) IAP43S.cards++; return ok === true; }
+  catch (e) { v43Err('hook', 'iap43.card', e); return false; } }
+function iap43Row() { try { return iap43On() ? IAP43C.ROW : ''; } catch (e) { return ''; } } // seam IAP43-ROW ('' : the old line)
+// ---- load: the seams (always registered), then the texts and the hook only when v0.43 is live with iap43 on (R-INERT)
+V43C.seam('IAP43-FRUIT', 'IAP43'); V43C.seam('IAP43-ROW', 'IAP43');
+IAP43S.why = (function () { try { if (!V43S.live) return 'v43'; if (v43Off('iap43')) return 'off'; return ''; } catch (e) { v43Err('load', 'iap43', e); return 'err'; } })();
+IAP43S.on = IAP43S.why === '';
+if (IAP43S.on) {
+  try { if (typeof EN === 'object' && EN) [[IAP43C.ROW, IAP43C.ROW_EN], [IAP43C.CARD, IAP43C.CARD_EN]].forEach(x => {
+      if (Object.prototype.hasOwnProperty.call(EN, x[0])) { if (EN[x[0]] !== x[1]) v43Err('load', 'iap43 en', new Error('another EN text for ' + x[0].slice(0, 40))); return; }
+      EN[x[0]] = x[1]; IAP43S.texts++; }); } catch (e) { v43Err('load', 'iap43 en', e); }
+}
+v43Hook('iap43', 'IAP43', { version: '0.43', C: IAP43C, on: () => iap43On(), fruit: l => iap43Fruit(l),
+  state: () => ({ on: iap43On(), why: IAP43S.why, lists: IAP43S.lists, asks: IAP43S.asks, grants: IAP43S.grants, cards: IAP43S.cards, texts: IAP43S.texts,
+    last: IAP43S.last ? { now: IAP43S.last.now.slice(), later: IAP43S.last.later.slice() } : null }) });
+/* v0.43 IAP43 BLOCK END */
+/* v0.43 SLOT IAP43 */
+/* v0.43 REVIEW43 BLOCK BEGIN: Google's in-app review window and a "Beoordeel ons" row in the settings (tools/v043/review43; PLAN-v043 3.11,
+   DECISIONS "v0.43 BATCH ANSWERS" Q9a).
+   - The ask: right after a festival task (a11, b11, c11, d11, e11 or g11: the last task of squares 1 .. 6) was paid in this session on the square
+     screen, the game asks the native bridge once: window.FV_NATIVE.askReview() (native/bridge.js; the Capacitor plugin
+     @capawesome/capacitor-app-review, Google's Play In-App Review API). Google alone decides whether its window shows and never says so.
+     At most once every 90 days (save.reviewAskAt = the time of the last ask the plugin took; no key until then), at most once per session, never behind a
+     question of our own, never with a reward.
+   - Only after something good, never after a loss: the festival makes the moment wait (at most 10 minutes) for a calm screen, the Spelen menu
+     or the square screen (G.state 'menu' or 'plein'; curScreen 'scr-menu' or 'scr-plein'), the page visible, no dialog, sheet, square bubble,
+     work moment, film, flyover or consent form open, 1.5 s in a row. A run, a pause, a game-over, a continue card, an ad, a raid, a mini-game, a
+     tournament result, the hearts screen or the intro (RV43C.DROP) before that drops the moment, so the window never follows a loss.
+   - Web and a missing plugin are no-ops: the watcher runs only in the app (window.Capacitor.isNativePlatform() at boot). Without the bridge
+     method or the plugin nothing is asked and reviewAskAt stays as it is (a later app build with the plugin can still ask).
+   - The row: "Beoordeel ons" / "Rate us" in Instellingen, right after the privacy row: a plain link to the Google Play page (STORE_URL, a new
+     tab; in the app Android opens the Play Store app). In the app always; on the web once APP_PUBLIC is true (RV43C.WEB 'public'): until the
+     production release is public, Google Play answers "not found" to web players.
+   - R-INERT: v0.43 not live or the key review43 off at load: no text key, no V36 entry, no row, no HOOK key, no timer. Off at
+     call time: the watcher asks nothing and the row hides at the next opening of the settings.
+   - Save: reviewAskAt (ms) is written ONLY when the plugin took a request: no save default and no write at load, so a loaded save keeps exactly
+     its own keys (GANGCARD43 2221 [compat]). Every read is (+save.reviewAskAt || 0). merge: the later one (a time more than a day ahead of the
+     clock counts as now), written only when the merged save already has the key or the time is > 0.
+   - HOOK.REVIEW43 = { version, C, CORE, on, native, calm, tick, row, state }. */
+// ---- RV43-CORE BEGIN: the constants and the pure rules (no DOM, no window, no game global); tests/review43-unit.cjs runs this part in a Node vm
+var RV43C = { KEY: 'review43', V: 'review43-1',
+  GAP_DAYS: 90, DAY: 86400000,                         // at most once every 90 days
+  PEND_MS: 600000,                                     // a good moment waits at most 10 minutes for a calm screen ...
+  CALM_MS: 1500,                                       // ... that stayed calm for 1.5 s in a row
+  TICK_MS: 500,                                        // the watcher's beat (app only)
+  FEST: ['a11', 'b11', 'c11', 'd11', 'e11', 'g11'],    // the festival task of squares 1 .. 6 (square 6's rows are g1 .. g11)
+  CALM: ['menu', 'plein'], SCREENS: ['scr-menu', 'scr-plein'],
+  DROP: ['play', 'pause', 'dying', 'over', 'continue', 'ad', 'mes', 'puzzel', 'tourney', 'hearts', 'intro'],
+  WEB: 'public',                                       // the row on the web: 'public' = once APP_PUBLIC is true; 'always' = also before
+  T: { row: ['Beoordeel ons', 'Rate us'] } };
+var RV43CORE = (function (C) {
+  'use strict';
+  function int0(x) { var n = Math.floor(+x); return isFinite(n) && n > 0 ? n : 0; }
+  function norm(at, now) { var a = int0(at), n = int0(now); return n > 0 && a > n + C.DAY ? n : a; }
+  function may(at, now) { var a = int0(at); return a === 0 || int0(now) - a >= C.GAP_DAYS * C.DAY; }
+  function merge(a, b, now) { return Math.max(norm(a, now), norm(b, now)); }
+  function fests(t) { var L = Array.isArray(t) ? t : []; return C.FEST.filter(function (id) { return L.indexOf(id) >= 0; }); }
+  function fresh(seen, now) { var S = Array.isArray(seen) ? seen : []; return (Array.isArray(now) ? now : []).filter(function (id) { return S.indexOf(id) < 0; }); }
+  function mk() { return { pend: null, calm0: 0, asked: false }; }
+  // step(s, x): one beat. x = { now, state (G.state), screen (curScreen), calm (true = nothing open), fresh (festival ids new on the square screen),
+  // at (save.reviewAskAt) } -> 'idle' | 'gap' | 'pend' | 'wait' | 'calm' | 'drop:game' | 'drop:late' | 'drop:gap' | 'ask'
+  function step(s, x) {
+    var now = int0(x.now), st = String(x.state || ''), f = Array.isArray(x.fresh) ? x.fresh : [], act = 'idle';
+    if (f.length && !s.asked) {
+      if (!may(x.at, now)) act = 'gap';                // asked less than 90 days ago: this festival is no moment
+      else { if (!s.pend) s.calm0 = 0; s.pend = { id: String(f[0]), at: now }; act = 'pend'; } }
+    if (!s.pend) return act;
+    if (C.DROP.indexOf(st) >= 0) { s.pend = null; s.calm0 = 0; return 'drop:game'; }
+    if (now - s.pend.at > C.PEND_MS) { s.pend = null; s.calm0 = 0; return 'drop:late'; }
+    if (!may(x.at, now)) { s.pend = null; s.calm0 = 0; return 'drop:gap'; }
+    if (C.CALM.indexOf(st) < 0 || C.SCREENS.indexOf(String(x.screen || '')) < 0 || x.calm !== true) { s.calm0 = 0; return act === 'pend' ? act : 'wait'; }
+    if (!s.calm0) s.calm0 = now;
+    if (now - s.calm0 < C.CALM_MS) return act === 'pend' ? act : 'calm';
+    s.pend = null; s.calm0 = 0; s.asked = true; return 'ask';
+  }
+  return { int0: int0, norm: norm, may: may, merge: merge, fests: fests, fresh: fresh, mk: mk, step: step };
+})(RV43C);
+// ---- RV43-CORE END
+var RV43S = { on0: false, why: '', booted: false, native: false, timer: false, ticks: 0, seen: null, st: RV43CORE.mk(), acts: {}, last: '', calm: '', away: 0,
+  asks: 0, oks: 0, fails: 0, nobridge: 0, rows: 0, rowOn: false, rowTaps: 0, errs: 0 }; // REVIEW43 state (HOOK.REVIEW43.state())
+function rv43Off() { return v43Off(RV43C.KEY); } // at call time; true for every key when v0.43 is not live
+function rv43Err(id, e) { RV43S.errs++; v43Err('review43', id, e); }
+function rv43Native() { try { const C = window.Capacitor; return !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform()); } catch (e) { return false; } }
+function rv43Vis(e) { try { return !!e && !e.hidden && e.getClientRects().length > 0; } catch (x) { return false; } }
+function rv43Calm() { // '' when the screen is calm, else the first reason
+  try {
+    if (document.visibilityState === 'hidden') return 'hidden';
+    for (const e of document.querySelectorAll('.dialog,.sheetbox,[role="dialog"],#mn-sheet')) if (rv43Vis(e)) return 'dialog:' + (e.id || '?');
+    const N = window.FV_NATIVE; if (N && typeof N.consentOpen === 'function' && N.consentOpen()) return 'consent';
+    const P = HOOK.plein, pk = f => { try { return (P && f()) || {}; } catch (e) { return {}; } };
+    const s = pk(() => P.scene()), k = pk(() => P.klus()), b = pk(() => P.balk && P.balk());
+    if (s.busy || s.moment || s.hold || k.moment || b.film || b.fly || (typeof PSS === 'object' && PSS && PSS.busy)) return 'square';
+    return '';
+  } catch (e) { rv43Err('calm', e); return 'error'; } }
+function rv43Ask() { // the bridge asks Google; reviewAskAt is written only when the plugin took the request
+  const N = window.FV_NATIVE;
+  if (!N || typeof N.askReview !== 'function') { RV43S.nobridge++; RV43S.last = 'nobridge'; return false; }
+  RV43S.asks++; let p; try { p = Promise.resolve(N.askReview()); } catch (e) { p = Promise.reject(e); }
+  p.then(ok => { if (ok !== true) { RV43S.fails++; RV43S.last = 'none'; return; }
+    RV43S.oks++; RV43S.last = 'asked'; try { save.reviewAskAt = RV43CORE.int0(nowMs()); store(); } catch (e) { rv43Err('store', e); } },
+  e => { RV43S.fails++; RV43S.last = 'error'; rv43Err('ask', e); });
+  return true; }
+function rv43Tick() { // one beat of the watcher (app only): the step's answer
+  if (!RV43S.booted) return 'boot'; if (!RV43S.native) return 'web';
+  try { RV43S.ticks++;
+    if (rv43Off()) { RV43S.st.pend = null; RV43S.st.calm0 = 0; RV43S.acts.off = (RV43S.acts.off || 0) + 1; return 'off'; }
+    const f = RV43CORE.fests(save.plein && save.plein.t); let fr = RV43CORE.fresh(RV43S.seen, f); RV43S.seen = f;
+    if (fr.length && curScreen !== 'scr-plein') { RV43S.away++; fr = []; } // a festival that came in elsewhere (a cloud save) is no moment
+    const why = RV43S.st.pend || fr.length ? rv43Calm() : '-'; RV43S.calm = why;
+    const act = RV43CORE.step(RV43S.st, { now: nowMs(), state: G.state, screen: curScreen, calm: why === '', fresh: fr, at: (+save.reviewAskAt || 0) });
+    RV43S.acts[act] = (RV43S.acts[act] || 0) + 1; if (['idle', 'wait', 'calm'].indexOf(act) < 0) RV43S.last = act;
+    if (act === 'ask') rv43Ask();
+    return act;
+  } catch (e) { rv43Err('tick', e); return 'error'; } }
+function rv43RowOn() { try { return !rv43Off() && (rv43Native() || RV43C.WEB === 'always' || (RV43C.WEB === 'public' && APP_PUBLIC === true)); } catch (e) { return false; } }
+function rv43Row() { // shows or hides the row (at boot and whenever the settings open)
+  try { const r = document.getElementById('gear-rate'); if (!r) return false; const on = rv43RowOn(); r.hidden = !on; RV43S.rowOn = on; RV43S.rows++; return on; }
+  catch (e) { rv43Err('row', e); return false; } }
+try { RV43S.on0 = !rv43Off(); RV43S.why = !V43S.live ? 'v43' : RV43S.on0 ? 'on' : 'off'; } catch (e) { RV43S.on0 = false; RV43S.why = 'error'; }
+if (RV43S.on0) {
+  TX({ [RV43C.T.row[0]]: RV43C.T.row[1] });        // a new EN key only (TX never replaces one)
+  V36.add('merge', 'review43', 143, { // the base merge keeps the newer save's own value: post takes the later of both (no new key for 'never asked')
+    pre: (a, b) => ({ a: a ? a.reviewAskAt : 0, b: b ? b.reviewAskAt : 0 }),
+    post: (r, other, c) => { if (!r || typeof r !== 'object' || !c) return; try { const m = RV43CORE.merge(c.a, c.b, nowMs()); if (m > 0 || Object.prototype.hasOwnProperty.call(r, 'reviewAskAt')) r.reviewAskAt = m; }
+      catch (e) { rv43Err('merge', e); } } });
+  V36.add('boot', 'review43', 60, () => { // after the save is loaded: the festivals already done are no moment
+    RV43S.booted = true; RV43S.native = rv43Native(); RV43S.seen = RV43CORE.fests(save.plein && save.plein.t); rv43Row();
+    if (RV43S.native && !RV43S.timer && !rv43Off()) { setInterval(rv43Tick, RV43C.TICK_MS); RV43S.timer = true; } });
+  try { const gp = document.getElementById('gear-priv');
+    if (gp && !document.getElementById('gear-rate')) {
+      gp.insertAdjacentHTML('afterend', '<div class="setrow" id="gear-rate" hidden><a class="linkbtn" id="lnk-rate" href="' + STORE_URL + '" target="_blank" rel="noopener">' + RV43C.T.row[0] + '</a></div>');
+      document.getElementById('lnk-rate').addEventListener('click', () => { RV43S.rowTaps++; try { SFX.click(); } catch (e) {} });
+      const gb = document.getElementById('gearbox'); if (gb) new MutationObserver(() => { if (!gb.hidden) rv43Row(); }).observe(gb, { attributes: true, attributeFilter: ['hidden'] }); }
+  } catch (e) { rv43Err('row add', e); }
+  v43Hook(RV43C.KEY, 'REVIEW43', { version: '0.43', C: RV43C, CORE: RV43CORE, on: () => RV43S.on0 && !rv43Off(), native: rv43Native, calm: rv43Calm,
+    tick: rv43Tick, row: rv43Row, state: () => JSON.parse(JSON.stringify(RV43S)) });
+}
+/* v0.43 REVIEW43 BLOCK END */
+/* v0.43 SLOT REVIEW43 */
+/* v0.43 INT43 BLOCK BEGIN: the v0.43 integration (tools/v043/int43/README.md; KERN43.md slot 12). The last v0.43 block, right before the INT43 slot
+   marker. Read only: no save field, no text, no UI, no wrapper, no seam, no timer, no storage. When v0.43 is live it adds HOOK.V43.int43 =
+   { version, kits, state } for the integration smoke (2285-2299); nothing in the game calls it. kits() = one row per v0.43 key in the binding ORDER:
+   { key, name, off, hook, held } read at call time (name = the HOOK entry the kit publishes through v43Hook; BALANS43 publishes none, its row
+   carries B43S's why / on instead). state() = { live, why, mode, errs, msgs, added, held, seams }: KERN43's own state with the switch mode of
+   this build (V43C.mode()). INT43S.why: 'v43' when v0.43 is not live (then nothing is added), '' when HOOK.V43.int43 is there. */
+var INT43S = { version: '0.43', live: false, why: '' };
+(function () {
+  try {
+    if (typeof V43S !== 'object' || !V43S || !V43S.live || typeof HOOK !== 'object' || !HOOK || !HOOK.V43) { INT43S.why = 'v43'; return; }
+    const NAMES = { pips43: 'PIPS43', plekje43: 'PLEKJE43', pltxt43: 'PLTXT43', gangcard43: 'GANGCARD43', pleindot43: 'PLEINDOT43', intro43: 'INTRO43',
+      balans43: '', fix43: 'FIX43', iap43: 'IAP43', review43: 'REVIEW43' };
+    const b43 = () => { try { return typeof B43S === 'object' && B43S ? { why: String(B43S.why), on: !!B43S.on, nights: B43S.nights | 0, set: B43S.set | 0 } : null; } catch (e) { return null; } };
+    const kits = () => V43C.KEYS.map(k => { const n = NAMES[k] || '';
+      return { key: k, name: n || null, off: v43Off(k), hook: n ? Object.prototype.hasOwnProperty.call(HOOK, n) : null, held: n ? (V43S.held[n] || null) : null, b43: n ? null : b43() }; });
+    const state = () => ({ live: V43S.live, why: V43S.why, mode: V43C.mode().mode, errs: V43S.errs, msgs: V43S.msgs.slice(), added: V43S.added.slice(),
+      held: Object.assign({}, V43S.held), seams: V43S.seq.slice() });
+    HOOK.V43.int43 = { version: '0.43', kits: kits, state: state };
+    INT43S.live = true;
+  } catch (e) { INT43S.why = 'err'; v43Err('int43', 'load', e); }
+})();
+/* v0.43 INT43 BLOCK END */
+/* v0.43 SLOT INT43 */
 if (hot && typeof hot.ready === 'function') hot.ready(boot); else boot((hot && hot.data) || {});
 initLang();
 })();

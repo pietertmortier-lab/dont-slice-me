@@ -1,5 +1,7 @@
 # Testlijst v0.42 - jouw test (versie 1, december 2026, voor app 0.42.0)
 
+(Deze lijst hoort bij de testversie v0.42. Voor v0.43, de productieversie, gebruik je `TESTLIJST-v0.43.md`. Begin bij die lijst.)
+
 Dit is de lijst voor jouw test van v0.42. Ze heeft twee delen:
 - **Deel A: nieuw in v0.42** (Plein 3 tot 6, de Messenaanval tot aanval 24, de grotere welkomstgift, de tip na drie keer hetzelfde verlies
   en het Plein op een breed scherm), hieronder in detail.

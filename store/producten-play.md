@@ -11,8 +11,9 @@ Twee soorten in Play Console:
   "Consumable" (je kunt het opnieuw kopen) of "Non-consumable" (je koopt het één keer, blijft van jou).
 - **Abonnement** (Monetize > Products > Subscriptions), met een basisabonnement (base plan) dat automatisch verlengt.
 
-Entitlements in RevenueCat (de namen die het spel leest bij "Aankopen herstellen"): `noads`, `pass`, `plus`. Vanaf v0.32.12 leest
-het spel alleen nog `noads` en `plus`: de Fruitpas wordt nooit hersteld (keuze 2A). De lege entitlement `pass` mag blijven staan.
+Entitlements in RevenueCat (de namen die het spel leest bij "Aankopen herstellen"): `noads`, `pass`, `plus` en `fruit_all`. Vanaf
+v0.32.12 leest het spel alleen `noads` en `plus`, en vanaf v0.43 ook `fruit_all` (aangemaakt op 9 december 2026, met het product
+`bundle_all` eraan): de Fruitpas wordt nooit hersteld (keuze 2A). De lege entitlement `pass` mag blijven staan.
 
 **Stand 13 november 2026:** alle producten van deel A bestaan in Play Console en staan op **Actief** (12 november), en ze
 staan in RevenueCat met de soort en entitlement uit de tabel. Wat je precies deed, staat in deel E hieronder en in
@@ -42,7 +43,7 @@ Single minigame on Today." In RevenueCat hoeft niets.
 | `coins_5` | 5 spelletjesmunten | € 0,99 | eenmalig | consumable | - | 5 munten voor Los spelletje op Vandaag (vanaf v0.37; tot en met v0.36: de losse spelletjes onder Dagmes) |
 | `pass` | Fruitpas | € 4,99 | eenmalig | consumable | geen (losgekoppeld op 12 november; de entitlement `pass` blijft, leeg) | het betaalde spoor van dit seizoen (een kalendermaand): hartjes, schilden, sap en gereedschap. Vanaf v0.32.12: de koopknop zegt tot wanneer het seizoen loopt ("geldt tot 30 november, nog 17 dagen"); in de laatste 3 dagen van de maand is hij niet te koop; "Aankopen herstellen" geeft hem nooit terug (keuze 2A) |
 | `noads` | Reclamevrij | € 3,99 | eenmalig | **non-consumable** | `noads` | geen filmpjes meer; je krijgt de beloning meteen (de brug slaat de video over, zie `native/bridge.js`) |
-| `bundle_all` | Alles-in-één fruit | € 9,99 | eenmalig | **non-consumable** | - (zie B) | de gewone fruitsoorten (20) die je nog niet hebt, maar alleen tot je eigen level; de rest komt vanzelf vrij als je dat level haalt (v0.32.9, zie C). Geen toernooifruit en geen laat fruit |
+| `bundle_all` | Alles-in-één fruit | € 9,99 | eenmalig | **non-consumable** | `fruit_all` (vanaf v0.43) | de gewone fruitsoorten (20) die je nog niet hebt, maar alleen tot je eigen level; de rest komt vanzelf vrij als je dat level haalt (v0.32.9, zie C). Geen toernooifruit en geen laat fruit. Vanaf v0.43 komt het terug met "Aankopen herstellen", met dezelfde regel: het fruit tot je level meteen, de rest als je dat level haalt |
 | `plus_month` | Don't Slice Me! Plus (maand) | € 2,99 per maand | abonnement, basisabonnement `monthly` (maandelijks), **geen proefperiode**, "Werkt met eerdere versies" | subscription (`plus_month:monthly`) | `plus` | zie "Plus" hieronder |
 | `plus_year` | Don't Slice Me! Plus (jaar) | € 19,99 per jaar | abonnement, basisabonnement `yearly` (jaarlijks), **geen proefperiode**, "Werkt met eerdere versies" | subscription (`plus_year:yearly`) | `plus` | idem |
 
@@ -71,8 +72,8 @@ versie toont de knop nog, en die doet dan niets meer (`PLAY-CONSOLE-v0.32.12.md`
 | `bundle_rood`, `bundle_tropisch`, `bundle_klein`, `bundle_zuur` (de Fruitmanden) | **[BESLIST, 15 november: 3A]** De vier manden zijn weg uit het spel in v0.32.12; alleen Alles-in-één (`bundle_all`) blijft. Ze bestonden nooit in Play Console: niets te doen. Fruit dat een mand al gaf of dat nog op zijn level wacht, blijft van de speler. | - |
 | (geen ID) "Laatste stempel" € 0,49 | **[BESLIST, 15 november: 4A]** De code is weg in v0.32.12 (er was nooit een knop in de app). Niets te doen. | - |
 | knop "Koop de Fruitpas · € 4,99" op het Fruitpas-tabblad | **[GEDAAN in v0.32.7]** De knop gaat via het product `pass`. | - |
-| `pass` | **[BESLIST, 15 november: 2A]** Eén product `pass` (consumable, per kalendermaand), aan **geen** entitlement, nooit hersteld. De herstelknop zegt vanaf v0.32.12 alleen nog "Plus of Reclamevrij". | - |
-| `bundle_all` | Wordt niet hersteld met "Aankopen herstellen" (alleen via de cloud-save). | Entitlement `fruit_all` toevoegen en in het spel lezen, of zo laten (de cloud-save bewaart het fruit). |
+| `pass` | **[BESLIST, 15 november: 2A]** Eén product `pass` (consumable, per kalendermaand), aan **geen** entitlement, nooit hersteld. De herstelknop zegt vanaf v0.32.12 alleen nog "Plus of Reclamevrij", en vanaf v0.43 "Plus, Reclamevrij of Alles-in-één". | - |
+| `bundle_all` | **[GEDAAN in v0.43]** De entitlement `fruit_all` bestaat in RevenueCat (9 december 2026, met `bundle_all` eraan). "Aankopen herstellen" leest ze en geeft het fruit terug dat nog ontbreekt: tot je level meteen, de rest als je dat level haalt. De cloud-save bewaart het fruit ook. | - |
 | `plus_month`, `plus_year` | **[GEDAAN in v0.32.9]** De knop "Opzeggen" stopt Plus alleen in het spel; Google Play blijft aanrekenen. Verlengingen en terugbetalingen worden niet gelezen. | In de app "Opzeggen" naar Google Play laten gaan (`FV_NATIVE.manageSubscriptions`) en Plus lezen met `FV_NATIVE.plusStatus()`. Moet klaar zijn voor de productie. |
 
 ## C. Pieters eigen regels: controle per product

@@ -58,6 +58,91 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## New in v0.43: the production version, a card every 5 levels, a dot on the Plein, the Plein in the intro and Alles-in-één restored
+
+**v0.43 is the production version** and follows v0.42 (versionCode 19). The same bundle goes first to your internal test, then to production in
+the EU, the EEA, the United Kingdom and Switzerland. No `firebase deploy` this time: the server stays version 40 (`SERVER_V 40`). One `npm install`
+in `native/` (the new review plugin), then `npm run sync` as always. The app goes up as **versionCode 20** (the last upload, 19, plus 1),
+versionName **0.43.0**. All steps are in `UITROL-STAPPEN.md` ("Wat jij moet doen bij v0.43 (productie)", 13 steps with the exact keys and
+commands); your test is `TESTLIJST-v0.43.md` (11 tests on your S26+).
+
+**1. A card every 5 levels, also for new players.** A new player's first runs are free runs; until v0.42 the end of a keukengang there showed
+only a short banner. Now the rest card opens there too, with **"Speel door"** and **"Stop hier"** only (a free run has no heart to give back
+and no ad). Every card (free or paid) has the row **"+N Blaadjes · je hebt er nu T"**, the line **"Genoeg voor je eerste herstelling op het
+Plein!"** while that is true, and for a new fruit **"Nieuw te koop: X · price"** (with **" · je hebt genoeg sap"** when your juice covers it)
+and **"Elk fruit heeft een eigen voordeel. Een nieuw fruit helpt je verder."** The cards come at levels 5, 10 and 15 of a new player's road.
+
+**2. A yellow dot on the Plein.** While you can pay for a repair, a yellow dot shows on the Plein sub-tab and on the Spelen tab. Never before
+the first run and never on the Plein screen itself. A new player gets it right after run 1 (the first task costs 1 Blaadje).
+
+**3. The Plein in the intro.** "Zo speel je" has a fourth picture: **"4. Herstel het Plein"** / **"Elke 5 levels krijg je Blaadjes. Daarmee
+herstel je het Plein (Spelen › Plein)."** A player who never opened the Plein gets one pointer card **"NIEUW VOOR JOU"**, **"Het Plein"**,
+**"Je hebt genoeg Blaadjes voor je eerste herstelling."** / **"Je vindt het onder Spelen › Plein."** with **"Naar het Plein"** and **"Later"**,
+and a pulsing ring on the Plein sub-tab. The help's "Zo speel je" button replays all four pictures.
+
+**4. Alles-in-één comes back with "Aankopen herstellen".** When the RevenueCat entitlement `fruit_all` is active (created on 9 December 2026,
+with `bundle_all` attached), the restore hands the ordinary fruits the save neither owns nor has waiting to the game's own `fairGrant`: fruit
+up to your level comes now, the rest waits for its level, nothing twice and nothing taken away. The shop row now reads **"Had je al Plus,
+Reclamevrij of Alles-in-één op een ander toestel? Haal ze hier terug."**, and the card **"Aankopen hersteld"** shows the fruit with the
+waiting line (**"Hersteld"** when nothing came now). The deletion sheet says **"... krijg je Plus, Reclamevrij en het fruit van Alles-in-één
+terug."** (without IAP43: **"... krijg je Plus en Reclamevrij terug."**; until v0.42 it also named the Fruitpas, which was never true).
+
+**5. Google's review window and "Beoordeel ons".** The plugin `@capawesome/capacitor-app-review` 8.1.0 (MIT; Gradle pulls
+`com.google.android.play:review` 2.0.2). After a festival task paid on the square screen, the game asks Google's review window once, on a calm
+menu or Plein screen: never after a run or a loss, never with a reward, at most once a session and once every 90 days (`save.reviewAskAt`).
+Google decides whether the window shows. In Instellingen, right after "Privacy en advertenties", a new row **"Beoordeel ons"** / **"Rate us"**
+is a plain link to the Play page (in the app always; on the web only once `APP_PUBLIC` is true). No Data safety change.
+
+**6. Smaller things.**
+- **PIPS43:** in English the Granaatappel shoots **"pips"**, in the Messenaanval and in the main game (Dutch stays "pitten"; the currency stays
+  "Seeds").
+- **PLEKJE43:** with 8 helpers no word in the Messenaanval helper tray breaks in two ("plekj / e" at 390 px; "pad", "spot", "path" and
+  "Already" at 320 px).
+- **PLTXT43:** the Pleinmeester's daily goal says **"Herstel iets op Plein N"** for the square you are on; the Dagaanval stays on Plein 2, and
+  on the other squares the Hoeve says so with a button **"Naar Plein 2"** / **"To Square 2"**.
+- **BALANS43:** raids 16 to 24 are harder (new wave tables, tougher late knives and bosses; target with helpers at Lv5 about 8 wins in 10, at
+  Lv3 about half). Raids 1 to 15 and the Dagaanval do not change.
+- **FIX43:** one boss rule for every raid table (the Zeis of raid 12 now counts as a boss: boss tip and wide hp bar); the wave preview shows
+  the knives of squares 3 to 6 with their own counts and icons; the Wortel pose box grows from h 104 to h 105; the restore line on the deletion sheet
+  (above).
+
+**7. The production switch (PROD43).** The shipped tree is the test tree with exactly these changes: real ads (`native/bridge.js`
+`testing: false`), the test-ads sentence out of `privacy.html` (NL and EN), no test profiles (`MR_TESTSWITCH` and `TP_TESTBUILD` false,
+`TP41P` empty), and the D6 points: the app asks for ads rated at most **G** (`maxAdContentRating` 'General', as in AdMob), and in the EU,
+the EEA, the United Kingdom and Switzerland always non-personalised ads, also after consent (`npa`). `privacy.html` says so in a new sentence
+(NL and EN). `APP_PUBLIC` stays false; the web switch after Google's approval is a separate web-only update (no Android upload).
+
+**Saves.** One new field, `save.reviewAskAt` (milliseconds, default 0, merge takes the larger). Nothing else is stored: the card, the dot and
+the pointer are worked out from the save. Saves of v0.32.16 and newer load and nothing is lost. Update all your devices at the same time.
+
+**The version.** The game version says 0.43.0 everywhere: the app and the web page ("Versie v0.43.0" / "Version v0.43.0"), the service worker
+(`dontsliceme-v0.43.0`) and `native/package.json`. The art cache (`ART_CACHE`) and the 24 art files stay the same. The server stays version
+40. `privacy.html` says "(spelversie 0.43.0, Android-app op Google Play)" with the date of the final build. You set versionCode 20 and
+versionName "0.43.0" in Android Studio, after the check in Play Console.
+
+**How this version was made** (in the proto repo, `tools/v043`, proto commit `7cddd4ec`):
+- `kern43/compose/mkfinal43.sh` makes the final version: v0.42 from scratch, then the v0.43 kits in a fixed order (KERN43, PIPS43, PLEKJE43,
+  PLTXT43, GANGCARD43, PLEINDOT43, INTRO43, BALANS43, FIX43, IAP43, REVIEW43, INT43, VERSION43, PROD43), the privacy date, and a list with
+  the md5 of every file: the test tree (834 files, manifest `cd607895`) and the production tree `<tree>-prod` (834 files, manifest
+  `eafe946d`, index `35126d6e`). The main repo gets the production tree.
+- `kern43/compose/prod43diff.py` proves that the production tree differs from the test tree only in the switch points above.
+
+**What Claude tested.** Every v0.43 check passes on the test tree (116 checks, 2200-2299 without PROD43) and on exactly the production
+tree you upload (126 checks, with the 10 PROD43 checks 2275-2284: real ads, no test profile reachable, the privacy sentences). The whole
+new-player path (the intro with picture 4, run 1, the card after level 5, the dot, the first repair on the Plein) passes on the production tree
+in Dutch and in English. A deliberately broken check is caught, and the INT43 checks fail on a tree without INT43 (3 of 3). The old checks pass
+with every v0.43 switch off (132 of v0.42, 130 of v0.41, 166 of v0.40, 474 of the old tabs, the Fruitmarkt and the catapult, 197 of v0.39,
+the 17 version pins plus 2, no soft fails) and with v0.43 on differ only by the 80 expected lines. Raids 16 to 24 were replayed with all real
+helpers: with helpers at Lv3 a raid is won 36 to 57 % of the time, at Lv4 70 to 94 %, at Lv5 88 to 100 %; raids 1 to 15 are unchanged. Old
+saves load with nothing lost: v0.32.16 and newer, the level-210 veteran and a tester save with a parked test profile (on the production tree
+the real profile boots). The version was built twice in release mode, byte for byte the same (834 files), and a second pass writes nothing;
+the production tree differs from the test tree only in `index.html`, `native/bridge.js` and `privacy.html`, at the 10 listed switch points.
+The 16 store screenshots and the two promo videos were made from the production tree.
+
+**Not tested by Claude:** how it feels (whether the card every 5 levels helps or gets in the way, whether the yellow dot is clear, whether raids
+16 to 24 are fair with real fingers), how it runs on your own phone, the real server (only a mock), real ads and real purchases (a mock of
+Google and RevenueCat), Google's review window on a real phone, `npm install` and the Android build.
+
 ## New in v0.42: squares 3 to 6 with raids 9 to 24, a bigger welcome gift, a tip after the same lost raid and the Square bar on wide screens
 
 **v0.42 follows v0.41** (versionCode 18). No `firebase deploy` this time: the server stays version 40 (`SERVER_V 40`; `native/tourney` is the

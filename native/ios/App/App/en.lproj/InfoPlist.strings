@@ -1,0 +1,2 @@
+/* ios44 native-ios: iOS shows this when the share sheet saves the score card to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "Lets you save the score card you share to your photos.";

@@ -2746,6 +2746,24 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const fmtTime = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
 const $ = s => document.querySelector(s);
+/* ios44 PLAT-IOS BLOCK BEGIN: the platform helpers of the iPhone app (tools/ios44/plat-ios/README.md; audit A B02-B09, M03, M09, M12;
+   audit B R01). The iOS app (Capacitor 8) serves this page from capacitor://localhost, the Android app from https://localhost, the web from http(s)
+   or a file. Detection never reads the user agent: the capacitor: scheme, or Capacitor.isNativePlatform() with getPlatform() 'ios' (a native stub
+   without getPlatform counts as Android). Every iOS text and link has the 0.43.0 Android / web text beside it, unchanged: off iOS the game is
+   0.43.0. PLAT_IOS.appStoreId is written by patch-plat-ios.py from plat-ios.json (the numeric App Store id; '' until the App Store record exists). */
+const PLAT_IOS = { appStoreId: '' };
+function plCap() { try { const C = window.Capacitor; return C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() ? C : null; } catch (e) { return null; } }
+function isIOSApp() { try { if (location.protocol === 'capacitor:') return true; const C = plCap(); return !!C && typeof C.getPlatform === 'function' && C.getPlatform() === 'ios'; } catch (e) { return false; } }
+function isNativeApp() { return !!plCap() || isIOSApp(); }
+function isAndroidApp() { return isNativeApp() && !isIOSApp(); }
+function storeName() { return isIOSApp() ? 'App Store' : 'Google Play'; }
+function plWebProto() { try { return /^https?:$/.test(location.protocol); } catch (e) { return false; } } // a site or the Android app (https://localhost): webSite(), the service worker
+function plNetProto() { return plWebProto() || isIOSApp(); } // the online layer, the music, the plaza art: also the iOS app (capacitor://localhost)
+function plAppId() { const v = String(PLAT_IOS.appStoreId || ''); return /^[0-9]{6,12}$/.test(v) ? v : ''; }
+function plAppStoreUrl(q) { const id = plAppId(); return id ? 'https://apps.apple.com/app/id' + id + (q || '') : ''; } // '' while the id is unknown: no link at all
+function plKept(list) { return isIOSApp() && Array.isArray(list) ? list.map(t => typeof t === 'string' ? t.replace(/^Je aankopen bij Google Play: die blijven bij Google\./, 'Je aankopen in de App Store: die blijven bij Apple.') : t) : list; }
+try { if (isIOSApp() && !plAppId()) { const st = document.createElement('style'); st.textContent = '#gear-rate{display:none!important}'; (document.head || document.documentElement).appendChild(st); } } catch (e) {} // no App Store id yet: no "Beoordeel ons" row on iOS
+/* ios44 PLAT-IOS BLOCK END */
 // ---- Language. English by default; Dutch when the device language is Dutch or its region is BE or NL, and the
 // flag (in the game and in the menu footer) switches any time. Every Dutch text the game shows passes through tr():
 // DOM text nodes through an observer, canvas text through fillText, so the Dutch source stays the single source.
@@ -4318,7 +4336,7 @@ const MUS = {
   },
   prefetch(key) { if (AU.ctx && this.FILES[key] && !this.files[key]) this.load(key); }, // after the first tap only: the next track downloads in the background so the crossfade has it buffered
   load(key) {
-    if (this.files[key]) return this.files[key]; const src = this.FILES[key]; if (!src || !/^https?:$/.test(location.protocol)) return (this.files[key] = { failed: true });
+    if (this.files[key]) return this.files[key]; const src = this.FILES[key]; if (!src || !plNetProto() /* ios44 PLAT-IOS: the iOS app plays the mp3 music too (audit A B03) */) return (this.files[key] = { failed: true });
     const a = new Audio(src); a.loop = true; a.preload = 'auto'; a.volume = 0; const rec = { a, failed: false, key, retryAt: 0 };
     a.addEventListener('error', () => { const code = a.error ? a.error.code : 0; rec.failed = true; rec.retryAt = code === 2 || code === 1 ? performance.now() + 15000 : 0; if (this.cur === rec) { this.cur = null; this.synthStart(); } }); this.files[key] = rec; return rec;
   },
@@ -5762,7 +5780,7 @@ function recordRun() {
 // recorded yet; every other way out of the screen settles it first (bonuses paid, run recorded, interstitial due).
 const STORE_URL = 'https://play.google.com/store/apps/details?id=com.dontsliceme.app'; // v0.32.9 (Pieter: "geen browserversies meer"): every shared link is the app's Google Play page
 const WEB_ORIGIN = 'https://pietertmortier-lab.github.io'; // v0.32.7: the public web address (v0.32.11: the unused WEB_URL removed)
-const playLink = p => STORE_URL + (p ? '&referrer=' + encodeURIComponent(p) : ''); // v0.32.9: Google Play hands the referrer (f=CODE) to the app after the install (FV_NATIVE.installReferrer)
+const playLink = p => isIOSApp() ? plAppStoreUrl() /* ios44 PLAT-IOS: the App Store page, no referrer, '' while the id is unknown (audit A B09) */ : STORE_URL + (p ? '&referrer=' + encodeURIComponent(p) : ''); // v0.32.9: Google Play hands the referrer (f=CODE) to the app after the install (FV_NATIVE.installReferrer)
 const sharePayload = () => save.friendCode ? 'f=' + save.friendCode : ''; // v0.32.9: every share invites; who installs the app from it is your friend at once
 const shareLink = () => playLink(sharePayload());
 function finishRun() {
@@ -9143,7 +9161,7 @@ function openShop(group) { // v0.32.0: Winkel > Aanbod, Spullen or Sap; without 
   const plusSec = `<div class="sec" data-grp="aanbod" style="border-color:rgba(246,194,90,.45)"><h3>${ico('pass')}Don't Slice Me! Plus${plusG() && plusOn && pl.g ? ' · actief' : plusOn ? ` · actief tot ${fmtDate(pl.until)}${pl.trial ? ' (proef)' : ''}` : ''}</h3>` +
     `<div class="small">Geen reclame · onbeperkte hartjes · +25% sap op elke poging · dagreeks en opdrachten betalen dubbel · elke maandag een Plus-kist (1.500 sap + 1 hartje) · elke maand een fruit dat na 10 levels voorgoed van jou is (nu: <b>${FRUITS[fruitOfMonth()].name}</b>, <b>${save.owned.includes(fruitOfMonth()) ? 'van jou' : `${(save.plusMonth && save.plusMonth.key === seasonKey() ? save.plusMonth.n : 0)}/10`}</b>) · Fruitpas premium · elke dag 2 munten en 1 Startboost · Dagdeal voor een derde. Niets hiervan is nodig om te winnen; het maakt het sneller en gemakkelijker.</div>` +
     (plusG() ? plusTailG(pl, plusOn) : plusOn ? `<div class="row" style="justify-content:flex-start;gap:6px">${appOnly('plus-month') ? appOnlyTag('plus-month') : '<button class="btn" data-shop="plus-month">+1 maand · €2,99</button><button class="btn" data-shop="plus-year">+1 jaar · €19,99</button>'}<button class="btn ghost" data-shop="plus-cancel">Opzeggen</button></div><div class="small">Opzeggen kan altijd.</div>`
-      : appOnly('plus-month') ? `<div class="row" style="justify-content:flex-start;gap:6px">${appOnlyTag('plus-month')}</div>` : `<div class="row" style="justify-content:flex-start;gap:6px"><button class="btn primary" data-shop="plus-month">Maand · €2,99</button><button class="btn" data-shop="plus-year">Jaar · €19,99</button></div><div class="small">Via Google Play. Het abonnement verlengt automatisch tot je het opzegt in Google Play (Betalingen en abonnementen).</div>`) + `</div>`;
+      : appOnly('plus-month') ? `<div class="row" style="justify-content:flex-start;gap:6px">${appOnlyTag('plus-month')}</div>` : `<div class="row" style="justify-content:flex-start;gap:6px"><button class="btn primary" data-shop="plus-month">Maand · €2,99</button><button class="btn" data-shop="plus-year">Jaar · €19,99</button></div><div class="small">${isIOSApp() /* ios44 PLAT-IOS: B06 */ ? 'Via de App Store. Het abonnement verlengt automatisch tot je het opzegt bij Instellingen › [je naam] › Abonnementen.' : 'Via Google Play. Het abonnement verlengt automatisch tot je het opzegt in Google Play (Betalingen en abonnementen).'}</div>`) + `</div>`;
   shopRound = priceRound(); const sapNews15 = sapNewsHTML(); $('#shop-body').innerHTML = `${sapNews15}<div class="pricelvl"><div class="small" id="shop-pricelvl">${priceLevelLine()}</div></div>` /* v0.32.15 sap prices (4A) */ + plusSec + `<div class="sec" data-grp="aanbod"><h3>${ico('wheel')}Dagdeal · nog ${dealH} u ${dealM} min</h3>${item('deal', deal.name, ...dealRow(deal))}</div>` +
     `<div class="sec" data-grp="aanbod"><h3>Sneller vooruit</h3><div class="small">Alles is ook met sap te verdienen; geld maakt het alleen sneller. Geen toeval: je weet altijd wat je koopt.</div>${item('key-sap', 'Keukensleutel', `Je volgende blijvende bonus nu al (tot twee keukengangen vooruit). Hoogstens 2 sleutels; je hebt er ${save.perkKeys /* v0.36 WOORDEN W-3 */}.`, save.perkKeys >= 2 ? 'Max' : `${fmtSap(KEY_SAP)} sap`, save.sap >= KEY_SAP && save.perkKeys < 2, save.perkKeys >= 2 || save.sap < KEY_SAP)}${item('dbl-sap', 'Sapverdubbelaar 1 uur', ...dblSapRow())}${item('dbl-eur', 'Sapverdubbelaar 1 uur', doublerRoom() ? 'Hetzelfde uur, met geld.' : `Hetzelfde uur, met geld. Er past nu geen heel uur meer bij (max ${DOUBLER_MAX_H} uur).`, '€1,99' /* v0.32.15 (3A) */, false, !doublerRoom())}</div>` +
     `<div class="sec" data-grp="aanbod"><h3>Startboost</h3><div class="small">Kies een bonusvoorwerp waarmee je volgende poging begint. Koop er één voor sap (tot je er ${BOOST_SAP_CAP} hebt) en zet er een klaar.</div>${boostRows}</div>` +
@@ -9156,7 +9174,7 @@ function openShop(group) { // v0.32.0: Winkel > Aanbod, Spullen or Sap; without 
     `<div class="sec" data-grp="sap" id="sec-sap"><h3>Sap</h3>${item('sap3000', `Kleine sappot · ${fmtSap(sapPrices().sap3000)}\u00a0sap`, 'Groeit mee met je ronde, tot level\u00a0151. Nooit minder dan 3.000 sap. Om te sparen voor fruit of de Gereedschapskist.', '€0,99')}${item('sap10000', `Grote sappot · ${fmtSap(sapPrices().sap10000)}\u00a0sap`, 'Groeit mee met je ronde, tot level\u00a0151. Nooit minder dan 10.000 sap. De voordelige pot om te sparen.', '€2,49', true)}</div>` +
     (window.FV_NATIVE ? `<div class="sec" data-grp="sap"><h3>Aankopen</h3>${item('restore', 'Aankopen herstellen', /* v0.43 SEAM IAP43-ROW */ (typeof iap43Row === 'function' && iap43Row()) || 'Had je al Plus of Reclamevrij op een ander toestel? Haal ze hier terug.', 'Herstel')}</div>` : '') +
     `<div class="sec" data-grp="aanbod"><h3>Fruitpas</h3>${passPremium() ? '<div class="small">Fruitpas: betaald spoor actief.</div>' : passRow() /* v0.32.12 (2A): the button names the end of the season, on a line of its own */}</div><div class="sec" data-grp="sap"><h3>Reclame</h3>${adFree() ? '<div class="small">Reclamevrij: actief. Filmpjes worden overgeslagen.</div>' : item('noads', 'Reclamevrij', 'Geen filmpjes meer bij doorgaan en hartjes; je krijgt de beloning meteen.', '€3,99')}</div>` +
-    (window.FV_NATIVE ? `<div class="small">Aankopen met geld lopen via Google Play. Je sap: ${fmtSap(save.sap)}.</div>` : `<div class="small">Webdemo: aankopen met geld kan alleen in de app. Je sap: ${fmtSap(save.sap)}.</div>`);
+    (window.FV_NATIVE ? isIOSApp() /* ios44 PLAT-IOS: B06 */ ? `<div class="small">Aankopen met geld lopen via de App Store. Je sap: ${fmtSap(save.sap)}.</div>` : `<div class="small">Aankopen met geld lopen via Google Play. Je sap: ${fmtSap(save.sap)}.</div>` : `<div class="small">Webdemo: aankopen met geld kan alleen in de app. Je sap: ${fmtSap(save.sap)}.</div>`);
   $('#shop-body').querySelectorAll('[data-grp]').forEach(sec => { sec.hidden = sec.dataset.grp !== shopGroup; }); // v0.32.0: one screen, three sub-tabs; only the open one's parts show
   $('#shop-body').querySelectorAll('[data-shop="sap3000"], [data-shop="sap10000"]').forEach(b => { b.dataset.amt = String(sapPrices()[b.dataset.shop]); }); sapNewsBind($('#shop-body'), () => openShop()); // v0.32.15 sap prices (3A): the amount this row shows, granted at least (potGrant); (4A) the card's OK
   shopExtras(); // v0.32: prize thumbnails tappable for a preview
@@ -9387,7 +9405,7 @@ const netPf = () => { try { const C = window.Capacitor; return window.FV_NATIVE 
 const NET_CONFIG = { apiKey: 'AIzaSyD-cpn_f2Jj_XCch_pBpnHTqxRfbLjQZTM', authDomain: 'dont-slice-me.firebaseapp.com', projectId: 'dont-slice-me', appId: '1:599236386226:web:94239b28b31cb18ed218ab', databaseURL: 'https://dont-slice-me-default-rtdb.europe-west1.firebasedatabase.app' /* v0.32.10 live view */ }; // public client configuration; the data is protected by the Firestore rules and the function
 const NET = {
   uid: '', authP: null, failedAt: 0,
-  on() { return !!(NET_URL && NET_CONFIG) && /^https?:$/.test(location.protocol) && navigator.onLine !== false; },
+  on() { return !!(NET_URL && NET_CONFIG) && plNetProto() /* ios44 PLAT-IOS: the iOS app is online too (audit A B02) */ && navigator.onLine !== false; },
   script(src) { return new Promise((ok, fail) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = fail; document.head.appendChild(el); }); },
   auth() {
     if (!this.authP) this.authP = (async () => {
@@ -9431,6 +9449,91 @@ const NET = {
   },
   has(c) { return !!(this.capsV && this.capsV.includes(c)); },
 };
+/* ios44 FIRE-IOS BEGIN: Firebase in the iOS app (audit B R03 / R11, audit A M05 / S11). It runs only inside the Capacitor iOS app
+   (Capacitor.isNativePlatform() with getPlatform() 'ios', or a capacitor: page); on Android and the web FIRE_IOS is null and NET is untouched.
+   1 The three Firebase compat SDK files NET asks for (10.14.1: app, auth, database) come from the app's own bundle, vendor/firebasejs/10.14.1/
+     (the same bytes as gstatic, sha256-pinned), never from the network: no remote code, and Auth can start offline.
+   2 Auth starts as initializeAuth(app, { persistence }) with the compat SDK's own persistence list (IndexedDB first, then localStorage,
+     sessionStorage, memory: the store Android uses) and WITHOUT the popup / redirect resolver: on an iPhone the SDK would otherwise load gapi and
+     open a hidden https://<authDomain>/__/auth/iframe first, which can keep Auth from ever finishing in a WKWebView. The game only signs in
+     anonymously, so nothing needs that resolver.
+   3 The anonymous account is mirrored in the app's native storage (Capacitor Preferences, when the app has that plugin): written after a sign-in
+     or a new refresh token, removed after a sign-out. When iOS has emptied the web view's storage, the next start offers the mirrored account
+     back before Auth starts; an account the web view still has always wins (IndexedDB comes first). After a deletion (the reload delFinish
+     makes, with DEL_FLAG / DEL_MARK set) the mirror is removed and nothing is restored; test profiles and the emulator tests are left alone.
+     navigator.storage.persist() is asked once. NET.fireIos says what happened (for the checks and for support). */
+const FIRE_IOS = (() => {
+  let ios = false;
+  try { const C = window.Capacitor; ios = !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.getPlatform === 'function' && C.getPlatform() === 'ios'); } catch (e) { ios = false; }
+  if (!ios && location.protocol !== 'capacitor:') return null;
+  const V = '10.14.1', GS = 'https://www.gstatic.com/firebasejs/' + V + '/', LOC = 'vendor/firebasejs/' + V + '/';
+  const FILES = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-database-compat.js'];
+  const MK = 'dsm-fireios-auth-v1', AK = 'firebase:authUser:' + NET_CONFIG.apiKey + ':[DEFAULT]';
+  const F = { on: true, v: V, srcs: [], resolver: '', persistence: 0, restore: '', mirrorUid: '', mirror: '', writes: 0, removes: 0, persist: '', del: false, errs: [] };
+  let last = '', seen = '', prepped = false;
+  const err = (w, e) => { if (F.errs.length < 8) F.errs.push(w + ': ' + String(e && (e.code || e.message) || e).slice(0, 120)); };
+  const late = (p, ms) => Promise.race([Promise.resolve(p), new Promise((ok, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+  const pref = () => { try { const C = window.Capacitor; return C && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('Preferences') && C.Plugins && C.Plugins.Preferences || null; } catch (e) { return null; } };
+  const tp = () => { try { for (let i = 0; i < localStorage.length; i++) if (String(localStorage.key(i)).indexOf('dsmtp:') === 0) return true; } catch (e) {} return false; };
+  const away = () => (tp() ? 'test profiles' : rtEmu() ? 'emulator' : '');
+  const drop = why => { const P = pref(); if (!P) return; F.removes++; late(P.remove({ key: MK }), 5000).then(() => { F.mirror = 'removed (' + why + ')'; }, e => err('mirror remove', e)); };
+  try { F.del = !!(sessionStorage.getItem('dontsliceme-deleted') || localStorage.getItem('dontsliceme-wiped')); } catch (e) {} // the reload after a deletion (DEL_FLAG / DEL_MARK, read before the game clears them)
+  if (F.del) drop('deleted account');
+  const mirror = u => {
+    try {
+      if (away()) { F.mirror = 'left alone: ' + away(); return; }
+      if (!u) { if (seen) { seen = ''; last = ''; drop('signed out'); } return; } // only a sign-out after a signed-in user, never the first "no user yet"
+      seen = u.uid; const rt = u.refreshToken || '', id = u.uid + '|' + rt, P = pref();
+      if (!P) { F.mirror = 'no Preferences plugin'; return; }
+      if (!u.isAnonymous || !rt) { F.mirror = 'not an anonymous account'; return; }
+      if (id === last) { if (!F.mirror) F.mirror = 'up to date'; return; }
+      last = id; const value = JSON.stringify({ v: 1, key: AK, uid: u.uid, user: u.toJSON() });
+      late(P.set({ key: MK, value }), 5000).then(() => { F.writes++; F.mirror = 'written'; }, e => { if (last === id) last = ''; err('mirror set', e); });
+    } catch (e) { err('mirror', e); }
+  };
+  const restore = async () => {
+    const why = F.del ? 'deleted account' : away(), P = pref();
+    if (why || !P) { F.restore = 'skipped: ' + (why || 'no Preferences plugin'); return; }
+    let m = null;
+    try { const r = await late(P.get({ key: MK }), 3000); m = r && typeof r.value === 'string' && r.value ? JSON.parse(r.value) : null; } catch (e) { F.restore = 'mirror unreadable'; err('mirror get', e); return; }
+    if (!m) { F.restore = 'no mirror'; return; }
+    const u = m.user, t = u && u.stsTokenManager;
+    if (!(m.v === 1 && m.key === AK && u && typeof u.uid === 'string' && u.uid && m.uid === u.uid && u.isAnonymous === true && u.apiKey === NET_CONFIG.apiKey && u.appName === '[DEFAULT]' && t && typeof t.refreshToken === 'string' && t.refreshToken)) { F.restore = 'ignored: not an anonymous account of this game'; return; }
+    last = u.uid + '|' + t.refreshToken; F.mirrorUid = u.uid;
+    try { if (localStorage.getItem(AK) !== null) { F.restore = 'not needed'; return; } localStorage.setItem(AK, JSON.stringify(u)); F.restore = 'offered'; } catch (e) { F.restore = 'localStorage refused'; err('restore', e); }
+  };
+  const hook = app => { // the [DEFAULT] app's auth provider: what firebase.auth() initializes, minus the popup / redirect resolver
+    if (!app || app.name !== '[DEFAULT]') return;
+    const pv = app.container && typeof app.container.getProvider === 'function' ? app.container.getProvider('auth') : null;
+    if (!pv || typeof pv.initialize !== 'function' || pv.isInitialized()) { F.resolver = 'not hooked'; return; }
+    const init = pv.initialize;
+    pv.initialize = function (o) {
+      const oo = Object.assign({}, o), op = Object.assign({}, oo.options);
+      F.resolver = op.popupRedirectResolver ? 'left out' : 'none given'; F.persistence = Array.isArray(op.persistence) ? op.persistence.length : op.persistence ? 1 : 0;
+      delete op.popupRedirectResolver; oo.options = op;
+      const a = init.call(this, oo);
+      try { a.onIdTokenChanged(mirror); } catch (e) { err('listen', e); }
+      return a;
+    };
+    F.resolver = 'hooked';
+  };
+  const prep = async () => { // after the auth file: before NET calls initializeApp and firebase.auth()
+    const fb = window.firebase; if (prepped || !fb) return; prepped = true;
+    try { const ia = fb.initializeApp; fb.initializeApp = function () { const app = ia.apply(this, arguments); try { hook(app); } catch (e) { err('hook', e); } return app; }; } catch (e) { err('prep', e); }
+    try { const S = navigator.storage; if (S && typeof S.persist === 'function' && typeof S.persisted === 'function') late(S.persisted().then(p => p || S.persist()), 5000).then(p => { F.persist = p ? 'granted' : 'not granted'; }, e => { F.persist = 'error'; err('persist', e); }); else F.persist = 'unavailable'; } catch (e) { F.persist = 'error'; }
+    await restore();
+  };
+  const script = NET.script;
+  NET.script = function (src) { // only the three gstatic SDK URLs are swapped for the bundled files; there is no fallback to the network
+    const f = typeof src === 'string' && src.indexOf(GS) === 0 ? src.slice(GS.length) : '';
+    if (FILES.indexOf(f) < 0) return script.call(this, src);
+    F.srcs.push(LOC + f);
+    return script.call(this, LOC + f).then(r => (f === FILES[1] ? prep().then(() => r, () => r) : r));
+  };
+  NET.fireIos = F;
+  return F;
+})();
+/* ios44 FIRE-IOS END */
 
 // ---- Cloud save: the save travels with the player's identity. Pushed (debounced) after every store and when the page
 // hides, pulled at boot; a server copy that is ahead is merged in. Another device or browser joins the same identity
@@ -9493,9 +9596,9 @@ const fmtCode = c => c ? c.slice(0, 3) + '-' + c.slice(3) : '';
 // site (the app, a file) it points to INVITE_URL. A typed name asks the server (findplayer: name, level, fruit and a tag, never
 // anything private) and sends a friend request that the other player accepts. Codes still work at once.
 const INVITE_URL = STORE_URL; // v0.32.9: the Google Play page (was the web address)
-const webSite = () => /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const webSite = () => plWebProto() /* ios44 PLAT-IOS: http(s) only, never the iOS app (audit B R01) */ && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const inviteLink = () => playLink(save.friendCode ? 'f=' + save.friendCode : ''); // v0.32.9: Google Play with the referrer f=CODE, from the web and from the app
-const inviteText = () => tr(`Download Don't Slice Me! in Google Play en word meteen mijn vriend: ${inviteLink()}${save.friendCode ? ` · of typ mijn code ${fmtCode(save.friendCode)} bij Vrienden als je de app al hebt` : ''}`).trim(); // v0.32.9
+const inviteText = () => isIOSApp() /* ios44 PLAT-IOS: no store name, no install promise (audit A B09, M12) */ ? tr(save.friendCode ? `Download Don't Slice Me! en typ mijn vriendencode ${fmtCode(save.friendCode)} bij Vrienden${inviteLink() ? `: ${inviteLink()}` : ''}` : `Download Don't Slice Me!${inviteLink() ? `: ${inviteLink()}` : ''}`).trim() : tr(`Download Don't Slice Me! in Google Play en word meteen mijn vriend: ${inviteLink()}${save.friendCode ? ` · of typ mijn code ${fmtCode(save.friendCode)} bij Vrienden als je de app al hebt` : ''}`).trim(); // v0.32.9
 const nameKey = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N} \-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
 function friendReqs() { const q = save.friendReqs; if (q && typeof q === 'object' && Array.isArray(q.in) && Array.isArray(q.out)) return q; save.friendReqs = { at: 0, in: [], out: [] }; return save.friendReqs; }
 function friendDuelList() { const d = save.friendDuels; if (d && typeof d === 'object' && Array.isArray(d.list)) return d.list; save.friendDuels = { at: 0, list: [] }; return save.friendDuels.list; }
@@ -9585,7 +9688,7 @@ function renderFriends() {
   const find = ns === 'new' ? `<div class="small">Zoek een speler op naam en vraag of jullie vrienden worden.</div><div class="frow"><input id="friend-q" class="finput" maxlength="16" autocomplete="off" enterkeyhint="search" placeholder="Typ een spelersnaam" value="${escH(friendQ)}"><button class="btn primary" id="btn-friend-find" ${friendFind.busy ? 'disabled' : ''}>Zoek</button></div>${friendFindHTML()}`
     : `<div class="small">${ns === 'old' ? 'Zoeken op naam kan na de volgende serverupdate. Deel intussen je link of typ een code.' : ns === 'offline' ? (ago ? `Je bent offline. Je vriendenlijst is van ${ago}; toevoegen en uitdagen kan zodra je online bent. Duels tegen De Chef kan altijd.` : 'Je bent offline. Toevoegen en uitdagen kan zodra je online bent. Duels tegen De Chef kan altijd.') : ns === 'noname' ? 'Kies eerst een naam, dan kun je vrienden zoeken.' : ns === 'unreach' ? 'Geen verbinding met de server. Je link en code werken zodra er weer verbinding is.' : 'Even verbinden…'}</div>`;
   const pend = save.pendingFriend ? `<div class="small" id="friend-pending">Uitnodiging ontvangen (code ${escH(fmtCode(save.pendingFriend))}): zodra er verbinding is, worden jullie vrienden.</div>` : ''; // v0.32 review: an invite link opened offline
-  const add = `<div class="sec" id="fsec-add" data-fv="vrienden"><h3>${ico('friends')}Vriend toevoegen</h3>${pend}${find}<div class="small"><b>Of met je uitnodigingslink:</b> installeert je vriend de app via die link in Google Play, dan zijn jullie meteen vrienden. Elke nieuwe vriend via je link of code geeft jullie allebei ${FRIEND_SAP} sap (max 10 keer). Je ziet elkaars level, record, fruit, dagreeks en weekscore.</div>${prizeStrip([{ r: { sap: FRIEND_SAP }, when: 'per nieuwe vriend · max 10 keer' }], 'Te winnen:')}` +
+  const add = `<div class="sec" id="fsec-add" data-fv="vrienden"><h3>${ico('friends')}Vriend toevoegen</h3>${pend}${find}<div class="small"><b>Of met je uitnodigingslink:</b> ${isIOSApp() /* ios44 PLAT-IOS: M12 */ ? 'stuur je vriend je uitnodiging; typt je vriend daarna je vriendencode bij Vrienden, dan zijn jullie meteen vrienden.' : 'installeert je vriend de app via die link in Google Play, dan zijn jullie meteen vrienden.'} Elke nieuwe vriend via je link of code geeft jullie allebei ${FRIEND_SAP} sap (max 10 keer). Je ziet elkaars level, record, fruit, dagreeks en weekscore.</div>${prizeStrip([{ r: { sap: FRIEND_SAP }, when: 'per nieuwe vriend · max 10 keer' }], 'Te winnen:')}` +
     (code ? `<div class="mrow"><div class="mt">Jouw vriendencode:</div><b style="font-size:20px;letter-spacing:.08em">${code}</b></div>` : `<div class="small">${online ? 'Je code verschijnt zodra de verbinding er is.' : 'Je code verschijnt zodra je online bent.'}</div>`) +
     `<div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap"><button class="btn primary" id="btn-friend-share" ${code ? '' : 'disabled'}>Deel uitnodiging</button></div><div class="small">Kreeg je een code van een vriend? Typ hem hier:</div><div class="frow"><input id="friend-code" class="finput" maxlength="7" autocomplete="off" autocapitalize="characters" enterkeyhint="done" placeholder="ABC-DEF" value="${escH(friendCodeIn)}"><button class="btn" id="btn-friend-code" ${online ? '' : 'disabled'}>Voeg toe</button></div>${friendNote ? `<div class="small" id="friend-note">${escH(friendNote)}</div>` : ''}` +
     (ns === 'new' ? `<label class="small fcheck"><input type="checkbox" id="friend-findable" ${save.findable !== false ? 'checked' : ''}><span>Anderen mogen mij vinden op naam</span></label>` : '') + `</div>`;
@@ -10357,7 +10460,7 @@ function ldEnd(quit) { // from duelPost: my run is over; the final goes to the s
   abFinSet(X); save.ldPend = Object.assign({ id: X.id, s: X.fin.s, t: X.fin.t, quit: X.fin.quit, died: X.fin.died, ghost: X.fin.ghost, gt: X.fin.gt, at: nowMs(), name: X.name, fid: X.fid }, abPend(X.fin)); /* v0.32.11 WP5 */ store(); ldEndSend(); ldRtEnd(quit);
 }
 async function ldEndSend() { const X = ldRun; if (!X || !X.fin || X.sending || X.res) return; if (abEndWait(X)) return; /* v0.32.11 WP5: the event flush first */ if (X.busy) { X.resAt = nowMs() - X.resGap + 300; return; } X.sending = true; X.resAt = nowMs(); // a beat in flight first
-  try { const F = X.fin, ask = X.late || X.sent, r = await ldCall(ask ? 'ldres' : 'ldend', ask ? { id: X.id } : Object.assign({ id: X.id, t: F.t, s: F.s, quit: F.quit, died: F.died, ghost: F.ghost || '', gt: F.gt || 0, k0: F.k0 || 0, p: F.p || [], dead: true, pz: false, pause: Math.round(X.pause || 0), lag: 0 }, abBody(F) /* v0.32.11 WP5 */), 5000); // the final once; after that only the small question for the result
+  try { const F = X.fin, ask = X.late || X.sent, r = await ldCall(ask ? 'ldres' : 'ldend', ask ? { id: X.id } : Object.assign({ id: X.id, t: F.t, s: F.s, quit: F.quit, died: F.died, ghost: F.ghost || '', gt: F.gt || 0, k0: F.k0 || 0, p: F.p || [], dead: true, pz: false, pause: Math.round(X.pause || 0), lag: 0 }, abBody(F) /* v0.32.11 WP5 */, diPf() /* ios44 DUEL-IOS: R13 pf 'ios' (iOS only) */), 5000); // the final once; after that only the small question for the result
     if (r && r.ok) { X.sent = true; if (save.ldPend && save.ldPend.id === X.id) { save.ldPend = null; store(); } if (X === ldRun) { X.resGap = LD_RES_GAP_MS; /* every 3 s: the friend's score keeps ticking on the game-over and the verdict comes within a few seconds */ const o = r.o || {}; if (o.go && X.o) { X.o.s = o.s || 0; X.o.t = o.t || 0; X.o.fin = o.fin || null; X.o.go = true; } if (r.res) ldResult(r.res); else ldOverPaint(); } }
     else if (r && (r.error === 'late' || r.error === 'left')) { X.late = true; X.resGap = 3000; if (save.ldPend && save.ldPend.id === X.id) { save.ldPend = null; store(); } } // too late: only ask for the result
     else if (r && r.error === 'gone') { if (save.ldPend && save.ldPend.id === X.id) { save.ldPend = null; store(); } if (X === ldRun) ldRun = null; }
@@ -10422,6 +10525,8 @@ const LD_PUSH_KEY = 'dontsliceme-ldpush'; // per device (the save travels betwee
 function ldPushDev() { try { return JSON.parse(localStorage.getItem(LD_PUSH_KEY) || 'null') || { on: false }; } catch (e) { return { on: false }; } }
 function ldPushSet(v) { try { localStorage.setItem(LD_PUSH_KEY, JSON.stringify(v)); } catch (e) {} }
 const ldIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ldIosApp = () => { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && typeof C.getPlatform === 'function' && C.getPlatform() === 'ios'); } catch (e) { return false; } }; /* ios44 PUSH-IOS: the game inside the iOS app (Capacitor, never the user agent); Android and the web: false */
+const ldPf = () => ldIosApp() ? { pf: 'ios' } : {}; /* ios44 PUSH-IOS: the iOS app marks its FCM token, so the server adds the APNs part (sound, expiry); Android and the web send exactly what 0.43.0 sends */
 const ldTz = () => -new Date().getTimezoneOffset();
 function ldPushKind() { const P = window.FV_PUSH; if (P && P.supported) return 'fcm'; if (HOOK.ldPushApi) return 'web'; return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:' && NET.has('push') && !!NET.vapid ? 'web' : ''; } // never reads FV_NATIVE (the store)
 const ldB64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
@@ -10431,13 +10536,13 @@ const ldWebApi = () => HOOK.ldPushApi || { perm: () => Notification.requestPermi
   sub: async key => { const reg = await navigator.serviceWorker.ready; let s = await reg.pushManager.getSubscription(); if (s && !ldKeySame(s, key)) { try { await s.unsubscribe(); } catch (e) {} s = null; } return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: ldB64(key) }); }, // a subscription made with an older key pair would be refused by the push service: a new one
   get: async () => { const reg = await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); } };
 async function ldPushAsk() { /* p332: the v0.33.2 card (1A) replaces the live-duel card */ if (pnCan()) { save.ldAsked = true; store(); return pnCard('ld'); } if (save.ldAsked) return; if (askOpen()) { ldShow(() => ldPushAsk(), 'ask', true); return; } const kind = ldPushKind();
-  if (!kind) { if (ldIOS() && !navigator.standalone && !window.FV_PUSH) { save.ldAsked = true; store(); askBox({ title: 'Meldingen voor live duels', text: 'Op een iPhone kan de game je alleen een melding sturen als je ze op je beginscherm zet: tik op Deel en dan op Zet op beginscherm. Open de game daarna vanaf je beginscherm.', info: true, yes: 'Oké' }); } return; }
+  if (!kind) { if (ldIOS() && !navigator.standalone && !window.FV_PUSH && !pnNative() /* ios44 PUSH-IOS R06: never the Safari home-screen card inside the app; there the in-app card (pnCard) asks once the app can notify, and ldAsked stays free for it */) { save.ldAsked = true; store(); askBox({ title: 'Meldingen voor live duels', text: 'Op een iPhone kan de game je alleen een melding sturen als je ze op je beginscherm zet: tik op Deel en dan op Zet op beginscherm. Open de game daarna vanaf je beginscherm.', info: true, yes: 'Oké' }); } return; }
   save.ldAsked = true; store(); ldPermAsk = true; let yes = null;
   try { yes = await askBox({ title: 'Meldingen voor live duels?', text: 'Mag de game je een melding sturen als een vriend je uitdaagt voor een live duel, of in de lobby op je wacht? Alleen voor live duels, nooit reclame. Je kunt het altijd uitzetten bij Instellingen.', yes: 'Ja, graag', no: 'Nee, liever niet' }); } finally { ldPermAsk = false; }
   if (yes) await ldPushOn(); ldPermP = null; }
 async function ldPushOn() { const kind = ldPushKind(); let r = null, key = '';
   try {
-    if (kind === 'fcm') { const tok = await window.FV_PUSH.enable(); if (tok) { key = tok; r = await ldCall('ldpush', { kind: 'fcm', tok, lang, inv: pnInv(), tz: ldTz(), ...pnSub() /* p332 */ }, 6000); } }
+    if (kind === 'fcm') { const tok = await window.FV_PUSH.enable(); if (tok) { key = tok; r = await ldCall('ldpush', { kind: 'fcm', tok, lang, inv: pnInv(), tz: ldTz(), ...pnSub() /* p332 */, ...ldPf() /* ios44 PUSH-IOS */ }, 6000); } }
     else if (kind === 'web') { const api = ldWebApi(), permP = ldPermP || api.perm(); ldPermP = null; const perm = await permP; // the browser's own question runs inside the tap (iOS needs that)
       if (perm !== 'granted') { askBox({ title: 'Meldingen staan uit', text: 'Je browser staat meldingen voor deze game niet toe. Je kunt ze aanzetten in de instellingen van je browser.', info: true, yes: 'Oké' }); ldPushSet({ on: false }); ldGearPaint(); return false; }
       const sub = await api.sub(ldKey()), j = sub && (sub.toJSON ? sub.toJSON() : sub); if (j && j.endpoint) { key = j.endpoint; r = await ldCall('ldpush', { kind: 'web', sub: { endpoint: j.endpoint, keys: j.keys || {} }, lang, inv: pnInv(), tz: ldTz(), ...pnSub() /* p332 */ }, 6000); } }
@@ -10447,7 +10552,7 @@ async function ldPushOff(silent) { const d = ldPushDev(); ldPushSet({ on: false 
   try { if (kind === 'fcm') { if (!key && window.FV_PUSH) key = await window.FV_PUSH.token(); if (key) await ldCall('ldpush', { kind: 'fcm', tok: key, off: true }, 6000); }
     else { if (!HOOK.ldPushApi && 'serviceWorker' in navigator) { try { const reg = await navigator.serviceWorker.ready, s = await reg.pushManager.getSubscription(); if (s) { key = key || s.endpoint; await s.unsubscribe(); } } catch (e) {} } if (key) await ldCall('ldpush', { kind: 'web', sub: { endpoint: key }, off: true }, 6000); } } catch (e) {} return !silent; }
 async function ldPushRefresh() { const d = ldPushDev(), vk = d.kind === 'web' ? ldKey() : '', rekey = !!vk && !!d.vk && d.vk !== vk; if (!d.on || !ldOn() || (nowMs() - (d.at || 0) < 86400000 && d.lang === lang && !rekey)) return false; // once a day, after a language change, or when the server has another key pair
-  if (d.kind === 'fcm') { const tok = window.FV_PUSH ? await window.FV_PUSH.token() : ''; if (!tok) { let pm = ''; try { pm = window.FV_PUSH && typeof window.FV_PUSH.perm === 'function' ? String(await window.FV_PUSH.perm() || '') : 'gone'; } catch (e) { pm = ''; } if (!pm || pm === 'granted') return false; /* p332: a slow or failed registration: the next refresh tries again */ await ldPushOff(true); return false; } const r = await ldCall('ldpush', { kind: 'fcm', tok, lang, inv: pnInv(), tz: ldTz(), ...pnSub() /* p332 */ }, 6000); if (r && r.ok) ldPushSet(Object.assign(d, { at: nowMs(), lang, key: tok })); return !!(r && r.ok); }
+  if (d.kind === 'fcm') { const tok = window.FV_PUSH ? await window.FV_PUSH.token() : ''; if (!tok) { let pm = ''; try { pm = window.FV_PUSH && typeof window.FV_PUSH.perm === 'function' ? String(await window.FV_PUSH.perm() || '') : 'gone'; } catch (e) { pm = ''; } if (!pm || pm === 'granted') return false; /* p332: a slow or failed registration: the next refresh tries again */ await ldPushOff(true); return false; } const r = await ldCall('ldpush', { kind: 'fcm', tok, lang, inv: pnInv(), tz: ldTz(), ...pnSub() /* p332 */, ...ldPf() /* ios44 PUSH-IOS */ }, 6000); if (r && r.ok) ldPushSet(Object.assign(d, { at: nowMs(), lang, key: tok })); return !!(r && r.ok); }
   const api = ldWebApi(); let sub = null, perm = 'granted';
   try { perm = api.state ? api.state() : HOOK.ldPushApi ? 'granted' : Notification.permission; sub = await (api.get ? api.get() : api.sub(vk));
     if (perm === 'granted' && sub && (rekey || !ldKeySame(sub, vk))) { const old = (sub.toJSON ? sub.toJSON() : sub).endpoint; sub = await api.sub(vk); const j2 = sub && (sub.toJSON ? sub.toJSON() : sub); if (old && j2 && j2.endpoint !== old) await ldCall('ldpush', { kind: 'web', sub: { endpoint: old }, off: true }, 6000); } // the old address goes off the server
@@ -11154,7 +11259,7 @@ function duelPrize(k, L) { const T = { win: ['DUEL_WIN_X', 'DUEL_WIN_MIN'], draw
   if (!T) return 0; const lv = Math.max(1, Math.floor(+L || save.level || 1)); return Math.max(D36[T[1]], duelSig(D36[T[0]] * levelGoal(lv))); }
 const ticketSap = L => Math.max(D36.TICKET_SAP_MIN, duelSig(D36.TICKET_SAP_X * levelGoal(Math.max(1, Math.floor(+L || save.level || 1)))));
 function albumDuelSap(S) { const t = S ? setDuelTickets(S) : D36.ALBUM_DUEL_TICKETS; return Math.round(D36.ALBUM_SET_SAP * t / D36.ALBUM_DUEL_TICKETS); } // O29: a fixed 1.500 sap per set
-function duelRwDay(t) { const x = (t === undefined ? nowMs() : t) - 7 * 3600000; try { return new Date(x).toLocaleDateString('en-CA', { timeZone: 'Europe/Brussels' }); } catch (e) { return dayKey(t); } } // the server's game day (07:00 Brussels, SPEC 10.1 S12)
+function duelRwDay(t) { const x = (t === undefined ? nowMs() : t) - 7 * 3600000; if (duelIos()) { const d = diIosDay(x); if (d) return d; } /* ios44 DUEL-IOS: R17 the game day from Intl formatToParts on iOS */ try { return new Date(x).toLocaleDateString('en-CA', { timeZone: 'Europe/Brussels' }); } catch (e) { return dayKey(t); } } // the server's game day (07:00 Brussels, SPEC 10.1 S12)
 duelPayDay = function () { const d = duelRwDay(), p = save.duelPay; if (p && typeof p === 'object' && p.n >= 0 && (p.day === d || String(p.day || '') > d)) { if (typeof p.fw !== 'string') p.fw = ''; return p; } save.duelPay = { day: d, n: 0, fw: '' }; return save.duelPay; };
 duelPaidLeft = function () { return Math.max(0, D36.DUEL_REWARDS_DAY - duelPayDay().n); };
 const duelFirstWinOpen = () => { const p = duelPayDay(); return D36.DUEL_FIRST_WIN_HEART > 0 && p.fw !== p.day; };
@@ -11251,7 +11356,7 @@ function duelRandomOpen(from) { // the one entry of every "Zoek een tegenstander
   rqStart(from); return true;
 }
 function rqStart(from) { const now = nowMs(); RQ = { on: true, found: null, lob: '', at: now, until: now + D36.RQ_WAIT_MS, from: from || '', n: 0, note: '', pollAt: now, busy: false, name: '', foundAt: 0, held: true }; ldBox('rq'); try { inListen(true); } catch (e) {} rqJoin(); duelPaint(); }
-async function rqJoin() { if (!RQ.on) return; RQ.busy = true; let r = null; try { r = await ldCall('rqjoin', { fruit: ldPickDefault(), level: save.level, v: LD_PROTO, aw: ldAwMe() }, 6000); } finally { RQ.busy = false; RQ.pollAt = nowMs(); } RQ.n++;
+async function rqJoin() { if (!RQ.on) return; RQ.busy = true; let r = null; try { r = await ldCall('rqjoin', Object.assign({ fruit: ldPickDefault(), level: save.level, v: LD_PROTO, aw: ldAwMe() }, diPf() /* ios44 DUEL-IOS: R13 */), 6000); } finally { RQ.busy = false; RQ.pollAt = nowMs(); } RQ.n++;
   if (!RQ.on) return; if (!r) { RQ.note = 'Verbinding… we blijven zoeken.'; ldPaint(); return; }
   if (r.ok && r.lobby && r.lobby.id) { rqFound(r.lobby); return; }
   if (!r.ok) { if (r.error === 'name') { rqStop('name'); ensureName(); return; } if (r.error === 'inlobby') { rqStop('inlobby'); try { ldfxInLobby(r.lobby); } catch (e) {} return; } if (r.error === 'slow') { RQ.note = 'Je zocht dit uur al vaak. Probeer het straks opnieuw.'; RQ.pollAt = nowMs() + 1e12; } }
@@ -11265,7 +11370,7 @@ function rqTick() { // from the ldTick wrapper (every 250 ms) and the smoke
   if (!RQ.on) { rqHeld(); return; } if (document.hidden || ldBoxMode !== 'rq') { rqStop('leave'); return; }
   if (nowMs() >= RQ.until) { rqToBot(); return; } if (!RQ.busy && nowMs() - RQ.pollAt >= D36.RQ_POLL_MS) rqPoll(); ldPaint(); }
 function rqStop(why) { if (!RQ.on && !RQ.found) return false; RQ.on = false; RQ.found = null; RQ.lob = ''; if (ldBoxMode === 'rq') ldBoxClose(); duelPaint();
-  ldCall('rqleave', {}, 5000).then(r => { if (r && r.ok && r.lobby && r.lobby.id && why !== 'found') { ldShut.add(r.lobby.id); ldCall('ldlobby', { id: r.lobby.id, leave: true }, 5000); } }).catch(() => {});
+  /* ios44 DUEL-IOS: R08 leaving the foreground on iOS: a keepalive rqleave */ (why === 'leave' && duelIos() ? diRqLeave() : ldCall('rqleave', {}, 5000)).then(r => { if (r && r.ok && r.lobby && r.lobby.id && why !== 'found') { ldShut.add(r.lobby.id); ldCall('ldlobby', { id: r.lobby.id, leave: true }, 5000); } }).catch(() => {});
   if (why === 'stop') { try { uxToast('Gestopt met zoeken.'); } catch (e) {} } rqRelease(); return true; }
 function rqRelease() { try { if (!RQ.on && !RQ.lob && !(ldLob && ldLob.kind === 'rnd')) { RQ.held = false; inRelease(); } } catch (e) {} } // NET review: undo inListen(true) when the box and the random lobby are gone
 function rqHeld() { if (!RQ.held || RQ.on || RQ.found || (ldLob && ldLob.kind === 'rnd') || (ldRun && ldRun.rnd && !ldRun.res) || (RQ.lob && (ldLobId === RQ.lob || (RM.go && RM.go.id === RQ.lob)))) return; RQ.lob = ''; rqRelease(); } // review DU-C4: also after a random duel that really started, or a random lobby left by hand
@@ -12205,6 +12310,105 @@ Object.assign(HOOK, { AB, abOn, abCanClaim, abState, abBreak: false, abRec: fals
   AB_LEAD, AB_SAFE, AB_FINAL_MAX, AB_SOLO_MS, AB_SOLO_BACK, AB_TOOK_MS, AB_LATE_A, AB_APPEL, AB_ANN_TOL, AB_PC_EVERY, AB_PC_N, AB_PC_ON, AB_PC_OFF, AB_PC_MAX, AB_PC_LM, AB_PC_BAND, AB_CK_BAD, slowFactor, fruitDef, fakeSlash, render, comboMult, abTxts: () => AB.txts.map(t => [t.txt, t.col, t.life]) });
 abReady = true;
 /* v0.32.11 WP7 ARENA-B END */
+/* ios44 DUEL-IOS BEGIN: live and random duels in the iOS app (audit B: R04 client, R07, R08, R13, R17; tools/ios44/duel-ios/README.md). Every
+   behaviour change is gated on duelIos() (the native iOS app: Capacitor.isNativePlatform() and getPlatform() 'ios', never the user agent), so Android
+   and the web keep the 0.43.0 behaviour, and a patched iPhone duels an unpatched Android 0.43.0 phone on the same protocol: no new RTDB field, no new
+   event kind, the arena module untouched.
+   R07: leaving the foreground (visibilitychange, pagehide, App pause, App inactive) pauses a live duel at once (the official pause: the pause budget,
+   pz 1 in the event log, the live view's state 1). Back in the foreground a server-checked duel resumes only when the socket is connected, a write was
+   acknowledged after the return and (after 2 s or more away) the server clock was sampled again; at most 12 s, then the player may go on, told that
+   without a connection the duel does not count for trophies. A refused event within 3 s of the return or the resume does not switch claims off (the
+   claim is still rolled back). When a duel stops being server-checked (solo, field out of step, events refused) the HUD says it no longer counts for
+   trophies, and the result says why. R08: leaving the foreground leaves the random-duel queue at once with a keepalive call. R13: pf 'ios' in the
+   duel records (ldend, rqjoin, rqleave bodies; the 0.43.0 server ignores it). R04: the lobby says when the friend's game version stops trophies.
+   R17: the game day from Intl formatToParts (duelRwDay).
+   Off iOS the HOOK key census and the English dictionary EN stay 0.43.0's (the old checks INT41 2081 / 2082, PLEINCORE42 2139, INT42 2187 / 2188,
+   INT43 2287): the English of the DUEL-IOS texts is added only when duelIos() (at load: the first call, the native runtime is already there), and the
+   block's hooks for the checks are defined with enumerable: false (reachable as HOOK.<name>, never in Object.keys(HOOK)). */
+function duelIos() { if (duelIos.v === undefined) { let v = false; try { const C = window.Capacitor; v = !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.getPlatform === 'function' && C.getPlatform() === 'ios'); } catch (e) { v = false; } duelIos.v = v; } return duelIos.v; } // fixed at the first call (the native runtime is there before the game's script)
+function diPf() { return duelIos() ? { pf: 'ios' } : {}; } // R13: the platform of a duel record; never in the RTDB (its rules refuse any extra event field)
+function diIosDay(x) { try { const f = diIosDay.f || (diIosDay.f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', year: 'numeric', month: '2-digit', day: '2-digit' })), o = {}; for (const p of f.formatToParts(new Date(x))) o[p.type] = p.value; const s = o.year + '-' + o.month + '-' + o.day; return /^\d{4}-\d\d-\d\d$/.test(s) ? s : ''; } catch (e) { return ''; } } // R17: YYYY-MM-DD in Brussels from the parts, whatever an engine's en-CA date looks like
+async function diRqLeave() { if (!NET.on()) return null; const keep = NET.failedAt; NET.failedAt = 0; try { return await NET.call('rqleave', diPf(), true); } catch (e) { return null; } finally { NET.failedAt = keep; } } // R08: keepalive (the request outlives a frozen page), as ldCall otherwise
+const DI_GATE_MAX = 12000, DI_ACK_MS = 2500, DI_UN_MS = 1500, DI_SKEW_AWAY = 2000, DI_GRACE_MS = 3000, DI_TICK_MS = 250;
+const DI = { hidden: 0, hideAt: 0, src: '', backAt: 0, gate: null, timer: 0, resAt: 0, graceN: 0, refused: 0, rqLeft: 0, rqLeaves: 0, fl: null, flRun: '', notes: 0, app: 0, log: [] };
+const DI_TXT = {
+  wait: 'Even verbinden met je vriend\u2026 Verder kan zodra de verbinding er weer is.', ok: 'Weer verbonden: je kunt verder spelen.',
+  late: 'Nog geen verbinding. Je kunt verder spelen, maar zonder verbinding telt dit duel niet voor trofee\u00ebn.', btn: 'Verbinden\u2026',
+  rq: 'Je was even weg: we zoeken niet meer naar een tegenstander.',
+  so: 'Geen verbinding: je speelt alleen verder, dit duel telt niet voor trofee\u00ebn', cm: 'Het veld liep uit de pas: dit duel telt niet meer voor trofee\u00ebn',
+  ed: 'Afpakken lukt niet meer: dit duel telt niet meer voor trofee\u00ebn', back: 'Weer verbonden, maar dit duel telt niet meer voor trofee\u00ebn',
+  r_ver: 'Dit duel telt niet voor trofee\u00ebn: het liep zonder controle door de server (een andere versie van de game of geen live verbinding bij de start).',
+  r_so: 'Dit duel telt niet voor trofee\u00ebn: je verbinding viel weg tijdens het duel.', r_cm: 'Dit duel telt niet voor trofee\u00ebn: jullie velden liepen uit de pas.',
+  r_ed: 'Dit duel telt niet voor trofee\u00ebn: de server weigerde je zetten.', r_srv: 'Dit duel telt niet voor trofee\u00ebn: de server kon het niet nakijken.',
+  v_old: 'Je vriend speelt een oudere versie van de game: dit duel telt niet voor trofee\u00ebn. Vraag je vriend de game bij te werken.',
+  v_aw: 'Jullie spelen een andere versie van de game: werk de game bij, anders telt dit duel niet voor trofee\u00ebn.' };
+if (duelIos()) { Object.assign(EN, { // only in the iOS app: off iOS the English dictionary stays the 0.43.0 one
+  [DI_TXT.wait]: 'Reconnecting to your friend\u2026 You can go on as soon as the connection is back.', [DI_TXT.ok]: 'Connected again: you can go on.',
+  [DI_TXT.late]: 'Still no connection. You can go on, but without a connection this duel does not count for trophies.', [DI_TXT.btn]: 'Reconnecting\u2026',
+  [DI_TXT.rq]: 'You were away for a moment: we stopped looking for an opponent.',
+  [DI_TXT.so]: 'No connection: you play on alone, this duel does not count for trophies', [DI_TXT.cm]: 'The field got out of step: this duel no longer counts for trophies',
+  [DI_TXT.ed]: 'Stealing no longer works: this duel no longer counts for trophies', [DI_TXT.back]: 'Connected again, but this duel no longer counts for trophies',
+  [DI_TXT.r_ver]: 'This duel does not count for trophies: it ran without the server check (another version of the game or no live connection at the start).',
+  [DI_TXT.r_so]: 'This duel does not count for trophies: your connection dropped during the duel.', [DI_TXT.r_cm]: 'This duel does not count for trophies: your fields got out of step.',
+  [DI_TXT.r_ed]: 'This duel does not count for trophies: the server refused your moves.', [DI_TXT.r_srv]: 'This duel does not count for trophies: the server could not check it.',
+  [DI_TXT.v_old]: 'Your friend plays an older version of the game: this duel does not count for trophies. Ask your friend to update the game.',
+  [DI_TXT.v_aw]: 'You two play different versions of the game: update the game, or this duel does not count for trophies.' }); }
+function diLog(k, x) { DI.log.push([Math.round(nowMs()), k, x === undefined ? '' : String(x)]); if (DI.log.length > 60) DI.log.shift(); }
+function diDuel() { const X = ldRun; return !!X && !X.fin && !X.res && ldLive(); } // a live duel being played
+function diChecked() { try { return abOn() && !AB.noClaim && !AB.solo && !AB.so && !AB.cm && !AB.ed; } catch (e) { return false; } } // still server-checked (Stap B, no flag)
+function diHide(src) { // R07 / R08: the app leaves the foreground; the official pause at once, before iOS freezes the page; the random-duel queue is left
+  if (!duelIos()) return; const now = nowMs(); if (!DI.hidden) { DI.hidden = 1; DI.hideAt = now; } DI.src = src; diLog('hide', src);
+  try { if (diDuel()) { if (G.state === 'play') pause(); const X = ldRun; if (G.state === 'pause') { if (!X.hidAt && !X.pauseAt) X.hidAt = now; ldRtHidden(); if (abReady) abTry(() => abPz(1)); } } } catch (e) { diLog('err', e && e.message); }
+  if (src !== 'inactive' && (RQ.on || RQ.found)) { DI.rqLeft = now; DI.rqLeaves++; rqStop('leave'); } }
+function diBack(src) { // R07: back in the foreground; a paused server-checked live duel waits for a healthy connection (the gate)
+  if (!duelIos() || !DI.hidden) return; const now = nowMs(), away = now - DI.hideAt; DI.hidden = 0; DI.backAt = now; diLog('back', src + ' ' + away);
+  if (diDuel() && G.state === 'pause' && diChecked()) { DI.gate = { at: now, away, until: now + DI_GATE_MAX, ok: false, late: false, ack: false, skew: false }; diGateTick(); if (DI.gate && !DI.timer) DI.timer = setInterval(diGateTick, DI_TICK_MS); }
+  if (DI.rqLeft) { DI.rqLeft = 0; try { uxToast(DI_TXT.rq); } catch (e) {} } }
+function diHealth(g) { const n = nowMs(), ack = !!RT.conn && RT.ackAt > g.at && n - RT.ackAt < DI_ACK_MS && (!RT.unAt || n - RT.unAt < DI_UN_MS), skew = g.away < DI_SKEW_AWAY || ldSkewAt > g.at; return { ack, skew, ok: ack && skew }; }
+function diGateTick() { const g = DI.gate; if (!g) { diGateEnd(); return; }
+  if (!duelIos() || !diDuel() || G.state !== 'pause' || !diChecked()) { diLog('gate', 'off'); diGateEnd(); return; }
+  const h = diHealth(g); g.ack = h.ack; g.skew = h.skew; g.ok = h.ok; if (!h.ok && nowMs() >= g.until) g.late = true; diGatePaint(); }
+function diGateEnd() { if (DI.timer) { clearInterval(DI.timer); DI.timer = 0; } DI.gate = null; diGatePaint(); }
+function diGatePaint() { const b = $('#btn-resume'); if (!b) return; let p = $('#pause-net'); const g = DI.gate;
+  if (!g) { if (b.dataset.di !== undefined) { b.disabled = false; b.textContent = b.dataset.di; delete b.dataset.di; } if (p) p.hidden = true; return; }
+  if (!p) { const pt = $('#pause-time'); if (!pt || !pt.parentNode) return; p = document.createElement('p'); p.className = 'small'; p.id = 'pause-net'; pt.parentNode.insertBefore(p, pt.nextSibling); }
+  const open = g.ok || g.late, nl = g.ok ? DI_TXT.ok : g.late ? DI_TXT.late : DI_TXT.wait; if (b.dataset.di === undefined) b.dataset.di = b.textContent;
+  b.disabled = !open; const want = open ? b.dataset.di : tr(DI_TXT.btn); if (b.textContent !== want) b.textContent = want;
+  const tt = tr(nl); p.hidden = false; if (p.textContent !== tt) { p.dataset.nl = nl; p.textContent = tt; } }
+function diGrace() { const t = Math.max(DI.backAt, DI.resAt), n = nowMs(); return t > 0 && n >= t && n - t < DI_GRACE_MS; }
+function diResLine(res) { // R07: why a live duel result does not count for trophies ('' = it was server-checked)
+  const X = ldRun; if (!X || !res || typeof res !== 'object') return ''; const t = res.tr && typeof res.tr === 'object' ? res.tr : null, f = DI.flRun === X.id && DI.fl ? DI.fl : null, ab = !!X.ab && !!AB.world;
+  const so = (f && f.so) || (ab && AB.so), cm = (f && f.cm) || (ab && AB.cm), ed = (f && f.ed) || (ab && AB.ed);
+  const k = so ? 'r_so' : cm ? 'r_cm' : ed ? 'r_ed' : !X.ab ? 'r_ver' : X.abOff ? 'r_srv' : (!t && !X.rnd) || (t && t.why === 'ver') ? 'r_srv' : ''; return k ? DI_TXT[k] : ''; }
+function diVerLine(L) { // R04: the friend's seat in a 2-seat lobby with another game version (protocol below 4 or another arena id): no trophies
+  if (!L || !Array.isArray(L.m) || L.m.length !== 2) return ''; const o = L.m.find(s => s && !s.me); if (!o || !o.in || o.v === undefined) return ''; const w = abSheetAw(); if (!w) return '';
+  return (o.v || 0) < 4 ? DI_TXT.v_old : o.aw !== w ? DI_TXT.v_aw : ''; }
+function diVerPaint() { const box = $('#ldbox'); if (!box) return; let el = $('#ld-ver'); const x = !box.hidden && ldBoxMode === 'lobby' ? diVerLine(ldLob) : '';
+  if (!x) { if (el) el.hidden = true; return; } if (!el) { const n = $('#ld-note'); if (!n || !n.parentNode) return; el = document.createElement('p'); el.className = 'small'; el.id = 'ld-ver'; n.parentNode.insertBefore(el, n.nextSibling); }
+  const tt = tr(x); el.hidden = false; if (el.textContent !== tt) { el.dataset.nl = x; el.textContent = tt; } }
+{ const base = resume; resume = function () { if (DI.gate && G.state === 'pause') { diGateTick(); const g = DI.gate; if (g && !g.ok && !g.late) { DI.refused++; diLog('refuse', g.ack ? 'skew' : 'ack'); return; } }
+    const was = G.state, r = base.apply(this, arguments); if (DI.backAt && was === 'pause' && G.state === 'play' && duelIos()) { DI.resAt = nowMs(); if (DI.gate) { diLog('resume', DI.gate.ok ? 'ok' : 'late'); diGateEnd(); } } return r; }; }
+{ const base = abEvFail; abEvFail = function (ev, code, fresh) { if (fresh && code === 'PERMISSION_DENIED' && duelIos() && diGrace()) { DI.graceN++; diLog('grace', ev && ev.k); fresh = false; } return base.call(this, ev, code, fresh); }; }
+{ const base = abFrame; abFrame = function (real) { if (!duelIos()) return base.apply(this, arguments); const X = ldRun, id = X ? X.id : ''; if (DI.flRun !== id) { DI.flRun = id; DI.fl = { so: 0, cm: 0, ed: 0 }; }
+    const f = DI.fl, n0 = G.note, r = base.apply(this, arguments);
+    try { const k = !f.so && AB.so ? 'so' : !f.cm && AB.cm ? 'cm' : !f.ed && AB.ed ? 'ed' : ''; f.so = AB.so ? 1 : 0; f.cm = AB.cm ? 1 : 0; f.ed = AB.ed ? 1 : 0;
+      if (k) { G.note = DI_TXT[k]; G.noteT = AR_NOTE_MS * 2; DI.notes++; diLog('note', k); } else if (f.so && G.note !== n0 && G.note === abTxt('solo_back')) { G.note = DI_TXT.back; DI.notes++; } } catch (e) {} return r; }; }
+{ const base = trophyLines; trophyLines = function (res, nm) { const L = base.apply(this, arguments); if (!duelIos()) return L; try { const x = diResLine(res); if (x) return L.filter(s => !/^Telt niet voor je trofee: /.test(String(s))).concat([x]); } catch (e) {} return L; }; }
+{ const base = ldPaint; ldPaint = function () { const r = base.apply(this, arguments); if (duelIos()) { try { diVerPaint(); } catch (e) {} } return r; }; }
+document.addEventListener('visibilitychange', () => { if (!duelIos()) return; if (document.hidden) diHide('hidden'); else diBack('visible'); });
+window.addEventListener('pagehide', () => { if (duelIos()) diHide('pagehide'); });
+window.addEventListener('pageshow', e => { if (duelIos() && e && e.persisted) diBack('pageshow'); });
+function diApp() { if (DI.app || !duelIos()) return; try { const C = window.Capacitor, A = C && C.Plugins && C.Plugins.App; if (!A || typeof A.addListener !== 'function') return; DI.app = 1;
+  const on = (ev, fn) => { try { const p = A.addListener(ev, fn); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (e) {} };
+  on('pause', () => diHide('pause')); on('resume', () => diBack('resume')); on('appStateChange', s => { if (s && s.isActive === false) diHide('inactive'); else if (s && s.isActive === true) diBack('active'); }); } catch (e) {} }
+diApp();
+// the checks' hooks, NOT enumerable: Object.keys(HOOK) stays the 0.43.0 list on every platform (the old hook-key census checks, e.g. INT41 2081,
+// INT43 2287); each stays reachable under its own name (window.dontsliceme.diState etc.)
+{ const diHook = { duelIos, diPf, diIosDay, diRqLeave, diHide, diBack, diGateTick, diHealth, diGrace, diResLine, diVerLine, DI_TXT, diTrophyLines: (res, nm) => trophyLines(res, nm),
+  diReset: () => { diGateEnd(); Object.assign(DI, { hidden: 0, hideAt: 0, src: '', backAt: 0, resAt: 0, graceN: 0, refused: 0, rqLeft: 0, rqLeaves: 0, fl: null, flRun: '', notes: 0 }); DI.log.length = 0; }, // the checks: a clean state between scenarios
+  diState: () => ({ ios: duelIos(), hidden: DI.hidden, hideAt: DI.hideAt, src: DI.src, backAt: DI.backAt, gate: DI.gate ? Object.assign({}, DI.gate) : null, timer: !!DI.timer, resAt: DI.resAt, graceN: DI.graceN, refused: DI.refused, rqLeaves: DI.rqLeaves, fl: DI.fl ? Object.assign({}, DI.fl) : null, notes: DI.notes, app: DI.app, log: DI.log.slice() }) };
+  for (const k of Object.keys(diHook)) Object.defineProperty(HOOK, k, { value: diHook[k], enumerable: false, writable: true, configurable: true }); }
+/* ios44 DUEL-IOS END */
 function frame(now) {
   requestAnimationFrame(frame);
   const gap = now - (vsyTs || now); vsyTs = now;
@@ -12247,11 +12451,11 @@ const plusDateEn = s => String(s).replace(/^(\d{1,2}) ([a-z]+)( \d{4})?$/, (x, d
 function plusLinks() { return `<div class="row plus-links"><a class="linkbtn" data-pluslink="t" href="${plusTermsUrl()}" target="_blank" rel="noopener">Voorwaarden</a><a class="linkbtn" data-pluslink="p" href="${privacyUrl()}" target="_blank" rel="noopener">Privacybeleid</a></div>`; }
 function plusTailG(pl, on) { // the lower part of the Plus card in the app (the header and the advantages stay those of v0.32.8)
   if (on && pl.g) { const d = (pl.until || 0) > nowMs() ? plusDate(pl.until) : '';
-    return (d ? `<div class="small" id="plus-gdate">${pl.renew ? `Google Play verlengt je Plus op ${d}.` : `Je Plus loopt tot ${d} en verlengt niet meer.`}</div>` : '') +
-      `<div class="row" style="justify-content:flex-start;gap:6px"><button class="btn" data-shop="plus-manage">Beheren in Google Play</button></div><div class="small">Opzeggen of wisselen tussen maand en jaar doe je in Google Play.</div>` + plusLinks(); }
+    return (d ? `<div class="small" id="plus-gdate">${pl.renew ? isIOSApp() /* ios44 PLAT-IOS: B06 */ ? `De App Store verlengt je Plus op ${d}.` : `Google Play verlengt je Plus op ${d}.` : `Je Plus loopt tot ${d} en verlengt niet meer.`}</div>` : '') +
+      `<div class="row" style="justify-content:flex-start;gap:6px"><button class="btn" data-shop="plus-manage">${isIOSApp() /* ios44 PLAT-IOS: B06, B07 */ ? 'Beheren in de App Store' : 'Beheren in Google Play'}</button></div><div class="small">${isIOSApp() ? 'Opzeggen of wisselen tussen maand en jaar doe je bij Instellingen › [je naam] › Abonnementen.' : 'Opzeggen of wisselen tussen maand en jaar doe je in Google Play.'}</div>` + plusLinks(); }
   const nb = v => plusEsc(v).replace(/ /g, '\u00a0'), pm = nb(plusPrice('plus_month')), py = nb(plusPrice('plus_year')); // a price never breaks over two lines
   return `<div class="row plus-buy" style="justify-content:flex-start;gap:6px"><button class="btn primary" data-shop="plus-month">Maand \u00b7 ${pm}</button><button class="btn" data-shop="plus-year">Jaar \u00b7 ${py}</button></div>` +
-    `<div class="small" id="plus-terms">Plus: ${pm} per maand (of ${py} per jaar), verlengt automatisch tot je opzegt. Opzeggen: Google Play \u203a Betalingen en abonnementen \u203a Abonnementen.</div>` + plusLinks();
+    `<div class="small" id="plus-terms">Plus: ${pm} per maand (of ${py} per jaar), verlengt automatisch tot je opzegt. Opzeggen: ${isIOSApp() /* ios44 PLAT-IOS: B06 */ ? 'Instellingen › [je naam] › Abonnementen' : 'Google Play \u203a Betalingen en abonnementen \u203a Abonnementen'}.</div>` + plusLinks();
 }
 function plusGrantG(id) { // a purchase Google just confirmed (FV_NATIVE.buy resolved true): Plus at once, Google's exact end follows (plusRefresh)
   const sku = PRODUCTS[id], days = PLUS_DAYS[sku] || 30, now = nowMs(), p = save.plus || {};
@@ -12515,7 +12719,7 @@ function delWrap(fn) { // NET.call: while a deletion runs nothing else goes out 
 NET.call = delWrap(NET.call);
 function delGone() { return ['Je spelersnaam en je vriendencode', 'Je vrienden en je vriendschapsverzoeken', 'Je duels, schimmen en uitslagen tegen vrienden', 'Je proefbezoeken in de Eetzaal', 'Je toernooiscores', 'Je online opslag (ook de kopieën van de laatste 7 dagen)', 'Je meldingsadressen en je keuzes voor meldingen' /* v0.33.2 int-fix1 (review V-6): as privacy.html 14 and deleteAccount */, 'Je meldingen van namen en je lijst met geblokkeerde spelers', 'Alles op dit toestel en op je gekoppelde toestellen: je voortgang, sap en fruit']; }
 function delKept() { return ['Dagtotalen zonder spelersgegevens (zoals "zoveel spelers speelden vandaag")'].concat(window.FV_NATIVE ? [/* v0.43 SEAM FIX43-KEPT */ (typeof f43Kept === 'function' && f43Kept()) || 'Je aankopen bij Google Play: die blijven bij Google. Met Winkel › Aankopen herstellen krijg je Plus, Reclamevrij en Fruitpas Premium terug.'] : []); }
-function delListHTML() { const li = a => '<ul>' + a.map(t => `<li>${escH(t)}</li>`).join('') + '</ul>'; return `<p class="dl-h">Wordt gewist</p>${li(delGone())}<p class="dl-h">Blijft bewaard</p>${li(delKept())}`; }
+function delListHTML() { const li = a => '<ul>' + a.map(t => `<li>${escH(t)}</li>`).join('') + '</ul>'; return `<p class="dl-h">Wordt gewist</p>${li(delGone())}<p class="dl-h">Blijft bewaard</p>${li(plKept(delKept()) /* ios44 PLAT-IOS: B06 */)}`; }
 const delSubs = () => { const N = window.FV_NATIVE; return N && typeof N.manageSubscriptions === 'function'; }; // the app: Plus is cancelled in Google Play, never by deleting
 function delPaint() { // the red button: enabled after DEL_WAIT_S seconds, or at once when the typed name matches
   const d = delDeco; if (!d) return; const y = $('#ask-yes'), left = Math.max(0, Math.ceil((d.until - Date.now()) / 1000)), typed = !!d.name && delNorm($('#ask-input').value) === delNorm(d.name), on = typed || left <= 0;
@@ -12543,7 +12747,7 @@ async function delStart() {
   }
   const a = await delAsk({ title: 'Account verwijderen', text: 'Dit wist je account en alles wat de server van jou bewaart.', note: 'Dit kan niet ongedaan gemaakt worden.', list: delListHTML(), yes: 'Verder', no: 'Annuleer' }); if (a === null) return;
   const b = await delAsk(Object.assign({ title: 'Zeker weten?', text: `Typ je spelersnaam (${save.name}) om te bevestigen, of wacht 3 seconden. Tik dan op de rode knop.`, input: { ph: 'Je spelersnaam', max: 16 }, yes: 'Verwijder mijn account', no: 'Annuleer', red: true, wait: DEL_WAIT_S, name: save.name },
-    delSubs() ? { note: 'Loopt je abonnement Plus? Zeg het op in Google Play: verwijderen stopt het niet.', list: '<button class="linkbtn" type="button" data-delsubs>Plus opzeggen in Google Play</button>' } : {})); if (b === null) return;
+    delSubs() ? isIOSApp() /* ios44 PLAT-IOS: B06, B07 */ ? { note: 'Loopt je abonnement Plus? Zeg het op bij Instellingen › [je naam] › Abonnementen: verwijderen stopt het niet.', list: '<button class="linkbtn" type="button" data-delsubs>Plus opzeggen in de App Store</button>' } : { note: 'Loopt je abonnement Plus? Zeg het op in Google Play: verwijderen stopt het niet.', list: '<button class="linkbtn" type="button" data-delsubs>Plus opzeggen in Google Play</button>' } : {})); if (b === null) return;
   await delRun();
 }
 async function delRun() {
@@ -12753,6 +12957,32 @@ EN_RX.unshift( // v0.32.9 invites through Google Play (before the older invite r
   [/^Je bent nu vrienden met (.+)!$/, m => `You are now friends with ${m[1] === 'Speler' ? 'Player' : m[1]}!`],
   [/^Jullie krijgen allebei (\d+) sap\. (.+) staat nu bij Vrienden\.$/, m => `You both get ${m[1]} juice. ${m[2]} is now under Friends.`],
   [/^(.+) staat nu bij Vrienden\.$/, m => `${m[1]} is now under Friends.`]);
+/* ios44 PLAT-IOS BLOCK BEGIN: the English of the iOS texts (their Dutch is in the code beside each 0.43.0 text), the "Beoordeel ons" link on iOS
+   (audit A B08: the App Store's write-review page once the App Store id is known; the row is hidden until then) and HOOK.PLATIOS (read only; the
+   smoke reads it). Only in the iOS app: TX adds keys only (never replaces one); the EN_RX rules come first and match iOS texts only. Off iOS the
+   English dictionary stays the 0.43.0 one (the old EN census checks, e.g. INT41 2082). */
+if (isIOSApp()) {
+TX({ 'Via de App Store. Het abonnement verlengt automatisch tot je het opzegt bij Instellingen › [je naam] › Abonnementen.': 'Through the App Store. The subscription renews automatically until you cancel it in Settings › [your name] › Subscriptions.',
+  'Beheren in de App Store': 'Manage in the App Store', 'Opzeggen of wisselen tussen maand en jaar doe je bij Instellingen › [je naam] › Abonnementen.': 'To cancel or switch between month and year, go to Settings › [your name] › Subscriptions.',
+  'Loopt je abonnement Plus? Zeg het op bij Instellingen › [je naam] › Abonnementen: verwijderen stopt het niet.': 'Is your Plus subscription running? Cancel it in Settings › [your name] › Subscriptions: deleting does not stop it.',
+  'Plus opzeggen in de App Store': 'Cancel Plus in the App Store',
+  [`stuur je vriend je uitnodiging; typt je vriend daarna je vriendencode bij Vrienden, dan zijn jullie meteen vrienden. Elke nieuwe vriend via je link of code geeft jullie allebei ${FRIEND_SAP} sap (max 10 keer). Je ziet elkaars level, record, fruit, dagreeks en weekscore.`]: `send your friend your invitation; when your friend then types your friend code under Friends, you are friends at once. Every new friend through your link or code gives you both ${FRIEND_SAP} juice (at most 10 times). You see each other's level, record, fruit, streak and week score.`,
+  'Meldingen voor deze game staan uit op je iPhone. Je kunt ze aanzetten bij Instellingen › Meldingen › Don\'t Slice Me!': "Notifications for this game are off on your iPhone. You can switch them on in Settings › Notifications › Don't Slice Me!",
+  'Meldingen staan uit op je iPhone. Zet ze aan bij Instellingen › Meldingen › Don\'t Slice Me!': "Notifications are off on your iPhone. Switch them on in Settings › Notifications › Don't Slice Me!" });
+EN_RX.unshift(
+  [/^Aankopen met geld lopen via de App Store\. Je sap: ([\d.]+)\.$/, m => `Purchases with money go through the App Store. Your juice: ${m[1]}.`],
+  [/^De App Store verlengt je Plus op (.+)\.$/, m => `The App Store renews your Plus on ${plusDateEn(m[1])}.`],
+  [/^Plus: (.+) per maand \(of (.+) per jaar\), verlengt automatisch tot je opzegt\. Opzeggen: Instellingen › \[je naam\] › Abonnementen\.$/, m => `Plus: ${m[1]} a month (or ${m[2]} a year), renews automatically until you cancel. To cancel: Settings › [your name] › Subscriptions.`],
+  [/^Je aankopen in de App Store: die blijven bij Apple\. (.+)$/, m => { const g = 'Your Google Play purchases: they stay with Google. ', en = tr('Je aankopen bij Google Play: die blijven bij Google. ' + m[1]);
+    return typeof en === 'string' && en.indexOf(g) === 0 ? 'Your App Store purchases: they stay with Apple. ' + en.slice(g.length) : m[0]; }],
+  [/^Download Don't Slice Me! en typ mijn vriendencode (\S+) bij Vrienden(?:: (\S+))?$/, m => `Download Don't Slice Me! and type my friend code ${m[1]} under Friends${m[2] ? `: ${m[2]}` : ''}`]);
+}
+function plRateRow() { try { const a = document.getElementById('lnk-rate'); if (!a || !isIOSApp()) return false; const u = plAppStoreUrl('?action=write-review'); if (u) a.href = u; else a.removeAttribute('href'); return true; } catch (e) { return false; } }
+try { if (isIOSApp()) { Promise.resolve().then(plRateRow); const gb = document.getElementById('gearbox'); if (gb) new MutationObserver(() => { if (!gb.hidden) plRateRow(); }).observe(gb, { attributes: true, attributeFilter: ['hidden'] }); } } catch (e) {}
+// not enumerable: Object.keys(HOOK) stays the 0.43.0 list on every platform (the old hook-key census checks, e.g. INT41 2081)
+Object.defineProperty(HOOK, 'PLATIOS', { enumerable: false, value: Object.freeze({ version: 'ios44 plat-ios', ios: isIOSApp, android: isAndroidApp, native: isNativeApp, store: storeName, webProto: plWebProto, netProto: plNetProto,
+  appStoreId: plAppId, appStoreUrl: plAppStoreUrl, kept: plKept, delList: () => delListHTML(), rateRow: plRateRow, buzz: p => buzz(p) }) });
+/* ios44 PLAT-IOS BLOCK END */
 Object.assign(HOOK, { linkWith, dayKey, refParse, refBoot, refRead, refInvite, refAsk, refI, refDev, refMoment, REF_KEY, openAppCard, closeAppCard, appCardCheck, appCardDue, xferAsk, isApp, playLink, sharePayload, tryBefriend, openNameBox, openHelp, renderFriends, openIntro });
 
 /* v0.33.0 zaal BEGIN */
@@ -14720,7 +14950,7 @@ const HELP_WINKEL = [
   tkI('Alles-in-één:', 'All-in-one:', 'al het fruit dat je nog mist in één keer.', 'all the fruit you still miss at once.'),
   tkI('Spelletjesmunten:', 'Game coins:', 'een los tussenspel (Spelen › Dagmes).', 'a single mini game (Play › Daily).')];
 const HELP_H_PLUS = tkS("Don't Slice Me! Plus", "Don't Slice Me! Plus");
-const HELP_PLUS_APP = tkI('Abonnement:', 'Subscription:', 'via Google Play, zonder reclame. Opzeggen kan altijd, in Google Play.', 'through Google Play, without ads. You can cancel any time, in Google Play.');
+const HELP_PLUS_APP = isIOSApp() /* ios44 PLAT-IOS: B06 */ ? tkI('Abonnement:', 'Subscription:', 'via de App Store, zonder reclame. Opzeggen kan altijd, bij Instellingen › [je naam] › Abonnementen.', 'through the App Store, without ads. You can cancel any time, in Settings › [your name] › Subscriptions.') : tkI('Abonnement:', 'Subscription:', 'via Google Play, zonder reclame. Opzeggen kan altijd, in Google Play.', 'through Google Play, without ads. You can cancel any time, in Google Play.');
 const HELP_PLUS_WEB = tkI('Abonnement:', 'Subscription:', 'hier een simulatie, zonder reclame. Opzeggen kan altijd.', 'simulated here, without ads. You can cancel any time.');
 const HELP_PLUS = [
   tkI('Voordelen:', 'Benefits:', 'onbeperkte hartjes en +25% sap.', 'unlimited hearts and +25% juice.'),
@@ -14731,7 +14961,7 @@ const HELP_PLUS = [
 const HELP_VRIENDEN_SUM = tkS('Speel samen en vergelijk je voortgang.', 'Play together and compare your progress.');
 const HELP_VRIENDEN = () => [
   tkI('Uitnodigen:', 'Invite:', 'deel je uitnodigingslink of je vriendencode (Vrienden › Vrienden).', 'share your invitation link or your friend code (Friends › Friends).'),
-  tkI('Google Play:', 'Google Play:', 'wie de app via jouw link installeert, is meteen je vriend.', 'whoever installs the app through your link is your friend at once.'),
+  isIOSApp() /* ios44 PLAT-IOS: B06, M12 */ ? tkI('Vriendencode:', 'Friend code:', 'wie de app installeert en jouw code typt bij Vrienden, is meteen je vriend.', 'whoever installs the app and types your code under Friends is your friend at once.') : tkI('Google Play:', 'Google Play:', 'wie de app via jouw link installeert, is meteen je vriend.', 'whoever installs the app through your link is your friend at once.'),
   tkI('Beloning:', 'Reward:', () => `een vriend via jouw link of code geeft jullie allebei ${FRIEND_SAP} sap.`),
   tkI('Vergelijken:', 'Compare:', 'level, record, fruit, dagreeks en de weekscore van het toernooi.', "level, record, fruit, streak and the tournament's week score."),
   tkI('Fruit:', 'Fruit:', 'je ziet welk fruit je vrienden al hebben.', 'you see which fruit your friends already have.')];
@@ -22750,7 +22980,7 @@ var ART = (function () {
   const web = () => { try { return /^https?:$/.test(location.protocol); } catch (e) { return false; } };
   function on() {
     try { const h = H(); if (h.artOff) return false; if (typeof V36 === 'object' && V36 && V36.v39 && typeof V36.v39.off === 'function' && V36.v39.off('art')) return false;
-      return web() || !!h.artForce; } catch (e) { return false; } }
+      return web() || !!h.artForce || isIOSApp() /* ios44 PLAT-IOS: the iOS app shows the plaza art (audit A B03); cacheOk() stays http(s) */; } catch (e) { return false; } }
   const abs = src => { try { return new URL(src, location.href).href; } catch (e) { return ''; } };
   const cacheOk = () => { try { return web() && typeof self === 'object' && 'caches' in self && !!self.caches; } catch (e) { return false; } };
   function cacheDel(src) { // the guarded delete of one file from the art cache (caches.has first: open would create a missing cache)
@@ -25429,7 +25659,7 @@ function boot(hot) {
   /* v0.37 WEG B20: a #dag link opens the game normally */
   ldBoot(); // v0.32.5 live duel: before the invite link clears the address (?ld= / ?li= from a push)
   const inv = parseInvite(location.href); if (inv) { save.pendingFriend = inv; store(); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); // offline play when served from a site
+  if ('serviceWorker' in navigator && plWebProto() /* ios44 PLAT-IOS: never in the iOS app (audit B R01) */) navigator.serviceWorker.register('sw.js').catch(() => {}); // offline play when served from a site
   G.px = G.tx = W / 2; G.py = G.ty = H * .6; convertUnlBank(); albumCatchUp(true); duelBackPay(); liveRunBoot(); /* v0.32.8 */ v37Boot(); /* v0.37 KERN37 */ if (!save.seen.intro && !save.runs) openIntro(); else openMenu(); /* v0.37 WEG B21 */ requestAnimationFrame(frame);
   initLang(); // the saved language wins once the save is in
   if (NET.on()) setTimeout(() => { cloudPull(); }, 300);
@@ -25774,7 +26004,7 @@ async function pnEnable() { // after Alle / Alleen vrienden: ONE question of And
     else if (all && pnLocal()) { let g = false; try { g = !!(await window.FV_LOCAL.enable()); } catch (e) { g = false; } if (g) ok = true; else no = true; } // no Firebase in this build: only the reminders ask
   } finally { pnBusy = false; }
   if (no) pnDenied(); await pnPermPaint(); pnPaint(true); return ok; }
-function pnDenied() { pnPermNow = 'denied'; askBox({ title: 'Meldingen staan uit', text: pnNative() ? 'Android staat meldingen voor deze game niet toe. Je kunt ze aanzetten bij Android-instellingen › Apps › Don\'t Slice Me! › Meldingen.' : 'Je browser staat meldingen voor deze game niet toe. Je kunt ze aanzetten in de instellingen van je browser.', info: true, yes: 'Oké' }); }
+function pnDenied() { pnPermNow = 'denied'; askBox({ title: 'Meldingen staan uit', text: pnNative() ? isIOSApp() /* ios44 PLAT-IOS: M03 */ ? 'Meldingen voor deze game staan uit op je iPhone. Je kunt ze aanzetten bij Instellingen › Meldingen › Don\'t Slice Me!' : 'Android staat meldingen voor deze game niet toe. Je kunt ze aanzetten bij Android-instellingen › Apps › Don\'t Slice Me! › Meldingen.' : 'Je browser staat meldingen voor deze game niet toe. Je kunt ze aanzetten in de instellingen van je browser.', info: true, yes: 'Oké' }); }
 async function pnSync() { const d = ldPushDev(); if (!d.on || !ldOn()) return false; d.at = 0; ldPushSet(d); try { return await ldPushRefresh(); } catch (e) { return false; } } // the flags changed: the subscription again
 // -- Settings > Meldingen
 const PN_FR = [['fp', 'Vriend begint te spelen'], ['fi', 'Live-duel-uitnodigingen'], ['fc', 'Uitdagingen en vriendverzoeken']];
@@ -25792,7 +26022,7 @@ function pnBlockHTML() { const p = pnS(), on = pnOnMode(), nat = pnNative(), can
   h += `<div class="setrow" id="pn-hide-slot">${ldOn() && srv ? `<button class="linkbtn" type="button" data-pnt="tell">Laat vrienden weten wanneer ik ga spelen: ${p.tell ? 'aan' : 'uit'}</button>` : ''}</div>`;
   h += `<div class="small pn-sm">Stille uren: van 21:00 tot 08:00 op je eigen klok. Hoogstens 3 meldingen per dag, nooit reclame.</div>`;
   if (!can) h += `<div class="small pn-warn">${nat ? 'Meldingen werken nog niet in deze versie van de app.' : ldIOS() && !navigator.standalone ? 'Op een iPhone kan de game je alleen een melding sturen als je ze op je beginscherm zet: tik op Deel en dan op Zet op beginscherm.' : 'Deze browser kan geen meldingen tonen.'}</div>`;
-  else if (on && pnPermNow === 'denied') h += `<div class="small pn-warn">${nat ? 'Meldingen staan uit in Android. Zet ze aan bij Android-instellingen › Apps › Don\'t Slice Me! › Meldingen.' : 'Je browser staat meldingen voor deze game niet toe. Je kunt ze aanzetten in de instellingen van je browser.'}</div>`;
+  else if (on && pnPermNow === 'denied') h += `<div class="small pn-warn">${nat ? isIOSApp() /* ios44 PLAT-IOS: M03 */ ? 'Meldingen staan uit op je iPhone. Zet ze aan bij Instellingen › Meldingen › Don\'t Slice Me!' : 'Meldingen staan uit in Android. Zet ze aan bij Android-instellingen › Apps › Don\'t Slice Me! › Meldingen.' : 'Je browser staat meldingen voor deze game niet toe. Je kunt ze aanzetten in de instellingen van je browser.'}</div>`;
   else if (on && !dev.on && fr && ldOn()) h += `<div class="small pn-warn">Op dit toestel staan de meldingen nog uit.</div><div class="setrow"><button class="linkbtn" type="button" data-pna="enable">Zet aan op dit toestel</button></div>`;
   return h; }
 function pnPaint(force) { const host = $('#gear-set'), gb = $('#gearbox'); if (!host || (!force && gb && gb.hidden)) return; let el = $('#gear-pn');

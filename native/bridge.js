@@ -30,10 +30,31 @@
     maxAdContentRating: 'General', /* v0.43 production D6 */  // no ads above the game's own rating (PEGI 3 / IARC 3+ / ESRB Everyone, confirmed 9 December 2026)
   };
   const REVENUECAT = { apiKey: 'goog_FJgTybHYfqFWbkGXAXfgEJleTju' }; // public SDK key of the Google Play app in RevenueCat (safe to ship; client-side only)
+  /* ios44 PLAT-IOS: the platform switch (audit A M09) and the iPhone app's store and ad set-up (B04, B05, M06; tools/ios44/plat-ios/README.md).
+     IOS_APP is written by tools/ios44/plat-ios/patch-plat-ios.py from plat-ios.json; Android keeps every 0.43.0 value above. A value that still
+     holds REPLACE is not used: no RevenueCat on iOS without its appl_ key, no ad request with an unset unit. adUnits: 'test' = Google's official
+     iOS test units (smoke builds), 'release' = the app's own iOS units, 'auto' = window.FV_IOS_ADMOB ('test' / 'release') when the native build
+     writes it, else Google's test units while ADMOB.testing is true (every test build) and the app's own units in production. Every iOS ad request
+     is non-personalised (npa: true) and the app never asks App Tracking Transparency (DECISIONS IOS-Q Q1a). */
+  const IOS = typeof C.getPlatform === 'function' && C.getPlatform() === 'ios', PF = IOS ? 'ios' : 'android'; // no getPlatform (an older stub): Android
+  const IOS_APP = {
+    appStoreId: '',                                         // App Store Connect > App Information > Apple ID ('' until the record exists)
+    revenueCatKey: 'appl_REPLACE_WITH_THE_REVENUECAT_IOS_PUBLIC_KEY', // public SDK key of the App Store app in RevenueCat
+    adUnits: 'auto',
+    test: { rewarded: 'ca-app-pub-3940256099942544/1712485313', interstitial: 'ca-app-pub-3940256099942544/4411468910' },
+    release: { appId: 'ca-app-pub-REPLACE~REPLACE', rewarded: 'ca-app-pub-REPLACE/REPLACE', interstitial: 'ca-app-pub-REPLACE/REPLACE' },
+  };
+  const iosSet = v => typeof v === 'string' && v.length > 0 && v.indexOf('REPLACE') < 0;
+  const IOS_ADS = !IOS ? '' : IOS_APP.adUnits === 'test' || IOS_APP.adUnits === 'release' ? IOS_APP.adUnits : window.FV_IOS_ADMOB === 'test' || window.FV_IOS_ADMOB === 'release' ? window.FV_IOS_ADMOB : ADMOB.testing ? 'test' : 'release';
+  const IOS_SUBS_URL = 'https://apps.apple.com/account/subscriptions'; // Apple's own subscription page (audit A B07); the App Store app opens it
+  const iosStoreUrl = () => /^[0-9]{6,12}$/.test(String(IOS_APP.appStoreId)) ? 'https://apps.apple.com/app/id' + IOS_APP.appStoreId : '';
+  if (IOS) { ADMOB.appId = IOS_APP.release.appId; ADMOB.rewarded = IOS_APP[IOS_ADS].rewarded; ADMOB.interstitial = IOS_APP[IOS_ADS].interstitial; REVENUECAT.apiKey = iosSet(IOS_APP.revenueCatKey) ? IOS_APP.revenueCatKey : ''; }
+  const iosAds = A => !A ? null : new Proxy(A, { get(t, k) { const f = t[k]; if (k !== 'prepareInterstitial' && k !== 'prepareRewardVideoAd') return typeof f === 'function' ? f.bind(t) : f;
+    return o => { const a = Object.assign({}, o || {}, { npa: true }); return iosSet(a.adId) ? f.call(t, a) : Promise.reject(new Error('no iOS ad unit set (tools/ios44/plat-ios/plat-ios.json)')); }; } });
   const SUBSCRIPTIONS = ['plus_month', 'plus_year'];          // everything else in PRODUCTS (index.html) is a one-time product
   const PLAY_PACKAGE = 'com.dontsliceme.app';
   const PLAY_URL = 'https://play.google.com/store/apps/details?id=' + PLAY_PACKAGE; // v0.32.9: shared links go to Google Play, never to the web address
-  const AdMob = P.AdMob || null, Purchases = P.Purchases || null;
+  const AdMob = IOS ? iosAds(P.AdMob || null) : P.AdMob || null, Purchases = IOS && !REVENUECAT.apiKey ? null : P.Purchases || null; /* ios44 PLAT-IOS: npa on every iOS ad request; no RevenueCat on iOS without its key */
   const EV = { reward: 'onRewardedVideoAdReward', rDismissed: 'onRewardedVideoAdDismissed', rFailShow: 'onRewardedVideoAdFailedToShow',
     iDismissed: 'interstitialAdDismissed', iFailShow: 'interstitialAdFailedToShow' };
 
@@ -90,7 +111,7 @@
   };
 
   window.FV_NATIVE = {
-    platform: 'android', adsTesting: ADMOB.testing,
+    platform: PF, store: IOS ? 'apple' : 'google', /* ios44 PLAT-IOS: M09 */ adsTesting: ADMOB.testing,
     // kind: 'rewarded' | 'interstitial'. Resolves true when the player may receive the reward (or the interstitial ended or was skipped).
     // v0.32.11 D12: opt { token, waitMs, canShow, onShow } from the game. The ad is shown only when it is ready within waitMs (interstitial
     // 4 s, reward video 10 s) and the game still waits for it (token not cancelled, canShow() true, the game's adCanShow() true): never over
@@ -164,14 +185,14 @@
     // Plus as Google Play sees it: { active, until (ms), product, willRenew }. The game should use this, not only its own clock.
     async plusStatus() { if (!iapReady) return null; try { const { customerInfo } = await Purchases.getCustomerInfo(); return plusFrom(customerInfo); } catch (e) { return null; } },
     // "Opzeggen": a Play subscription is cancelled in Google Play itself, never in the game.
-    manageSubscriptions(sku) { openExternal('https://play.google.com/store/account/subscriptions' + (sku ? `?sku=${encodeURIComponent(sku)}&package=${PLAY_PACKAGE}` : '')); return true; },
+    manageSubscriptions(sku) { if (IOS) { openExternal(IOS_SUBS_URL); return true; } /* ios44 PLAT-IOS: B07, sku ignored on iOS */ openExternal('https://play.google.com/store/account/subscriptions' + (sku ? `?sku=${encodeURIComponent(sku)}&package=${PLAY_PACKAGE}` : '')); return true; },
     openExternal,
     // v0.32.9: the Google Play install referrer: 'f=K7F4QX' when a friend's Play link installed the app, else null (no referrer, not
     // installed from Google Play, an app build without the plugin, or no answer twice in 5 s). Never throws. The game reads it once per
     // install at the first start (index.html refBoot). Plugin: @capawesome/capacitor-install-referrer (getInstallReferrer -> referrerUrl);
     // @capgo/capacitor-install-referrer (getReferrer -> referrer) has the same plugin name and works too.
     async installReferrer() {
-      const IR = P.InstallReferrer || null; if (!IR) return null;
+      const IR = IOS ? null /* ios44 PLAT-IOS: Android only (iOS has no install referrer) */ : P.InstallReferrer || null; if (!IR) return null;
       let alt = typeof IR.getInstallReferrer !== 'function'; const ask = () => !alt ? IR.getInstallReferrer() : typeof IR.getReferrer === 'function' ? IR.getReferrer() : Promise.resolve(null);
       for (let i = 0; i < 2; i++) {
         try {
@@ -198,7 +219,7 @@
   // ---- the share sheet: Android WebView has no navigator.share. Links to https://localhost (the app's own origin) become the Google Play page (v0.32.9).
   const Share = P.Share || null;
   if (Share && !navigator.share) {
-    const fix = s => typeof s === 'string' ? s.replace(/https?:\/\/localhost\/?/g, PLAY_URL) : s;
+    const fix = s => typeof s !== 'string' ? s : IOS ? s.replace(/(?:https?|capacitor):\/\/localhost\/?/g, iosStoreUrl()) /* ios44 PLAT-IOS: B09 */ : s.replace(/https?:\/\/localhost\/?/g, PLAY_URL);
     try {
       navigator.share = async data => { const d = data || {}; await Share.share({ title: fix(d.title), text: fix(d.text), url: fix(d.url), dialogTitle: fix(d.title) }); };
       navigator.canShare = () => true;
@@ -252,6 +273,7 @@
   const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   const has = n => { try { return !!(C.isPluginAvailable && C.isPluginAvailable(n)); } catch (e) { return false; } };
   const FCM_READY = window.FV_FCM_FILE === true; // written by copy-www.cjs (google-services.json found); the plugin itself is in package.json
+  const IOS = (() => { try { return typeof C.getPlatform === 'function' && C.getPlatform() === 'ios'; } catch (e) { return false; } })(); /* ios44 PUSH-IOS: the iOS app. There FV_FCM_FILE means GoogleService-Info.plist (copy-www.cjs --platform=ios), the AppDelegate hands over the FCM token (never the APNs one) and there are no channels. Android: false, every line below works as in 0.43.0 */
   const PN = has('PushNotifications') && C.Plugins ? C.Plugins.PushNotifications || null : null, LN = has('LocalNotifications') && C.Plugins ? C.Plugins.LocalNotifications || null : null;
   const open = v => { window.FV_PUSH_OPEN = v; try { window.dispatchEvent(new CustomEvent('fvpushopen', { detail: v })); } catch (e) {} };
   const CH = [{ id: 'liveduel', name: 'Live duels', description: 'Een vriend daagt je uit of wacht in de lobby', importance: 4, visibility: 1, vibration: true },
@@ -261,12 +283,12 @@
   if (FCM_READY && PN) {
     let token = '', reg = null; const waiters = [], got = v => { token = v || ''; waiters.splice(0).forEach(w => w(token)); if (!token) reg = null; };
     try {
-      PN.addListener('registration', t => got(t && t.value)); PN.addListener('registrationError', () => got(''));
+      PN.addListener('registration', t => got(IOS && /^[0-9a-f]{64}$/i.test(String((t && t.value) || '')) ? '' : t && t.value)); /* ios44 PUSH-IOS: a bare APNs device token (64 hex) is no FCM token (the server would store it as one): refused, push stays off */ PN.addListener('registrationError', () => got(''));
       PN.addListener('pushNotificationActionPerformed', a => { const d = (a && a.notification && a.notification.data) || {}; open({ k: String(d.k || ''), id: String(d.id || ''), n: String(d.n || ''), c: String(d.c || '') }); });
       PN.addListener('pushNotificationReceived', () => { try { window.dispatchEvent(new CustomEvent('fvpushopen', { detail: { k: 'poll' } })); } catch (e) {} }); // the app is open: no system notification, the game asks the server now
     } catch (e) { console.warn('push listeners', e); }
     const register = () => reg || (reg = new Promise(ok => { waiters.push(ok); setTimeout(() => { ok(token); if (!token) reg = null; }, 10000); try { Promise.resolve(PN.register()).catch(() => got('')); } catch (e) { got(''); } })); // a failed or slow registration may be tried again
-    await chans(PN);
+    if (!IOS) await chans(PN); /* ios44 PUSH-IOS: notification channels are Android-only (UNIMPLEMENTED on iOS) */
     window.FV_PUSH = { supported: true,
       async enable() { try { let p = await PN.checkPermissions(); if (p.receive === 'prompt' || p.receive === 'prompt-with-rationale') p = await PN.requestPermissions(); return p.receive === 'granted' ? await register() : ''; } catch (e) { return ''; } }, // after the game's own card
       async token() { try { const p = await PN.checkPermissions(); return p.receive === 'granted' ? await register() : ''; } catch (e) { return ''; } }, // silent: never asks

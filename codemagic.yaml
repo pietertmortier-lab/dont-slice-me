@@ -1,0 +1,237 @@
+# Don't Slice Me! for iPhone: cloud builds on Codemagic (ios44 native-ios kit; the iOS app is built from 0.43.0).
+# Codemagic reads this file from the root of the game repository, branch 'ios'. The Capacitor project is native/, the Xcode project native/ios.
+# This file holds NO secrets. Set up once in the Codemagic web app (the kit README lists every step):
+#   - App Store Connect API key (role App Manager) under Team integrations > Developer Portal, named exactly: dsm_asc_key
+#   - codemagic.yaml settings > Code signing identities: an Apple Distribution certificate (Generate) and the App Store provisioning
+#     profile of com.dontsliceme.app (made in the Apple Developer portal with Push Notifications on, then Fetch profiles)
+#   - environment variable groups (codemagic.yaml settings > Environment variables):
+#       dsm_ios_app       APP_STORE_APPLE_ID                 numeric Apple ID of the app record (App Store Connect > App Information)
+#       dsm_ios_firebase  IOS_GOOGLE_SERVICE_INFO_PLIST_B64  Secure. GoogleService-Info.plist of the Firebase iOS app com.dontsliceme.app,
+#                                                            base64 in one line
+#       dsm_ios_admob     DSM_ADMOB_APP_ID_IOS               the real iOS AdMob app id (ca-app-pub-...~...); only ios-release reads it
+# Builds start by hand (no triggering section): Start new build > branch ios > workflow.
+#   ios-smoke    Google's sample AdMob app id and test units (DSM_ADMOB_MODE test); push when the Firebase secret is there; the build is
+#                marked "internal testing only", so it can never be sent to App Review.
+#   ios-release  the real AdMob app id and units (DSM_ADMOB_MODE release) and push required; a guard stops the build while www/ still holds
+#                a PLAT-IOS placeholder or lacks the real app id; goes to the internal TestFlight testers and can later be submitted for review.
+# Both: Xcode 26.6 (pinned: Apple requires Xcode 26 / iOS 26 SDK; 27.1+ would add iPhone Duo screenshots), Node 22, Swift Package Manager
+# (no CocoaPods), build number = latest TestFlight build + 1, version 0.43.0 from the Xcode project.
+
+definitions:
+  ios_scripts: &ios_scripts
+    - name: Check the tools (Node 22, Xcode 26)
+      script: |
+        set -euo pipefail
+        NV="$(node -v)"
+        XV="$(xcodebuild -version)"
+        echo "node $NV"
+        echo "$XV"
+        case "$NV" in v22.*) ;; *) echo "Node 22 expected, got $NV"; exit 1 ;; esac
+        case "$XV" in "Xcode 26."*) ;; *) echo "Xcode 26.x expected"; exit 1 ;; esac
+    - name: Install npm packages (exactly as in package-lock.json)
+      script: |
+        set -euo pipefail
+        cd native
+        npm ci --no-audit --no-fund
+    - name: GoogleService-Info.plist from the secret
+      script: |
+        set -euo pipefail
+        GSI="$CM_BUILD_DIR/native/ios/App/App/GoogleService-Info.plist"
+        rm -f "$GSI"
+        if [ -n "${IOS_GOOGLE_SERVICE_INFO_PLIST_B64:-}" ]; then
+          printf '%s' "$IOS_GOOGLE_SERVICE_INFO_PLIST_B64" | base64 --decode > "$GSI"
+          plutil -lint "$GSI"
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$GSI")" = "com.dontsliceme.app" ] || { echo "GoogleService-Info.plist is not for com.dontsliceme.app"; exit 1; }
+          echo "GoogleService-Info.plist written: this build has push"
+        elif [ "$DSM_IOS_PUSH" = "require" ]; then
+          echo "IOS_GOOGLE_SERVICE_INFO_PLIST_B64 is missing (group dsm_ios_firebase); this workflow needs push"
+          exit 1
+        else
+          echo "no Firebase secret: this build has no push"
+        fi
+    - name: Web game into www/ (copy-www.cjs --platform=ios)
+      script: |
+        set -euo pipefail
+        cd native
+        npm run www:ios
+    - name: Capacitor sync (iOS, Swift Package Manager)
+      script: |
+        set -euo pipefail
+        cd native
+        npx cap sync ios
+    - name: AdMob app id for this build
+      script: |
+        set -euo pipefail
+        SAMPLE="ca-app-pub-3940256099942544~1458002511"
+        ANDROID="ca-app-pub-9632519764252496~5730966023"
+        if [ "$DSM_ADMOB_MODE" = "release" ]; then
+          ID="${DSM_ADMOB_APP_ID_IOS:-}"
+          echo "$ID" | grep -Eq '^ca-app-pub-[0-9]{16}~[0-9]{10}$' || { echo "DSM_ADMOB_APP_ID_IOS (group dsm_ios_admob) is missing or not an AdMob app id"; exit 1; }
+          [ "$ID" != "$SAMPLE" ] || { echo "the release build must not use Google's sample app id"; exit 1; }
+          [ "$ID" != "$ANDROID" ] || { echo "that is the Android app id; the iOS app has its own"; exit 1; }
+        elif [ "$DSM_ADMOB_MODE" = "test" ]; then
+          ID="$SAMPLE"
+        else
+          echo "DSM_ADMOB_MODE must be test or release"
+          exit 1
+        fi
+        echo "DSM_ADMOB_APP_ID=$ID" >> "$CM_ENV"
+        echo "AdMob app id for this build: $ID"
+    - name: Release guard (www/ has the AdMob mode; release has no PLAT-IOS placeholders and the real AdMob app id)
+      script: |
+        set -euo pipefail
+        # www/bridge.js: line 1 the push flag, line 2 window.FV_IOS_ADMOB (copy-www.cjs, from DSM_ADMOB_MODE). PLAT-IOS writes its config
+        # (the RevenueCat iOS key, the AdMob release ids) into native/bridge.js, so it lands in www/bridge.js; index.html is checked as well.
+        MODE_LINE="window.FV_IOS_ADMOB = '$DSM_ADMOB_MODE';"
+        for W in "$CM_BUILD_DIR/native/www" "$CM_BUILD_DIR/native/ios/App/App/public"; do
+          [ -f "$W/index.html" ] && [ -f "$W/bridge.js" ] || { echo "guard: $W has no index.html or bridge.js"; exit 1; }
+          L2="$(sed -n 2p "$W/bridge.js")"
+          case "$L2" in "$MODE_LINE"*) ;; *) echo "guard: line 2 of $W/bridge.js is not $MODE_LINE"; exit 1 ;; esac
+        done
+        if [ "$DSM_ADMOB_MODE" != "release" ]; then
+          echo "guard: DSM_ADMOB_MODE=$DSM_ADMOB_MODE, no release checks"
+          exit 0
+        fi
+        SAMPLE="ca-app-pub-3940256099942544~1458002511"
+        ID="${DSM_ADMOB_APP_ID:-}"
+        [ -n "$ID" ] || { echo "guard: DSM_ADMOB_APP_ID is empty"; exit 1; }
+        [ "$ID" != "$SAMPLE" ] || { echo "guard: DSM_ADMOB_APP_ID is Google's sample app id"; exit 1; }
+        for W in "$CM_BUILD_DIR/native/www" "$CM_BUILD_DIR/native/ios/App/App/public"; do
+          for F in index.html bridge.js; do
+            if grep -qF -e 'appl_REPLACE' -e 'ca-app-pub-REPLACE' "$W/$F"; then
+              echo "guard: $W/$F still holds a PLAT-IOS placeholder (appl_REPLACE / ca-app-pub-REPLACE): fill in tools/ios44/plat-ios/plat-ios.json"
+              exit 1
+            fi
+          done
+          grep -qF "release: { appId: '$ID'," "$W/bridge.js" || { echo "guard: $W/bridge.js does not carry the release AdMob app id $ID (PLAT-IOS config)"; exit 1; }
+        done
+        echo "release guard OK: no placeholders, AdMob app id $ID in www/"
+    - name: Code signing (App Store Connect API key)
+      script: |
+        set -euo pipefail
+        if [ "$DSM_TESTFLIGHT_INTERNAL_ONLY" = "true" ]; then
+          xcode-project use-profiles --project "native/ios/App/App.xcodeproj" --custom-export-options='{"testFlightInternalTestingOnly": true}'
+        else
+          xcode-project use-profiles --project "native/ios/App/App.xcodeproj"
+        fi
+    - name: Build number (latest TestFlight build + 1)
+      script: |
+        set -euo pipefail
+        : "${APP_STORE_APPLE_ID:?set APP_STORE_APPLE_ID in the group dsm_ios_app}"
+        LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+        case "$LATEST" in ''|*[!0-9]*) echo "no TestFlight build found yet: starting at 1"; LATEST=0 ;; esac
+        BUILD=$((LATEST + 1))
+        echo "DSM_BUILD_NUMBER=$BUILD" >> "$CM_ENV"
+        echo "this build: 0.43.0 ($BUILD)"
+    - name: Build the signed IPA
+      script: |
+        set -euo pipefail
+        xcode-project build-ipa \
+          --project "native/ios/App/App.xcodeproj" \
+          --scheme "App" \
+          --archive-flags="-skipPackagePluginValidation -skipMacroValidation" \
+          --archive-xcargs="COMPILER_INDEX_STORE_ENABLE=NO CURRENT_PROJECT_VERSION=$DSM_BUILD_NUMBER DSM_ADMOB_APP_ID=$DSM_ADMOB_APP_ID"
+    - name: Check the IPA (ids, version, AdMob id, push, entitlements)
+      script: |
+        set -euo pipefail
+        D="$CM_BUILD_DIR/dsm-ipa-check"
+        rm -rf "${D:?}"
+        mkdir -p "$D"
+        IPA=$(ls build/ios/ipa/*.ipa | head -n 1)
+        unzip -q "$IPA" -d "$D"
+        APP=$(ls -d "$D"/Payload/*.app | head -n 1)
+        PL="$APP/Info.plist"
+        val() { /usr/libexec/PlistBuddy -c "Print :$1" "$PL"; }
+        want() { [ "$(val "$1")" = "$2" ] || { echo "IPA: $1 is '$(val "$1")', expected '$2'"; exit 1; }; echo "IPA: $1 = $2"; }
+        want CFBundleIdentifier com.dontsliceme.app
+        want CFBundleShortVersionString 0.43.0
+        want CFBundleVersion "$DSM_BUILD_NUMBER"
+        want GADApplicationIdentifier "$DSM_ADMOB_APP_ID"
+        want ITSAppUsesNonExemptEncryption false
+        want MinimumOSVersion 16.0
+        [ -f "$APP/PrivacyInfo.xcprivacy" ] || { echo "IPA: no PrivacyInfo.xcprivacy"; exit 1; }
+        [ -f "$APP/public/index.html" ] || { echo "IPA: no public/index.html"; exit 1; }
+        codesign -d --entitlements - --xml "$APP" > "$D/entitlements.plist" 2>/dev/null || codesign -d --entitlements :- "$APP" > "$D/entitlements.plist"
+        [ "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$D/entitlements.plist")" = "production" ] || { echo "IPA: aps-environment is not production"; exit 1; }
+        FIRST=$(head -n 1 "$APP/public/bridge.js")
+        if [ -f "$CM_BUILD_DIR/native/ios/App/App/GoogleService-Info.plist" ]; then
+          [ -f "$APP/GoogleService-Info.plist" ] || { echo "IPA: GoogleService-Info.plist missing"; exit 1; }
+          case "$FIRST" in "window.FV_FCM_FILE = true;"*) ;; *) echo "IPA: bridge.js push flag is not true"; exit 1 ;; esac
+          echo "IPA: push ON (GoogleService-Info.plist in the app, FV_FCM_FILE = true)"
+        else
+          [ ! -f "$APP/GoogleService-Info.plist" ] || { echo "IPA: stray GoogleService-Info.plist"; exit 1; }
+          case "$FIRST" in "window.FV_FCM_FILE = false;"*) ;; *) echo "IPA: bridge.js push flag is not false"; exit 1 ;; esac
+          echo "IPA: push OFF"
+        fi
+        rm -rf "${D:?}"
+        echo "IPA check OK"
+
+workflows:
+  ios-smoke:
+    name: iOS smoke (TestFlight internal only, Google sample AdMob app id)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: dsm_asc_key
+    environment:
+      groups:
+        - dsm_ios_app
+        - dsm_ios_firebase
+      vars:
+        DSM_IOS_PUSH: auto
+        DSM_ADMOB_MODE: test
+        DSM_TESTFLIGHT_INTERNAL_ONLY: "true"
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.dontsliceme.app
+      node: 22
+      xcode: 26.6
+    cache:
+      cache_paths:
+        - $HOME/.npm
+        - $HOME/Library/Caches/org.swift.swiftpm
+    scripts: *ios_scripts
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - native/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+
+  ios-release:
+    name: iOS release (TestFlight internal, real AdMob app id, push required)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: dsm_asc_key
+    environment:
+      groups:
+        - dsm_ios_app
+        - dsm_ios_firebase
+        - dsm_ios_admob
+      vars:
+        DSM_IOS_PUSH: require
+        DSM_ADMOB_MODE: release
+        DSM_TESTFLIGHT_INTERNAL_ONLY: "false"
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.dontsliceme.app
+      node: 22
+      xcode: 26.6
+    cache:
+      cache_paths:
+        - $HOME/.npm
+        - $HOME/Library/Caches/org.swift.swiftpm
+    scripts: *ios_scripts
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - native/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false

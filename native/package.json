@@ -9,13 +9,18 @@
     "sync": "npm run www && npx cap sync android",
     "open": "npx cap open android",
     "check": "node copy-www.cjs --check",
+    "www:ios": "node copy-www.cjs --platform=ios",
+    "sync:ios": "npm run www:ios && npx cap sync ios",
+    "check:ios": "node copy-www.cjs --check --platform=ios",
     "assets": "capacitor-assets generate --android"
   },
   "dependencies": {
     "@capacitor/android": "8.6.0",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.0",
+    "@capacitor/ios": "8.6.0",
     "@capacitor/local-notifications": "8.3.1",
+    "@capacitor/preferences": "8.0.1",
     "@capacitor/push-notifications": "8.1.3",
     "@capacitor/share": "8.0.3",
     "@capacitor-community/admob": "8.3.0",

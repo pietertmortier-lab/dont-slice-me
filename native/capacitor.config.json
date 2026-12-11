@@ -3,6 +3,7 @@
   "appName": "Don't Slice Me!",
   "webDir": "www",
   "android": { "allowMixedContent": false, "backgroundColor": "#17100b" },
+  "ios": { "backgroundColor": "#17100b", "contentInset": "never" },
   "plugins": {
     "AdMob": { "appId": "ca-app-pub-9632519764252496~5730966023" },
     "SystemBars": { "insetsHandling": "css", "initialViewportFitValueHint": "cover", "style": "DARK" }

@@ -1,0 +1,24 @@
+Firebase JavaScript SDK 10.14.1, compat builds (ios44 FIRE-IOS). Only the iOS app loads these files (index.html, block "ios44 FIRE-IOS");
+Android and the web keep loading the same version from https://www.gstatic.com/firebasejs/10.14.1/ as in 0.43.0.
+
+Source: the official files, byte for byte, with no change:
+  https://www.gstatic.com/firebasejs/10.14.1/<file>   (Last-Modified Thu, 10 Oct 2024, Content-Type text/javascript)
+  npm firebase@10.14.1, package/<file>                (registry tarball firebase-10.14.1.tgz, 5,709,554 bytes, sha1 fb86709a56271589201eb4ecb6a2b09df7a4617e,
+                                                       integrity sha512-0KZxU+Ela9rUCULqFsUUOYYkjh7OM1EWdIfG6///MtXd0t2/uUIf0iNV5i0KariMhRQ5jve/OY985nrAXFaZeQ==)
+  Both sources gave the same bytes.
+
+file                          bytes   sha256
+firebase-app-compat.js        31799   2ac3f051aa8c357f050c18b6a8d57867f59ed85b61949acf21142139581f5cc4
+firebase-auth-compat.js      139319   444be4c9e8bb4d16d2778177bb35fcad0f7b5b3927a81e6095a4978bad324572   (@firebase/auth-compat 0.5.14)
+firebase-database-compat.js  166145   57285c8b97aec997bf67714a169eee13d4e2bd37acaa03075793c01a9e20e415
+LICENSE                       11357   c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4   (the Apache License 2.0 text, see below)
+
+Licence: Apache License 2.0 (npm package.json "license": "Apache-2.0"; https://www.apache.org/licenses/LICENSE-2.0). Copyright Google LLC.
+LICENSE: the plain Apache License 2.0 text (the npm package ships none). Copied, not downloaded, byte for byte from the game repo's own
+  native/tourney/node_modules/firebase-admin/LICENSE (firebase-admin, also Apache-2.0): 201 lines, LF line ends already (no normalisation),
+  no BOM, ASCII. It is the apache.org text https://www.apache.org/licenses/LICENSE-2.0.txt without that file's leading empty line: with
+  one newline put in front it gives sha256 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30, 11358 bytes (the apache.org file).
+  The appendix keeps its template line "Copyright [yyyy] [name of copyright owner]"; nothing was added or changed.
+Each file ends with a sourceMappingURL comment; the .map files are not bundled (a debugger shows a 404 for them, nothing else).
+To change the version: change it in index.html (NET) and in the FIRE-IOS block together, fetch the new files from both sources, compare,
+and replace this folder and the pins in tools/ios44/fire-ios/fire-ios.json.

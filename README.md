@@ -1,9 +1,10 @@
 # Don't Slice Me! (prototype)
 
-A reverse Fruit Ninja for phones: you *are* the fruit and a kitchen knife keeps slashing across the cutting
+A reverse fruit-slicing game for phones: you *are* the fruit and a kitchen knife keeps slashing across the cutting
 board. Survive, collect sugar cubes, climb the levels, unlock 24 fruits.
 
-**The game is played in the Android app** (Google Play, in the test for now). Since v0.32.9 no link in the game points
+**The game is played in the Android app**, on Google Play since 10 December 2026:
+https://play.google.com/store/apps/details?id=com.dontsliceme.app . Since v0.32.9 no link in the game points
 to the web version any more: invites and shared scores go to the app on Google Play.
 
 This repository holds the game page that the Android app is built from (`index.html`, `native/`), the game's server
@@ -13,12 +14,13 @@ terms (`voorwaarden.html`) and Pieter's own statistics page (`stats.html`).
 The game is developed in the `prototypes/dont-slice-me/` folder of a private repository; this copy is updated
 from there by hand, so the version label in the menu tells you which build you are playing.
 
-## Voor testers
+## Voor spelers en testers
 
-- Je speelt in de Android-app. Vraag Pieter om op de testerslijst te komen en installeer Don't Slice Me! via de
-  link van Google Play die je dan krijgt.
+- Je speelt in de Android-app: installeer Don't Slice Me! via Google Play,
+  https://play.google.com/store/apps/details?id=com.dontsliceme.app . Testers van de interne test krijgen een nieuwe versie eerst.
 - Raak het scherm aan: het fruit hangt boven je vinger. Ontwijk de rode lijnen, verzamel suikerklontjes.
-- Aankopen in de test zijn testaankopen van Google Play: er wordt niets aangerekend.
+- Aankopen in de interne test zijn testaankopen van Google Play: er wordt niets aangerekend. In de app uit de Play Store
+  betaal je echt.
 - Feedback: hoe lang overleef je, op welk level wordt het te snel, welk fruit is het leukst, en zou je de
   snijfoto delen?
 
@@ -58,6 +60,103 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## New in v0.43.2: the rating question after task 6 of Plein 1, "times used" for ad-free players and return counters (with v0.43.1)
+
+**v0.43.2 is the first update of the production version** and follows v0.43.0 (versionCode 20, in production in the EU, the EEA, the United
+Kingdom and Switzerland since 10 December 2026). v0.43.1 was never uploaded on its own: v0.43.2 carries it (see "New in v0.43.1" below). The
+server becomes version 41 (`SERVER_V 41`): `firebase deploy --only functions` first, then the check `v: 41`; the Firestore and Realtime
+Database rules do not change, and the app 0.43.0 keeps working with the new server (it reads only `caps` from `hello`). No `npm install`:
+there is no new plugin, only `npm run sync` as always. The app goes up as **versionCode 21** (the last upload, 20, plus 1), versionName
+**0.43.2**, first to the internal test, then the same release to production at 100 %. All steps are in `UITROL-STAPPEN.md` ("Wat jij moet
+doen bij v0.43.2 (bevat v0.43.1)", 9 steps with the exact keys and commands); the test is `TESTLIJST-v0.43.2.md` (6 tests on the S26+ in the
+real game; it covers v0.43.1 too).
+
+**1. The rating question after task 6 of Plein 1.** Since v0.43 the game asks Google's in-app review window (REVIEW43) only after the festival
+task of a square (a11 .. g11); on Plein 1 that is about level 21, which almost no new player reaches. v0.43.2 adds square 1's task **a6** (13
+Blaadjes in all, about level 11) as a good moment (`RV43C.GOOD`). Every rule of REVIEW43 stays: at most once every 90 days
+(`save.reviewAskAt`), at most once per session, only after the task was paid in this session (a6 paid before the boot is no moment), only on a
+calm menu or square screen for 1.5 s, never after a loss, never with a reward, app only. Google alone decides whether its window shows.
+
+**2. "Times used" for ad-free players.** Players with Reclamevrij or Plus no longer read "filmpjes gebruikt" on a used-up button. The heart
+button reads **"Zonder filmpje: vandaag al 3 keer gebruikt"** / **"No video: already used 3 times today"**, the Verder button **"Ga verder
+in deze poging: vandaag al 2 keer gebruikt"** / **"Carry on in this run: already used 2 times today"** (and the "Verder vanaf level L" form
+likewise), and the extra duel button the same "Zonder filmpje" line. Players with ads see the old texts. Other video buttons (double sap,
+the puzzle double, the wheel, the daily heart, unlimited hearts) were checked and needed no change.
+
+**3. Return counters (server, `stats.html`, `privacy.html`).** A player counted as new gets `profiles/{uid}.firstStatDay` (that UTC day,
+written once, never moved) and the day's total `nwF` +1. A player counted as active on a later day whose `firstStatDay` is exactly 1 or 7
+UTC days earlier adds `ret1` or `ret7`. Players counted before v0.43.2 have no `firstStatDay` and never count as returning; a bad value is
+ignored. Totals per day only, in the same transaction as the existing `act` / `nw` counts. Clients cannot write profiles
+(`firestore.rules`), and deleting an account deletes the profile with the field. Pieter's statistics page gets two tiles, **"Terug na 1
+dag"** and **"Terug na 7 dagen"** (with "van N nieuwe spelers gisteren (P%)" / "... 7 dagen geleden"), and two columns after **Nieuw** in
+the per-day table. Privacy section 11 (NL and EN) now says that the server counts how many new players come back after 1 and after 7 days,
+and that the profile keeps the date the player was first counted and the date last counted (from game version 0.43.2). `STAPPEN-telling.md`
+has a new part "Terug na 1 dag en na 7 dagen (vanaf v0.43.2)".
+
+**4. Version.** Game version 0.43.2 (HOOK, `sw.js` cache `dontsliceme-v0.43.2`, ART_CACHE and the 24 art files unchanged,
+`native/package.json` 0.43.2); `privacy.html` says "(spelversie 0.43.2, Android-app op Google Play)" / "(game version 0.43.2, Android app on
+Google Play)". `store/winkelteksten.md` has the block "Voor v0.43.2 in productie" (NL 325 and EN 290 characters).
+
+**Saves.** No new save field. Saves of v0.32.16 and newer load and nothing is lost.
+
+**Tests.** Every v0.43.2 check passes on the test tree and on exactly the production tree you upload: the 16 new checks
+(REVIEW432 2320-2323, HEARTS432 2325-2329, RET432 2330-2333, VERSION432 2340-2342), the 11 v0.43.1 checks and every v0.43 block (116 checks
+on the test tree, 126 on the production tree with the 10 PROD43 checks), all with no page errors and no soft fails. A deliberately broken
+check turns each new block red (2320, 2325, 2330, 2340), and each new block fails on a tree without its change (REVIEW432 4 of 4, HEARTS432
+5 of 5, RET432 4 of 4, VERSION432 3 of 3). The old checks pass with the newer switches off (132 of v0.42, 130 of v0.41, 166 of v0.40, 474 of
+the old tabs, 197 of v0.39, the 17 version pins plus 2), and 51 older checks of the parts the changes touch (the Winkel tabs, the shop, the
+settings, the Plus restore) pass as well. The eight server suites pass on both trees on the in-memory Firestore stand-in (447 checks: 286,
+26, 19, 17, 49, 5, 6 and 39), and the new server check proves the counts: a new player gets `firstStatDay` and `nwF` +1 once, a player
+active exactly 1 or 7 UTC days later adds `ret1` or `ret7`, and older players and bad values never count. The statistics page passes 10
+checks with made-up numbers (a phone at 390 px in light mode, a laptop at 1280 px in dark mode, an empty and a zero day, and the 0.43.1 page
+without the new tiles). Saves of v0.32.16, v0.33.2, v0.33.3, v0.36, v0.37 and newer load with nothing lost, and a save goes from 0.43.1 to
+0.43.2 and back unchanged. Both trees match their manifests (834 files each). Not tested: a real phone, the real Firebase project and
+`firebase deploy`; those are your steps in `UITROL-STAPPEN.md` and `TESTLIJST-v0.43.2.md`.
+
+## New in v0.43.1: "Aankopen herstellen" under Aanbod, the public web page and a privacy sentence about Android backup
+
+*Never uploaded on its own: v0.43.1 ships inside v0.43.2 (versionCode 21, see above). Its UITROL section and `TESTLIJST-v0.43.1.md` were replaced by the v0.43.2 section and `TESTLIJST-v0.43.2.md`.*
+
+**v0.43.1 is the first update of the production version** and follows v0.43.0 (versionCode 20, in production in the EU, the EEA, the United
+Kingdom and Switzerland). It goes out only after Google approved 0.43.0 and after Pieter's yes to the push. No `firebase deploy`: the server
+stays version 40 (`SERVER_V 40`). No `npm install`: there is no new plugin, only `npm run sync` as always. The app goes up as
+**versionCode 21** (the last upload, 20, plus 1), versionName **0.43.1**, first to the internal test, then the same release to production at
+100 % (a small UI change). The steps and the test are now those of v0.43.2.
+
+**1. "Aankopen herstellen" under Aanbod.** In the Winkel the section **"Aankopen"** / **"Purchases"** with the row **"Aankopen herstellen"** /
+**"Restore purchases"** moves from the sub-tab **Sap** / **Juice** to the end of the sub-tab **Aanbod** / **Offers**, as its last section.
+Pieter asked for it during his 0.43.0 test (restore under Sap did not feel logical). The row text, the **"Herstel"** / **"Restore"** button
+and what the restore does stay the same. As before, the section shows only in the app.
+
+**2. The public web page (`APP_PUBLIC = true`).** On the web page the card **"Speel verder in de app"** no longer says that the app is still
+in test (the sentence **"De app staat nog in de test."** with the tester e-mail is gone), and the settings row **"Beoordeel ons"** /
+**"Rate us"** now shows on the web too. Nothing changes in the app. This replaces step 9 of the v0.43 list in `UITROL-STAPPEN.md` (the
+web-only update planned there).
+
+**3. `privacy.html`: Android backup.** One new sentence (NL and EN): Android can keep the app's data, game progress included, in the backup
+of the player's own Google account and puts it back when the app is installed again or on a new phone; the developer never receives that
+backup. Android Auto Backup stays on (`allowBackup="true"` in the Android project, Pieter's choice 2a of 10 December 2026). The date line
+says "(spelversie 0.43.1, Android-app op Google Play)" / "(game version 0.43.1, Android app on Google Play)".
+
+**4. Docs.** `TESTLIJST-v0.43.md` (version 2): a new player in tests 4 and 8 is made with **App-info › Opslag › Gegevens wissen** instead of
+uninstall and reinstall (Android restores the backup on a reinstall, so the player was not new), the intro line of test 4 is the real one, and
+the restore row is named under Sap for 0.43.0 and under Aanbod from 0.43.1. The intro line in the v0.43 entry below is corrected too. In
+`UITROL-STAPPEN.md` the v0.43 steps 1 to 7 are marked done, step 9 is replaced, steps 12c and 13a are adjusted, and the deel-0 rows, the
+title and part H point to the v0.43.1 section. `store/winkelteksten.md` has the block "Voor v0.43.1 in productie".
+
+**Saves.** No new save field. Saves of v0.32.16 and newer load and nothing is lost.
+
+**The version.** The game version says 0.43.1 everywhere: the app and the web page ("Versie v0.43.1" / "Version v0.43.1"), the service worker
+(`dontsliceme-v0.43.1`) and `native/package.json`. The art cache (`ART_CACHE`) and the 24 art files stay the same. The server stays version
+40. You set versionCode 21 and versionName "0.43.1" in Android Studio, after the check in Play Console.
+
+**How this version was made:** in the proto repo, `tools/v0431` (the game change on top of the v0.43.0 production tree), and
+`tools/v0431/docs431/check-docs431.py`, which checks these docs against the final production tree: the versions, every quoted game text in
+Dutch and English, the release notes and the restore row under Aanbod.
+
+**Not tested by Claude:** how the Winkel looks on your own phone, the update through the Play Store, the Android build on your PC, and a
+real restore with your Google account (the real game must never tap "Herstel": that account owns Alles-in-één as a license tester).
+
 ## New in v0.43: the production version, a card every 5 levels, a dot on the Plein, the Plein in the intro and Alles-in-één restored
 
 **v0.43 is the production version** and follows v0.42 (versionCode 19). The same bundle goes first to your internal test, then to production in
@@ -75,8 +174,9 @@ and **"Elk fruit heeft een eigen voordeel. Een nieuw fruit helpt je verder."** T
 **2. A yellow dot on the Plein.** While you can pay for a repair, a yellow dot shows on the Plein sub-tab and on the Spelen tab. Never before
 the first run and never on the Plein screen itself. A new player gets it right after run 1 (the first task costs 1 Blaadje).
 
-**3. The Plein in the intro.** "Zo speel je" has a fourth picture: **"4. Herstel het Plein"** / **"Elke 5 levels krijg je Blaadjes. Daarmee
-herstel je het Plein (Spelen › Plein)."** A player who never opened the Plein gets one pointer card **"NIEUW VOOR JOU"**, **"Het Plein"**,
+**3. The Plein in the intro.** "Zo speel je" has a fourth picture: **"4. Herstel het Plein"** / **"Elk level geeft Blaadjes, elke 5 levels
+extra. Daarmee herstel je het Plein (Spelen › Plein)."** (English: **"Every level gives Leaves, every 5 levels extra. Use them to repair the
+Square (Play › Square)."**; this line was quoted wrongly here until v0.43.1). A player who never opened the Plein gets one pointer card **"NIEUW VOOR JOU"**, **"Het Plein"**,
 **"Je hebt genoeg Blaadjes voor je eerste herstelling."** / **"Je vindt het onder Spelen › Plein."** with **"Naar het Plein"** and **"Later"**,
 and a pulsing ring on the Plein sub-tab. The help's "Zo speel je" button replays all four pictures.
 
@@ -110,7 +210,8 @@ is a plain link to the Play page (in the app always; on the web only once `APP_P
 `testing: false`), the test-ads sentence out of `privacy.html` (NL and EN), no test profiles (`MR_TESTSWITCH` and `TP_TESTBUILD` false,
 `TP41P` empty), and the D6 points: the app asks for ads rated at most **G** (`maxAdContentRating` 'General', as in AdMob), and in the EU,
 the EEA, the United Kingdom and Switzerland always non-personalised ads, also after consent (`npa`). `privacy.html` says so in a new sentence
-(NL and EN). `APP_PUBLIC` stays false; the web switch after Google's approval is a separate web-only update (no Android upload).
+(NL and EN). `APP_PUBLIC` stays false; it is switched on with v0.43.1 (above), after Google's approval, together with an Android update
+(versionCode 21), not as a separate web-only update as planned at first.
 
 **Saves.** One new field, `save.reviewAskAt` (milliseconds, default 0, merge takes the larger). Nothing else is stored: the card, the dot and
 the pointer are worked out from the save. Saves of v0.32.16 and newer load and nothing is lost. Update all your devices at the same time.

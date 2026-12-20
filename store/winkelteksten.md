@@ -118,6 +118,11 @@ doen bij v0.43 (productie)", stap 10 en 11). De releaseopmerkingen staan bij "Vo
 interne test (stap 5) en ze gaan mee naar productie. Ze vervangen het oude blok "Voor de productieversie" en "Wat is er nieuw: later, voor de
 productieversie". Er staat geen zin over testreclame meer in.
 
+v0.43.1 (10 december 2026): de eerste update in productie. "Aankopen herstellen" staat in de Winkel nu onder Aanbod, helemaal onderaan,
+en niet meer onder Sap. De appnaam, de korte en de volledige beschrijving, de schermafbeeldingen en het promofilmpje van v0.43 blijven
+dezelfde (de Winkel staat er niet op). De releaseopmerkingen staan bij "Voor v0.43.1 in productie": je plakt ze al bij de upload naar de
+interne test (UITROL-STAPPEN.md, "Wat jij moet doen na de goedkeuring van v0.43 en bij v0.43.1", stap 5) en ze gaan mee naar productie.
+
 Kijk meteen ook bij **Winkelinstellingen** of het veld Website leeg is. Een oudere versie van dit bestand (10 november)
 noemde daar nog `https://pietertmortier-lab.github.io/dont-slice-me/`; staat dat er, maak het veld leeg (NIET NAGEKEKEN wat er nu staat).
 
@@ -798,6 +803,31 @@ Version 0.37: The Great Rescue, a new tournament every five weeks: swap fruit an
 </en-US>
 ```
 
+Voor v0.43.2 in productie (de eerste update in productie; plak dit blok al bij de upload van 21 (0.43.2) naar de interne test, het gaat
+mee naar productie; vervangt het blok van v0.43 en het blok van v0.43.1, dat nooit gebruikt werd; zonder zin over testreclame; NL 325 en EN
+290 tekens, max 500):
+
+```
+<nl-NL>
+Versie 0.43.2: Aankopen herstellen staat nu in de Winkel onder Aanbod, helemaal onderaan. Daar haal je Plus, Reclamevrij en het fruit van Alles-in-één terug op een ander toestel. Met Reclamevrij of Plus zeggen de knoppen niet meer "filmpjes gebruikt" maar "keer gebruikt". Vind je een fout? Mail naar dont.slice.me@gmail.com.
+</nl-NL>
+<en-US>
+Version 0.43.2: Restore purchases is now in the Shop under Offers, at the very bottom. Use it to get Plus, Ad-free and the fruit of All-in-one back on another device. With Ad-free or Plus the buttons no longer say "videos used" but "times used". Found a bug? E-mail dont.slice.me@gmail.com.
+</en-US>
+```
+
+Voor v0.43.1 in productie (NIET GEBRUIKT: 0.43.1 ging nooit apart online, het blok van v0.43.2 hierboven vervangt het; de eerste update in productie; plak dit blok al bij de upload van 21 (0.43.1) naar de interne test, het gaat
+mee naar productie; vervangt het blok van v0.43; zonder zin over testreclame; NL 413 en EN 380 tekens, max 500):
+
+```
+<nl-NL>
+Versie 0.43.1: Aankopen herstellen staat nu in de Winkel onder Aanbod, helemaal onderaan. Daar haal je Plus, Reclamevrij en het fruit van Alles-in-één terug op een ander toestel. Nieuw sinds 0.43: na elke 5 nieuwe levels zie je hoeveel Blaadjes je hebt en welk fruit er nieuw is, en een geel bolletje bij het Plein zegt wanneer je een herstelling kunt betalen. Vind je een fout? Mail naar dont.slice.me@gmail.com.
+</nl-NL>
+<en-US>
+Version 0.43.1: Restore purchases is now in the Shop under Offers, at the very bottom. Use it to get Plus, Ad-free and the fruit of All-in-one back on another device. New since 0.43: every 5 new levels a card shows how many Leaves you have and which fruit is new, and a yellow dot on the Square tells you when you can pay for a repair. Found a bug? E-mail dont.slice.me@gmail.com.
+</en-US>
+```
+
 Voor v0.43 in productie (de eerste release in productie; plak dit blok al bij de upload van 20 (0.43.0) naar de interne test, het gaat mee
 naar productie; vervangt "Voor de productieversie" en elk ouder productieblok; zonder zin over testreclame; NL 431 en EN 395 tekens, max 500):
 
@@ -947,7 +977,7 @@ Don't Slice Me! is on Google Play. Play live against your friends, save fruit in
 ## Controle (tekens geteld met een script)
 
 Appnaam NL 30, EN 28. Korte beschrijving NL 68, EN 70. Volledige beschrijving NL 2.270, EN 2.217 (max 4.000; nageteld na v0.32.9;
-met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500). Releaseopmerkingen v0.38.1 (test): NL 500, EN 470 (max 500). Releaseopmerkingen v0.38.1 (productie): NL 438, EN 426 (max 500). Releaseopmerkingen v0.38.2 (test): NL 441, EN 418 (max 500). Volledige beschrijving v0.38.2: NL 2.931, EN 2.891 (max 4000). Releaseopmerkingen v0.39 (test): NL 486, EN 450 (max 500). Releaseopmerkingen v0.41 (test): NL 494, EN 475 (max 500). Releaseopmerkingen v0.42 (test): NL 461, EN 452 (max 500). Releaseopmerkingen v0.43 (productie): NL 431, EN 395 (max 500). Winkelvermelding vanaf v0.43: korte beschrijving NL 71, EN 73 (max 80); volledige beschrijving NL 3.512, EN 3.490 (max 4.000).
+met de vrije regel van v0.32.12 NL 2.341, EN 2.289). Releaseopmerkingen v0.32.12: NL 456, EN 419 (max 500). Releaseopmerkingen v0.32.13: NL 463, EN 427 (max 500). Releaseopmerkingen v0.32.14: NL 444, EN 427 (max 500). Releaseopmerkingen v0.32.15: NL 465, EN 441 (max 500). Releaseopmerkingen v0.32.16: NL 456, EN 409 (max 500). Releaseopmerkingen v0.33.1: NL 494, EN 476 (max 500). Releaseopmerkingen v0.33.2: NL 495, EN 489 (max 500). Releaseopmerkingen v0.33.3: NL 455, EN 402 (max 500). Releaseopmerkingen v0.36 (test): NL 446, EN 414 (max 500). Releaseopmerkingen v0.36 (productie): NL 456, EN 441 (max 500). Releaseopmerkingen v0.37 (test): NL 407, EN 406 (max 500). Releaseopmerkingen v0.37 (productie): NL 396, EN 410 (max 500). Releaseopmerkingen v0.38 (test): NL 483, EN 451 (max 500). Releaseopmerkingen v0.38 (productie): NL 421, EN 407 (max 500). Releaseopmerkingen v0.38.1 (test): NL 500, EN 470 (max 500). Releaseopmerkingen v0.38.1 (productie): NL 438, EN 426 (max 500). Releaseopmerkingen v0.38.2 (test): NL 441, EN 418 (max 500). Volledige beschrijving v0.38.2: NL 2.931, EN 2.891 (max 4000). Releaseopmerkingen v0.39 (test): NL 486, EN 450 (max 500). Releaseopmerkingen v0.41 (test): NL 494, EN 475 (max 500). Releaseopmerkingen v0.42 (test): NL 461, EN 452 (max 500). Releaseopmerkingen v0.43 (productie): NL 431, EN 395 (max 500). Releaseopmerkingen v0.43.1 (productie): NL 413, EN 380 (max 500). Winkelvermelding vanaf v0.43: korte beschrijving NL 71, EN 73 (max 80); volledige beschrijving NL 3.512, EN 3.490 (max 4.000).
 Winkelvermelding vanaf v0.36: korte beschrijving NL 78, EN 70 (max 80); volledige beschrijving NL 2.889, EN 2.822 (max 4.000).
 Winkelvermelding vanaf v0.37: korte beschrijving blijft NL 78, EN 70 (max 80); volledige beschrijving NL 2.893, EN 2.849 (max 4.000).
 Wat is er nieuw (eerste productieversie, vanaf v0.37): NL 183, EN 175 (max 500). Geen emoji.

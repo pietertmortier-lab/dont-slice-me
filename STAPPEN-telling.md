@@ -83,3 +83,34 @@ Goed om te weten:
 - De app stuurt de aantallen ongeveer om de 3 minuten (zolang de app open is), en alleen met een spelersnaam. Ze tellen op de dag dat de server ze ontvangt
   (normaal enkele minuten na de reclame).
 - De echte inkomsten zie je later in AdMob, na de productie-release met echte reclame.
+
+## Terug na 1 dag en na 7 dagen (vanaf v0.43.2)
+
+Vanaf v0.43.2 onthoudt de server per speler de dag waarop die voor het eerst geteld werd, als nieuwe speler. Zo telt hij per dag ook hoeveel
+nieuwe spelers terugkomen. Nooit per speler: alleen aantallen per dag.
+
+Wat jij doet: niets extra. De server moet wel bijgewerkt zijn. Dat staat in `UITROL-STAPPEN.md` bij v0.43.2, stap 2
+(`firebase deploy --only functions` in de map `native\tourney`, en de controle `v: 41`).
+
+Wat je daarna op de pagina ziet:
+
+- **Terug na 1 dag** (bij "Vandaag tot nu toe"): hoeveel spelers vandaag terugkwamen die gisteren voor het eerst geteld werden. Daaronder
+  bijvoorbeeld "van 15 nieuwe spelers gisteren (20%)": welk deel van de nieuwe spelers van gisteren vandaag terugkwam.
+- **Terug na 7 dagen**: hetzelfde voor de spelers die precies 7 dagen geleden voor het eerst geteld werden ("van ... nieuwe spelers 7 dagen
+  geleden").
+- In de tabel **Per dag** twee kolommen na **Nieuw**: **Terug na 1 dag** en **Terug na 7 dagen**, met tussen haakjes het percentage.
+- "nog geen gegevens": op die eerste dag kwamen er geen nieuwe spelers bij die de server al onthield, bijvoorbeeld omdat de server toen nog
+  niet bijgewerkt was.
+
+Goed om te weten:
+
+- De eerste cijfers komen voor **Terug na 1 dag** de dag na de update van de server, en voor **Terug na 7 dagen** 7 dagen erna. Spelers die
+  al voor de update geteld werden, tellen in deze twee nooit mee.
+- **Terug na 1 dag** telt alleen wie precies de volgende dag terugkomt. Wie pas na 2 dagen terugkomt, telt daar niet. Hetzelfde voor 7
+  dagen: alleen precies de zevende dag.
+- Terugkomen betekent: de speler werd die dag geteld bij **Actief**. Zoals bij **Nieuw** tellen alleen spelers met een spelersnaam.
+- Het percentage rekent met de nieuwe spelers van die eerste dag (de kolom **Nieuw**). Op de dag van de update telt alleen het deel na de
+  update.
+- Vandaag is nog niet voorbij: het getal van vandaag groeit nog tot middernacht UTC (01:00 in België).
+- De privacyverklaring (punt 11) zegt sinds v0.43.2 ook dit: de server bewaart de dag waarop je voor het eerst en de dag waarop je laatst
+  meegeteld werd.

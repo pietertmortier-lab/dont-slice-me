@@ -135,6 +135,7 @@ td.z { color: var(--ink3); }
         <li>Een dag loopt van middernacht tot middernacht in UTC: in België van 01:00 tot 01:00 (in de zomer van 02:00 tot 02:00).</li>
         <li>Alleen spelers met een spelersnaam praten met de server; wie nooit een naam koos (nooit Toernooi of Vrienden opende), wordt niet geteld.</li>
         <li>Actief: elke speler telt één keer per dag. Nieuw: de eerste keer dat een speler zich bij de server meldt.</li>
+        <li>Terug na 1 dag / na 7 dagen (vanaf versie 0.43.2): hoeveel spelers die dag terugkwamen, precies 1 of 7 dagen na de dag waarop ze voor het eerst geteld werden. Tussen haakjes: welk deel van de nieuwe spelers van die eerste dag dat is. Spelers die al voor versie 0.43.2 geteld werden, tellen hier nooit mee. <!-- v0.43.2 ret432 --></li>
         <li>Pogingen en levels komen uit de online opslag: ze tellen vanaf de tweede opslag van een speler.</li>
         <li>Aankopen: alleen wat de app zelf meldt: vanaf versie 0.32.9 meldt de app elke aankoop via Google Play één keer (alleen welk product, geen bedrag), samen met de online opslag. Wie geen spelersnaam heeft, meldt niets. De echte verkoop (met terugbetalingen) staat in de Google Play Console.</li>
         <!-- v0.37 weg: the line of the removed mode went with it -->
@@ -206,9 +207,14 @@ async function load() {
 
 const M = {
   act: d => v(d, 'act'), app: d => v(d, 'act_app'), web: d => v(d, 'act_web'), unk: d => v(d, 'act_unk'), nw: d => v(d, 'nw'), runs: d => v(d, 'runs'),
+  nwF: d => v(d, 'nwF'), r1: d => v(d, 'ret1'), r7: d => v(d, 'ret7'), // v0.43.2 ret432: new players with a first-day marker; back after 1 / 7 days
   ldGo: d => v(d, 'ldGo'), ldFin: d => v(d, 'ldFin'), buy: d => v(d, 'buyRep'), tr: d => v(d, 'tr'), du: d => v(d, 'du'), fd: d => v(d, 'fdSent') + v(d, 'fdPlay'), fr: d => v(d, 'fr'), lvl: d => v(d, 'lvlMax'),
   adR: d => v(d, 'adR'), adRok: d => v(d, 'adRok'), adI: d => v(d, 'adI'), adMiss: d => v(d, 'adMiss'), ads: d => v(d, 'adR') + v(d, 'adI'), // v0.33.3 adcount333: ads shown in the app (filmpjes + tussenreclames), watched to the reward, not available
 };
+// v0.43.2 ret432: a return number against the new players (nwF) of its first day: 'van N nieuwe spelers gisteren (P%)'; no such day or N 0: nog geen gegevens
+const retPct = (n, b) => Math.round(100 * n / b) + '%';
+const retLine = (n, d, when) => { const b = d ? M.nwF(d) : 0; return b > 0 ? `van ${fmt(b)} nieuwe spelers ${when} (${retPct(n, b)})` : 'nog geen gegevens'; };
+const retCell = (n, d) => { const b = d ? M.nwF(d) : 0; return b > 0 ? `${fmt(n)} <span style="color:var(--ink3)">(${retPct(n, b)})</span>` : fmt(n); };
 function render() {
   const t = rows[rows.length - 1], y = rows[rows.length - 2] || {};
   $('today-sub').textContent = `${dayLabel(t._day)} (UTC)` + (t.at ? ` · laatst bijgewerkt om ${new Date(t.at).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}` : ' · nog niets geteld vandaag');
@@ -216,6 +222,8 @@ function render() {
   $('tiles').innerHTML = [
     tile('Actieve spelers', M.act(t), `app ${fmt(M.app(t))} · web ${fmt(M.web(t))}${M.unk(t) ? ' · onbekend ' + fmt(M.unk(t)) : ''}`),
     tile('Nieuwe spelers', M.nw(t), `gisteren ${fmt(M.nw(y))}`),
+    tile('Terug na 1 dag', M.r1(t), retLine(M.r1(t), rows[rows.length - 2], 'gisteren')), // v0.43.2 ret432
+    tile('Terug na 7 dagen', M.r7(t), retLine(M.r7(t), rows[rows.length - 8], '7 dagen geleden')), // v0.43.2 ret432
     tile('Pogingen', M.runs(t), `gisteren ${fmt(M.runs(y))}`),
     tile('Live duels gestart', M.ldGo(t), `${fmt(M.ldFin(t))} uitgespeeld`),
     tile('Aankopen (gemeld)', M.buy(t), `gisteren ${fmt(M.buy(y))}`),
@@ -232,7 +240,7 @@ function render() {
     chart('Reclame (getoond in de app)', 'ad', [['Filmpjes', C, M.adR], ['Tussenreclames', C2, M.adI]], true), // v0.33.3 adcount333
   ].join('');
   bindTips();
-  const cols = [['Dag', null], ['Actief', d => `${fmt(M.act(d))} <span style="color:var(--ink3)">(${fmt(M.app(d))}/${fmt(M.web(d))}${M.unk(d) ? '/' + fmt(M.unk(d)) : ''})</span>`, M.act], ['Nieuw', M.nw], ['Pogingen', M.runs], ['Hoogste level', M.lvl], ['Toernooi', M.tr], ['Duels', M.du], ['Vriendenduels', M.fd], ['Live gestart', M.ldGo], ['Live klaar', M.ldFin], ['Vriendschappen', M.fr], ['Aankopen', M.buy], ['Reclame', d => `${fmt(M.ads(d))} <span style="color:var(--ink3)">(${fmt(M.adR(d))}/${fmt(M.adI(d))})</span>`, M.ads], ['Niet beschikbaar', M.adMiss]]; // v0.33.3 adcount333
+  const cols = [['Dag', null], ['Actief', d => `${fmt(M.act(d))} <span style="color:var(--ink3)">(${fmt(M.app(d))}/${fmt(M.web(d))}${M.unk(d) ? '/' + fmt(M.unk(d)) : ''})</span>`, M.act], ['Nieuw', M.nw], ['Terug na 1 dag', d => retCell(M.r1(d), rows[rows.indexOf(d) - 1]), M.r1], ['Terug na 7 dagen', d => retCell(M.r7(d), rows[rows.indexOf(d) - 7]), M.r7] /* v0.43.2 ret432 */, ['Pogingen', M.runs], ['Hoogste level', M.lvl], ['Toernooi', M.tr], ['Duels', M.du], ['Vriendenduels', M.fd], ['Live gestart', M.ldGo], ['Live klaar', M.ldFin], ['Vriendschappen', M.fr], ['Aankopen', M.buy], ['Reclame', d => `${fmt(M.ads(d))} <span style="color:var(--ink3)">(${fmt(M.adR(d))}/${fmt(M.adI(d))})</span>`, M.ads], ['Niet beschikbaar', M.adMiss]]; // v0.33.3 adcount333
   const head = '<tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr>';
   const body = rows.slice().reverse().map((d, i) => `<tr${i === 0 ? ' class="today"' : ''}><td>${dayLabel(d._day)}</td>` + cols.slice(1).map(c => { const n = (c[2] || c[1])(d); return `<td${n ? '' : ' class="z"'}>${c[2] ? c[1](d) : fmt(n)}</td>`; }).join('') + '</tr>').join('');
   $('table').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;

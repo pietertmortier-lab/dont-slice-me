@@ -52,7 +52,7 @@ const bandOf = level => Math.floor(Math.max(1, Number(level) || 1) / 15);
 // FRIEND_SAP is paid once per pair.
 const crypto = require('crypto');
 const SAVE_HISTORY_DAYS = 7; // v0.32.2: one copy of the save per day, the last 7 days (saves/{uid}/history/{YYYY-MM-DD})
-const SERVER_V = 40 /* v0.38.2 */ /* 39: v0.38, 38: v0.37, 37: v0.36, 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
+const SERVER_V = 41 /* v0.43.2 */ /* 41: v0.43.2 ret432, 40: v0.38.2, 39: v0.38, 38: v0.37, 37: v0.36, 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
 const CHALLENGE_MS = 24 * HOUR_MS, CHALLENGE_GRACE_MS = 20000, CHALLENGE_PLAY_MS = 3 * 60000, DUEL_T_MAX = 95000;
 const FIND_MAX = 20, FIND_IP_MAX = 60, FIND_WINDOW_MS = 10 * 60000, REQ_IN_MAX = 20, REQ_OUT_DAY = 20, REQ_TTL_MS = 14 * 86400000, REFUSED_MS = 7 * 86400000, MAX_JOIN_REWARDS = 10, SEED_RX = /^[A-Za-z0-9.\-]{4,40}$/;
 const ghostBand = level => Math.floor(Math.max(1, Number(level) || 1) / 10);
@@ -230,13 +230,19 @@ const clientIp = req => { const xff = String((req.get && req.get('x-forwarded-fo
 // ---- v0.32.8 own statistics (Pieter, 11 November 2026: "A, onze eigen telling", no Google Analytics): daily TOTALS only, in
 // stats/d_YYYYMMDD (the UTC day: in Belgium from 01:00, in summer 02:00, to the same hour the next day), readable only by the owner's
 // Google account (firestore.rules, stats.html). A stats document holds counters only, never a uid, name, address or device. Per player
-// only profiles/{uid}.lastStatDay (the UTC day the player was last counted as active, so each player counts once a day). pf: 'app' or
+// only profiles/{uid}.lastStatDay (the UTC day the player was last counted as active, so each player counts once a day) and, from v0.43.2
+// (ret432), profiles/{uid}.firstStatDay (the UTC day the player was first counted as new). pf: 'app' or
 // 'web' from v0.32.8 clients, anything else 'unk'. At most one extra write per call; a stats error (or a write slower than STAT_MS) is
 // logged and never fails or blocks the action. The daily knife and ad rewards never reach the server: not counted (v0.33.3: how many ads the app showed is counted: adcnt, ADCOUNT333 SERVER BLOCK).
 const STAT_MS = 1500, STAT_RUNS_MAX = 300, STAT_LVL_MAX = 50, STAT_BUY_MAX = 5;
 const STAT_SKUS = ['sap_3000', 'sap_10000', 'hearts_5', 'doubler_1h', 'coins_5', 'shield', 'pass', 'noads', 'plus_month', 'plus_year', 'tickets_5', 'tickets_15', 'weekpass']; // the client's Google Play product ids (PRODUCTS), and bundle_*
 const statDay = t => new Date(t).toISOString().slice(0, 10), statRef = t => db.doc(`stats/d_${statDay(t).replace(/-/g, '')}`);
 const statPf = v => v === 'app' || v === 'web' ? v : 'unk';
+// v0.43.2 ret432 (return counters, day totals only): a player counted NEW gets profiles/{uid}.firstStatDay = that UTC day and the day's total
+// nwF (new players with a first-day marker) +1; a player counted ACTIVE on a later day whose firstStatDay is a real day exactly 1 / 7 whole UTC days
+// earlier adds ret1 / ret7. A player counted new before 0.43.2 has no firstStatDay and never counts as returning; a bad value is ignored.
+const statDayOk = f => typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f) && statDay(Date.parse(f + 'T00:00:00Z') || 0) === f;
+const statRet = (f, day) => { if (!statDayOk(f) || !statDayOk(day)) return ''; const d = Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(f + 'T00:00:00Z')) / 86400000); return d === 1 ? 'ret1' : d === 7 ? 'ret7' : ''; };
 const statSku = v => { const s = String(v || '').toLowerCase(); return STAT_SKUS.includes(s) || /^bundle_[a-z0-9]{1,16}$/.test(s) ? s : 'other'; };
 const statBuys = v => { const o = {}; for (const x of (Array.isArray(v) ? v : []).slice(0, STAT_BUY_MAX)) { const k = 'buyRep_' + statSku(x); o[k] = (o[k] || 0) + 1; o.buyRep = (o.buyRep || 0) + 1; } return o; }; // purchases as REPORTED by a client (never verified here)
 function statFields(inc, now) { const o = { day: statDay(now), tz: 'UTC', at: now }; for (const k of Object.keys(inc)) { const n = Math.floor(Number(inc[k]) || 0); if (n > 0) o[k] = admin.firestore.FieldValue.increment(n); } return o; }
@@ -255,8 +261,8 @@ async function statBump(inc, opt) { // inc: { field: n } added to today's totals
 async function statActive(uid, pf) { // the player's first counted call of the UTC day: active (app / web / unk) and, the very first time, new. One transaction (the marker and the totals together), so a hello and a profile at the same moment count once
   try { const now = Date.now(), day = statDay(now), pref = db.doc(`profiles/${uid}`), k = statPf(pf);
     return await statQuiet(db.runTransaction(async tx => { const p = (await tx.get(pref)).data() || {}; if (p.lastStatDay === day) return false;
-      const inc = { act: 1, ['act_' + k]: 1 }; if (!p.lastStatDay && (!p.code || (p.firstMs > 0 && statDay(p.firstMs) === day))) Object.assign(inc, { nw: 1, ['nw_' + k]: 1 }); // new: never counted, and no profile yet (or its Firebase account was made today: a first day that fell in a stats outage)
-      tx.set(statRef(now), statFields(inc, now), { merge: true }); tx.set(pref, { lastStatDay: day }, { merge: true }); return true; }));
+      const inc = { act: 1, ['act_' + k]: 1 }; if (!p.lastStatDay && (!p.code || (p.firstMs > 0 && statDay(p.firstMs) === day))) Object.assign(inc, { nw: 1, ['nw_' + k]: 1, nwF: 1 }); else { const r = statRet(p.firstStatDay, day); if (r) inc[r] = 1; } /* v0.43.2 ret432 */ // new: never counted, and no profile yet (or its Firebase account was made today: a first day that fell in a stats outage)
+      tx.set(statRef(now), statFields(inc, now), { merge: true }); tx.set(pref, Object.assign({ lastStatDay: day }, inc.nwF && !statDayOk(p.firstStatDay) ? { firstStatDay: day } : {}), { merge: true }); return true; })); /* v0.43.2 ret432: the first day once, never moved */
   } catch (e) { console.error('stats', (e && e.message) || e); return false; }
 }
 // v0.33.3 ADCOUNT333 SERVER BLOCK: the ad counter (Pieter, 29 Nov 2026: "ja, voeg de reclameteller toe in v0.33.3"). The app reports how many

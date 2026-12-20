@@ -1,4 +1,9 @@
-# Testlijst v0.43 - jouw test van de productieversie (versie 1, december 2026, voor app 0.43.0)
+# Testlijst v0.43 - jouw test van de productieversie (versie 2, december 2026, voor app 0.43.0)
+
+(Deze lijst hoort bij v0.43, app 0.43.0. Je deed ze op 10 december: alle 11 testen ok. Voor 0.43.1 gebruik je `TESTLIJST-v0.43.1.md`.
+Versie 2 verbetert drie dingen die je bij jouw test vond: in test 4 en 8 word je een nieuwe speler met **Gegevens wissen**, niet met
+verwijderen en opnieuw installeren; de tekst van plaatje 4 in test 4 is nu de echte; en vanaf 0.43.1 staat "Aankopen herstellen" in de
+**Winkel** onder **Aanbod**, helemaal onderaan, en niet meer onder **Sap**.)
 
 Dit is de lijst voor jouw test van v0.43 in de **interne test**, vóór de productie. v0.43 is de productieversie zelf: echte reclame (op je
 S26+ testreclame), geen testprofielen. De lijst is kort: 11 testen. Zet na elke test **ok** of **niet ok** en stuur me de lijst. Wat niet ok
@@ -16,8 +21,10 @@ Wat er nieuw is in v0.43:
 **Belangrijk.**
 - **Tik nooit op een echte reclame.** Test alleen op je **S26+** (in AdMob het testapparaat "GSM Pieter"). Een ander toestel toont nu echte
   reclame.
-- **Testprofielen zijn er niet meer.** Je test als nieuwe speler door de app te wissen en opnieuw te installeren (test 4 en 8). Daarom zet je
-  in **test 3** eerst je echte spel veilig. Sla test 3 nooit over.
+- **Testprofielen zijn er niet meer.** Je test als nieuwe speler door de **gegevens van de app te wissen** (**App-info** > **Opslag** >
+  **Gegevens wissen**, test 4 en 8). Verwijder de app daarvoor niet: als je ze opnieuw installeert, zet Android je spel terug uit de
+  back-up van je Google-account, en dan ben je geen nieuwe speler. Omdat Gegevens wissen je echte spel van je telefoon haalt, zet je in
+  **test 3** eerst je echte spel veilig. Sla test 3 nooit over.
 - Speel je echte spel gewoon; verander het niet met trucjes.
 
 **Eerlijk vooraf: wat Claude niet kon testen.**
@@ -69,10 +76,10 @@ Wat er nieuw is in v0.43:
 
 **Test 2: ok / niet ok**
 
-## Test 3. Je echte spel veilig zetten (ongeveer 5 minuten; voor je de app wist)
+## Test 3. Je echte spel veilig zetten (ongeveer 5 minuten; voor je de gegevens van de app wist)
 
-In test 4 en 8 wis je de app. Daarna haal je je echte spel terug met een koppelcode van je pc (test 9). Daarom moet je pc nu je echte spel
-hebben.
+In test 4 en 8 wis je de gegevens van de app. Daarna haal je je echte spel terug met een koppelcode van je pc (test 9). Daarom moet je pc
+nu je echte spel hebben.
 1. Op je pc: open je testpagina in Chrome en tik op het **tandwiel**. Kijk naar de spelersnaam en het level.
    - Dezelfde naam en hetzelfde level als op je telefoon? Je pc is al gekoppeld. Ga naar stap 4.
    - Een **andere** naam? Stop en vraag het me eerst.
@@ -89,12 +96,17 @@ hebben.
 
 ## Test 4. Opnieuw beginnen als nieuwe speler: de uitleg met plaatje 4 (ongeveer 5 minuten)
 
-1. Houd het icoon van Don't Slice Me! ingedrukt en tik **Verwijderen** (NIET NAGEKEKEN: of **App-info** > **Verwijderen**). Bevestig.
-2. Open de **Play Store**, zoek **Don't Slice Me!**, tik **Installeren** en dan **Openen**.
+Verwijder de app **niet**: na opnieuw installeren zet Android je spel terug uit de back-up van je Google-account (zo ging het bij jouw test).
+Je wist alleen de gegevens van de app.
+1. Houd het icoon van Don't Slice Me! ingedrukt en tik **App-info** (NIET NAGEKEKEN: op sommige telefoons is dat een "i" in een rondje).
+2. Tik **Opslag** (NIET NAGEKEKEN hoe Samsung die knop precies noemt) en dan **Gegevens wissen**. Bevestig (NIET NAGEKEKEN: de knop heet
+   **OK** of **Verwijderen**).
+   Je ziet: je bent terug in het scherm met de opslag van de app (NIET NAGEKEKEN).
+3. Ga naar je startscherm en tik op het icoon van Don't Slice Me!.
    Je ziet: eerst het toestemmingsformulier van Google over reclame. Kies wat je wilt.
-3. Kijk naar het scherm **"Zo speel je"**. Scrol als het nodig is.
-   Je ziet: **vier** plaatjes. Het vierde heet **"4. Herstel het Plein"**, met **"Elke 5 levels krijg je Blaadjes. Daarmee herstel je het Plein
-   (Spelen › Plein)."** Daaronder de knoppen **"Spelen"** en **"Eerst rondkijken"**.
+4. Kijk naar het scherm **"Zo speel je"**. Scrol als het nodig is.
+   Je ziet: **vier** plaatjes. Het vierde heet **"4. Herstel het Plein"**, met **"Elk level geeft Blaadjes, elke 5 levels extra. Daarmee
+   herstel je het Plein (Spelen › Plein)."** Daaronder de knoppen **"Spelen"** en **"Eerst rondkijken"**.
 
 **Test 4: ok / niet ok**
 
@@ -138,12 +150,13 @@ hebben.
 
 **Test 7: ok / niet ok**
 
-## Test 8. Wissen, opnieuw installeren en Aankopen herstellen (ongeveer 5 minuten)
+## Test 8. Gegevens wissen en Aankopen herstellen (ongeveer 5 minuten)
 
-1. Verwijder de app (zoals in test 4, stap 1).
-2. Installeer de app opnieuw en open ze (zoals in test 4, stap 2).
+1. Wis de gegevens van de app (zoals in test 4, stap 1 en 2). Verwijder de app niet.
+2. Open de app (zoals in test 4, stap 3). Kies wat je wilt bij het toestemmingsformulier.
 3. Tik bij **"Zo speel je"** op **"Eerst rondkijken"**.
-4. Tik **Winkel** en scrol naar **Aankopen**.
+4. Tik **Winkel** en dan **Sap**, en scrol naar **Aankopen**. (Zo is het in 0.43.0. Vanaf 0.43.1 staat **Aankopen** onder **Aanbod**,
+   helemaal onderaan.)
    Je ziet: **"Aankopen herstellen"** met **"Had je al Plus, Reclamevrij of Alles-in-één op een ander toestel? Haal ze hier terug."**
 5. Tik **"Herstel"**.
    Je ziet: een kaartje **"Aankopen hersteld"** (soms met **"Hersteld"**) en **"Nog ... fruit krijg je vanzelf als je hun level haalt."** Het
@@ -183,8 +196,9 @@ liever niet op "Aankopen herstellen": dan krijgt ook je echte spel het fruit van
 
 1. Tik op het **tandwiel** > **"Taal: Nederlands"** > **"English"**.
    Je ziet: in de instellingen de rij **"Rate us"**, en helemaal onderaan **"Version v0.43.0"**. Sluit de instellingen.
-2. Tik **Shop** en scrol naar **"Restore purchases"**.
-   Je ziet: **"Already had Plus, Ad-free or All-in-one on another device? Get them back here."**
+2. Tik **Shop** en dan **Juice**, en scrol naar **"Restore purchases"**. (Zo is het in 0.43.0. Vanaf 0.43.1 staat het onder **Offers**,
+   helemaal onderaan.)
+   Je ziet: **"Already had Plus, Ad-free or All-in-one on another device? Get them back here."** Tik niet op **"Restore"**.
 3. Tik op het **tandwiel** > **"Language: English"** > **"Nederlands"**.
 
 **Test 10: ok / niet ok**

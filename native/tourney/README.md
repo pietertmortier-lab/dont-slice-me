@@ -477,3 +477,15 @@ From level 201 the game's levels go on without end (the Meesterreeks). The serve
   `v: 39` with `mr1` in `caps`.
 - Levels are kept on the phone, so the list is a bound, not a proof. To take a forged entry off the list, delete the fields `mr`, `mrMs` and
   `mrA` and set `mrL` to 1 in `profiles/{uid}` by hand in the Firebase console; it then climbs back from 200 only within the bounds above.
+
+## Confirmed purchases: the RevenueCat webhook (v0.43.3) <!-- v0.43.3 rchook433 -->
+
+`rcHook` (its own HTTPS function) receives RevenueCat's purchase events; stats.html shows only these as purchases. The app's own reports (`buy` in
+action `save` -> `buyRep`) are never verified and are shown as a comparison only.
+- URL: `https://europe-west1-dont-slice-me.cloudfunctions.net/rcHook`. A GET answers `{"ok":true,"hook":"rc1"}` (is it online?).
+- Secret `RC_HOOK` (at least 24 characters): the same text goes in RevenueCat, Integrations > Webhooks > the authorization header. Set it BEFORE the
+  first deploy (`firebase functions:secrets:set RC_HOOK`): the function declares it, so a deploy without it stops and asks for it.
+- Totals per day: `buyC` / `buyC_<product>` (real), `buyT` / `buyT_<product>` (licence testers), `buyRn` (Plus renewals), `buyBk` (refunds), `rcMsg`
+  (every accepted message, the test message too). `rcev/{hash}` = `{ at, t }` keeps a repeated delivery from counting twice; nothing about the player.
+- Answers: 200 counted (`n: new` or `again`), 400 no event, 401 wrong header, 405 not a POST, 500 the write failed (RevenueCat tries again).
+- firestore.rules needs no change: a collection without a rule is closed to clients.

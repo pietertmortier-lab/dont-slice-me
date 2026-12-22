@@ -137,7 +137,7 @@ td.z { color: var(--ink3); }
         <li>Actief: elke speler telt één keer per dag. Nieuw: de eerste keer dat een speler zich bij de server meldt.</li>
         <li>Terug na 1 dag / na 7 dagen (vanaf versie 0.43.2): hoeveel spelers die dag terugkwamen, precies 1 of 7 dagen na de dag waarop ze voor het eerst geteld werden. Tussen haakjes: welk deel van de nieuwe spelers van die eerste dag dat is. Spelers die al voor versie 0.43.2 geteld werden, tellen hier nooit mee. <!-- v0.43.2 ret432 --></li>
         <li>Pogingen en levels komen uit de online opslag: ze tellen vanaf de tweede opslag van een speler.</li>
-        <li>Aankopen: alleen wat de app zelf meldt: vanaf versie 0.32.9 meldt de app elke aankoop via Google Play één keer (alleen welk product, geen bedrag), samen met de online opslag. Wie geen spelersnaam heeft, meldt niets. De echte verkoop (met terugbetalingen) staat in de Google Play Console.</li>
+        <li>Aankopen (sinds eind december 2026): alleen aankopen die RevenueCat bevestigt, de dienst die elke aankoop bij Google nakijkt. Echte aankopen en gratis testaankopen (licentietesters) staan apart; alleen aantallen per product, geen bedrag en nooit wie. Wat de app zelf meldt, wordt niet nagekeken en telt niet meer mee: het staat onder de tabel, ter vergelijking. De bedragen en terugbetalingen staan in de Google Play Console: Account beheren › Bestellingen beheren. <!-- v0.43.3 rchook433 --></li>
         <!-- v0.37 weg: the line of the removed mode went with it -->
         <li>Reclame (vanaf versie 0.33.3): de app meldt hoeveel reclame ze toonde: filmpjes (en hoeveel daarvan tot de beloning bekeken werden), tussenreclames en hoe vaak er geen reclame klaarstond, per plek in het spel. Alleen aantallen, nooit wie. Ook de testreclame van Google telt mee (die telt AdMob zelf niet). De webversie toont geen echte reclame en telt niet mee; wie Reclamevrij of Plus heeft, krijgt geen reclame. De app stuurt de aantallen ongeveer om de 3 minuten (zolang ze open is) en alleen met een spelersnaam; ze tellen op de dag dat de server ze ontvangt.</li>
       </ul>
@@ -208,7 +208,7 @@ async function load() {
 const M = {
   act: d => v(d, 'act'), app: d => v(d, 'act_app'), web: d => v(d, 'act_web'), unk: d => v(d, 'act_unk'), nw: d => v(d, 'nw'), runs: d => v(d, 'runs'),
   nwF: d => v(d, 'nwF'), r1: d => v(d, 'ret1'), r7: d => v(d, 'ret7'), // v0.43.2 ret432: new players with a first-day marker; back after 1 / 7 days
-  ldGo: d => v(d, 'ldGo'), ldFin: d => v(d, 'ldFin'), buy: d => v(d, 'buyRep'), tr: d => v(d, 'tr'), du: d => v(d, 'du'), fd: d => v(d, 'fdSent') + v(d, 'fdPlay'), fr: d => v(d, 'fr'), lvl: d => v(d, 'lvlMax'),
+  ldGo: d => v(d, 'ldGo'), ldFin: d => v(d, 'ldFin'), buy: d => v(d, 'buyC'), buyT: d => v(d, 'buyT') /* v0.43.3 rchook433: confirmed by RevenueCat; test purchases apart */, tr: d => v(d, 'tr'), du: d => v(d, 'du'), fd: d => v(d, 'fdSent') + v(d, 'fdPlay'), fr: d => v(d, 'fr'), lvl: d => v(d, 'lvlMax'),
   adR: d => v(d, 'adR'), adRok: d => v(d, 'adRok'), adI: d => v(d, 'adI'), adMiss: d => v(d, 'adMiss'), ads: d => v(d, 'adR') + v(d, 'adI'), // v0.33.3 adcount333: ads shown in the app (filmpjes + tussenreclames), watched to the reward, not available
 };
 // v0.43.2 ret432: a return number against the new players (nwF) of its first day: 'van N nieuwe spelers gisteren (P%)'; no such day or N 0: nog geen gegevens
@@ -226,7 +226,7 @@ function render() {
     tile('Terug na 7 dagen', M.r7(t), retLine(M.r7(t), rows[rows.length - 8], '7 dagen geleden')), // v0.43.2 ret432
     tile('Pogingen', M.runs(t), `gisteren ${fmt(M.runs(y))}`),
     tile('Live duels gestart', M.ldGo(t), `${fmt(M.ldFin(t))} uitgespeeld`),
-    tile('Aankopen (gemeld)', M.buy(t), `gisteren ${fmt(M.buy(y))}`),
+    tile('Aankopen', M.buy(t), `gisteren ${fmt(M.buy(y))}${M.buyT(t) ? ' · test ' + fmt(M.buyT(t)) : ''}`), // v0.43.3 rchook433
     tile('Hoogste level', M.lvl(t), `gisteren ${fmt(M.lvl(y))}`),
     `<div class="tile" id="tile-ad"><div class="k">Reclame</div><div class="v">${fmt(M.ads(t))}</div><div class="d">filmpjes ${fmt(M.adR(t))} · ${fmt(M.adRok(t))} volledig bekeken</div><div class="d">tussenreclames ${fmt(M.adI(t))} · niet beschikbaar ${fmt(M.adMiss(t))}</div></div>`, // v0.33.3 adcount333
   ].join('');
@@ -236,7 +236,7 @@ function render() {
     chart('Nieuwe spelers', 'nw', [['Nieuw', C, M.nw]]),
     chart('Pogingen', 'runs', [['Pogingen', C, M.runs]]),
     chart('Live duels', 'ld', [['Gestart', C, M.ldGo], ['Uitgespeeld', C2, M.ldFin]], false),
-    chart('Aankopen (gemeld door de app)', 'buy', [['Aankopen', C, M.buy]]),
+    chart('Aankopen (bevestigd)', 'buy', [['Echt', C, M.buy], ['Test (gratis)', GR, M.buyT]], false), // v0.43.3 rchook433
     chart('Reclame (getoond in de app)', 'ad', [['Filmpjes', C, M.adR], ['Tussenreclames', C2, M.adI]], true), // v0.33.3 adcount333
   ].join('');
   bindTips();
@@ -244,9 +244,18 @@ function render() {
   const head = '<tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr>';
   const body = rows.slice().reverse().map((d, i) => `<tr${i === 0 ? ' class="today"' : ''}><td>${dayLabel(d._day)}</td>` + cols.slice(1).map(c => { const n = (c[2] || c[1])(d); return `<td${n ? '' : ' class="z"'}>${c[2] ? c[1](d) : fmt(n)}</td>`; }).join('') + '</tr>').join('');
   $('table').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
-  const buys = {}; for (const d of rows) for (const k of Object.keys(d)) if (k.startsWith('buyRep_')) buys[k.slice(7)] = (buys[k.slice(7)] || 0) + v(d, k);
-  $('buys').textContent = Object.keys(buys).length ? 'Gemelde aankopen per product (30 dagen): ' + Object.entries(buys).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${fmt(n)}`).join(' · ') : '';
+  buyLines(); // v0.43.3 rchook433
   adTable(); // v0.33.3 adcount333
+}
+// v0.43.3 rchook433: the lines under the table: what RevenueCat confirmed (real, test, renewals, refunds), the app's own unverified reports, the last message
+const BUY_NM = { sap_3000: '3.000 sap', sap_10000: '10.000 sap', hearts_5: '5 hartjes', doubler_1h: 'Sapverdubbelaar 1 uur', coins_5: '5 munten', shield: 'Schild', pass: 'Fruitpas', noads: 'Reclamevrij', plus_month: 'Plus per maand', plus_year: 'Plus per jaar', bundle_all: 'Alles-in-één', tickets_5: '5 tickets', tickets_15: '15 tickets', weekpass: 'Weekpas', other: 'onbekend product' };
+function buyLines() {
+  const sum = f => rows.reduce((s, d) => s + v(d, f), 0), per = pre => { const o = {}; for (const d of rows) for (const k of Object.keys(d)) if (k.startsWith(pre)) o[k.slice(pre.length)] = (o[k.slice(pre.length)] || 0) + v(d, k);
+    return Object.entries(o).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${Object.prototype.hasOwnProperty.call(BUY_NM, k) ? BUY_NM[k] : k} ${fmt(n)}`).join(' · '); };
+  const real = per('buyC_'), test = per('buyT_'), rn = sum('buyRn'), bk = sum('buyBk'), rep = sum('buyRep'), last = rows.slice().reverse().find(d => v(d, 'rcMsg') > 0);
+  $('buys').innerHTML = [ 'Echte aankopen per product (30 dagen): ' + (real || 'nog geen'), test ? 'Gratis testaankopen (30 dagen): ' + test : '', rn ? 'Verlengingen van Plus (30 dagen): ' + fmt(rn) : '', bk ? 'Terugbetaald (30 dagen): ' + fmt(bk) : '',
+    rep ? `Door de app zelf gemeld, niet nagekeken (30 dagen): ${fmt(rep)}. Dit telt niet mee: zulke meldingen kunnen vals zijn.` : '',
+    'Koppeling met RevenueCat: ' + (last ? 'laatste bericht op ' + dayLabel(last._day) : 'nog geen bericht in de laatste 30 dagen') ].filter(Boolean).map(esc).join('<br>');
 }
 // v0.33.3 adcount333: the ads per place in the game over the 30 days (the keys of index.html ADQ_PL; Anders only when it has a count)
 const AD_PL = [['cont', 'Verder na een snee (filmpje)'], ['heart', 'Extra hartje bij 0 hartjes (filmpje)'], ['double', 'Sap verdubbelen (filmpje)'], ['wheel', 'Rad van de dag: tweede draai (filmpje)'], ['unl', 'Onbeperkte hartjes (filmpje)'], ['duel', 'Extra schimduel (filmpje)'], ['over', 'Na 2 verloren hartjes of na de 3 gratis pogingen (tussen­reclame)'], ['other', 'Na een keukengang (tussen­reclame) en anders']]; /* v0.36 reclame */

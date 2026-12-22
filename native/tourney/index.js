@@ -1534,6 +1534,43 @@ exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVE
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
 
+// v0.43.3 RCHOOK433 BLOCK BEGIN: purchases CONFIRMED by RevenueCat (Pieter, 22 Dec 2026). The app's own reports (buyRep, action save) are never verified:
+// on 21 Dec 2026 they said 17 purchases while Google Play and RevenueCat had none. RevenueCat posts every event of a purchase here (a webhook with the
+// secret RC_HOOK in its Authorization header); only that is shown as a purchase in stats.html. Day totals only, like every stats field:
+//   buyC, buyC_<product>  real purchases (environment PRODUCTION; a first subscription period or a one-time product, not a free trial, not price 0)
+//   buyT, buyT_<product>  free test purchases (environment SANDBOX: licence testers)
+//   buyRn                 paid renewals of Plus        buyBk  refunds        rcMsg  every accepted message, RevenueCat's test message included
+// Kept per event: rcev/{hash of the event id} = { at, t: type }, so a repeated delivery counts once. No player id, country, price or order id is kept or
+// logged. Any answer but 200 makes RevenueCat try again (up to 5 times): 500 only when the write failed. Firestore denies rcev to clients (no rule = no access).
+const RC_HOOK = defineSecret('RC_HOOK'); // set once by Pieter (README, v0.43.3); never in the code
+const RC_STORES = ['PLAY_STORE', 'APP_STORE'], RC_ID_RX = /^[A-Za-z0-9_.:-]{8,128}$/;
+function rcAuth(req) { // the header is the secret itself (or "Bearer <secret>"); compared as hashes in constant time; a missing or short secret lets nobody in
+  let want = ''; try { want = String(RC_HOOK.value() || '').trim(); } catch (e) {} if (want.length < 24) return false;
+  const got = String((req.headers && req.headers.authorization) || '').trim().replace(/^Bearer\s+/i, ''), h = s => crypto.createHash('sha256').update(s, 'utf8').digest();
+  return crypto.timingSafeEqual(h(got), h(want));
+}
+function rcFields(ev) { // one RevenueCat event -> the totals it adds
+  const o = { rcMsg: 1 }, type = String(ev.type || ''), real = ev.environment === 'PRODUCTION', test = ev.environment === 'SANDBOX';
+  if (type === 'TEST' || !RC_STORES.includes(ev.store) || (!real && !test) || ev.is_family_share === true) return o; // RevenueCat's own test message, a gift from the dashboard (PROMOTIONAL), another store: heard, no purchase
+  const free = ev.period_type === 'TRIAL' || ev.price === 0, back = type === 'CANCELLATION' && (ev.cancel_reason === 'CUSTOMER_SUPPORT' || Number(ev.price) < 0);
+  if (type === 'NON_RENEWING_PURCHASE' || type === 'INITIAL_PURCHASE') { if (real && free) return o; const k = real ? 'buyC' : 'buyT'; o[k] = 1; o[k + '_' + statSku(String(ev.product_id || '').split(':')[0])] = 1; } // plus_month:monthly -> plus_month
+  else if (real && type === 'RENEWAL' && !free) o.buyRn = 1; else if (real && back) o.buyBk = 1;
+  return o;
+}
+async function rcCount(ev, now) { // -> 'new' | 'again' (this event was counted before); throws when the write fails
+  const ref = db.doc('rcev/' + crypto.createHash('sha256').update(String(ev.id), 'utf8').digest('hex').slice(0, 40)), inc = rcFields(ev);
+  return db.runTransaction(async tx => { if ((await tx.get(ref)).exists) return 'again';
+    tx.set(ref, { at: now, t: String(ev.type || '').slice(0, 40) }); tx.set(statRef(now), statFields(inc, now), { merge: true }); return 'new'; });
+}
+exports.rcHook = onRequest({ region: 'europe-west1', cors: false, maxInstances: 2, secrets: [RC_HOOK] }, async (req, res) => {
+  if (req.method === 'GET') { res.json({ ok: true, hook: 'rc1' }); return; } // opened in a browser: is this function online?
+  if (req.method !== 'POST') { res.status(405).json({ error: 'method' }); return; }
+  if (!rcAuth(req)) { res.status(401).json({ error: 'auth' }); return; }
+  const ev = req.body && typeof req.body === 'object' ? req.body.event : null;
+  if (!ev || typeof ev !== 'object' || typeof ev.id !== 'string' || !RC_ID_RX.test(ev.id)) { res.status(400).json({ error: 'event' }); return; }
+  try { res.json({ ok: true, n: await rcCount(ev, Date.now()) }); } catch (e) { console.error('rcHook', (e && e.message) || e); res.status(500).json({ error: 'server' }); }
+});
+// v0.43.3 RCHOOK433 BLOCK END
 // Sunday 23:00 Brussels: close every group of the week, write each player's result (rank, prize, promotion).
 exports.closeWeek = onSchedule({ schedule: '0 23 * * 0', timeZone: 'Europe/Brussels', region: 'europe-west1' }, async () => {
   const week = isoWeek(new Date()), ev = eventOfWeek(week), groups = await db.collection('groups').where('week', '==', week).get();

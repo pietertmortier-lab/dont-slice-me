@@ -239,7 +239,7 @@ once), `nw_*` (new players), `runs_*` (rise of the cloud save's run count; not o
 `buyRep` / `buyRep_<product>` (purchases a client reports in the optional save field `buy`; no client does yet), `day`, `tz`, `at`.
 Per player only `profiles/{uid}.lastStatDay` (the UTC day the player was last counted; one transaction with the totals, so a hello and
 a profile at the same moment count once). `pf` ('app' | 'web') comes with hello, profile and save from v0.32.8; anything else is `unk`.
-The daily knife and ad rewards never reach the server and are not counted; players without a name never call the server. From v0.33.3 the app reports how many ads it showed (`adcnt`, see "v0.33.3 ad counter" below).
+The daily knife and ad rewards never reach the server and are not counted; players without a name never call the server (from v0.43.3 the app sends `adcnt` for them, without a login, see "First steps" below). From v0.33.3 the app reports how many ads it showed (`adcnt`, see "v0.33.3 ad counter" below).
 
 Cost: at most one extra write per counted call (about one per run, per tournament round, per duel; never for polls or beats). A stats
 error, or a write slower than 1.5 s, is logged (`stats ...` in `firebase functions:log`) and never fails the action. All writes of a day
@@ -489,3 +489,31 @@ action `save` -> `buyRep`) are never verified and are shown as a comparison only
   (every accepted message, the test message too). `rcev/{hash}` = `{ at, t }` keeps a repeated delivery from counting twice; nothing about the player.
 - Answers: 200 counted (`n: new` or `again`), 400 no event, 401 wrong header, 405 not a POST, 500 the write failed (RevenueCat tries again).
 - firestore.rules needs no change: a collection without a rule is closed to clients.
+
+## First steps and why an ad did not come (v0.43.3) <!-- v0.43.3 steps433 -->
+
+`adcnt` (see "v0.33.3 ad counter") also takes these day totals; `SERVER_V` 42. No new action, cap, collection or rule.
+- First steps of a new save in the app, each once per save: `fsStart` (first start), `fsR1` `fsR3` `fsR6` `fsR10` (runs finished), `fsH0` (first time
+  0 hearts), `fsD1` `fsD7` (app opened exactly 1 / 7 UTC days after the first start).
+- Every time: `adWhy_consent` `adWhy_load` `adWhy_slow` `adWhy_offline` `adWhy_other` (why an ad did not come), `hGift` (a heart given because no video came).
+
+| | With a login (a player with a name) | Without a login (a player without a name) |
+|---|---|---|
+| Request | as before | POST, `Content-Type: application/json`, NO `Authorization` header, body `{ action: 'adcnt', id, c }` |
+| Reads / writes | `devices/{uid}` / the day document | nothing / the day document |
+| Per batch | 1 of a step, 20 of the rest (`ADC_MAX`) | 1 of a step, 5 of the rest (`ADA_MAX`) |
+| Per day (24 h) | per device: a step 1, a reason 100, `hGift` 20 (`ADC_DAY`); the older `ad*` fields no day limit, as before | per address: a step 50, `hGift` 50, any other field 300 (`ADA_DAY`) |
+| Brake (`slow`) | one batch per device per 60 s | about 10 batches a minute per address (`ADA_RATE`), 60 per instance (`ADA_ALL`) |
+
+- The path without a login ends before the login check. It is only for `adcnt` without an `Authorization` header: every other action without a token, and
+  every token that is wrong or empty, is still 401. Other body keys (`prevUid` too) are ignored.
+- The address is the last one in `X-Forwarded-For` (`clientIp`: Google's front end adds it; what a caller puts there stands before it). `adaKey` scrambles it
+  with a random salt per instance (IPv6 per /64). It is never logged by this code and never stored; the lists live in memory only. Phone networks share
+  addresses, so these budgets are wide.
+- What is over a day budget comes back in `drop` (also next to a smaller `took`), so the client does not send it again; the part of an ad count above the
+  batch limit is not in `drop` and is sent later. A batch sent again with the same id counts once, also from another network or after the player picked a name.
+- All of it is per instance and in memory: a brake, not a proof. Someone with many addresses can still add to these totals (at most 60 batches a minute per
+  instance). All calls of a day write one document (about one write a second sustained).
+- Deploy the functions BEFORE the 0.43.3 app is out: server 41 answers a call without a login with 401, and drops the new fields of a player with a name.
+- `stats.html`: "Eerste stappen", "Waarom geen filmpje"; the tiles that only know players with a name say "(met naam)". `privacy.html` section 11.
+- Checks: `tools/v0433/steps433/tests/steps433-server.cjs` (`--self-test`: the planted faults) and `steps433-stats.cjs`.

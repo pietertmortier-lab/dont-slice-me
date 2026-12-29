@@ -803,6 +803,18 @@ Version 0.37: The Great Rescue, a new tournament every five weeks: swap fruit an
 </en-US>
 ```
 
+Voor v0.43.3 in productie (plak dit blok bij de upload van 22 (0.43.3) naar de interne test, het gaat mee naar productie; vervangt het blok van
+v0.43.2; max 500 tekens per taal):
+
+```
+<nl-NL>
+Versie 0.43.3: een rustiger begin voor nieuwe spelers. De eerste 10 pogingen zijn gratis (dat waren er 3) en de eerste schermen zijn korter. Zijn je hartjes op en vindt de app geen filmpje? Dan krijg je het hartje toch, tot 2 keer per dag. Vind je een fout? Mail naar dont.slice.me@gmail.com.
+</nl-NL>
+<en-US>
+Version 0.43.3: a calmer start for new players. The first 10 runs are free (it was 3) and the first screens are shorter. Out of hearts and the app finds no video? You get the heart anyway, up to 2 times a day. Found a bug? E-mail dont.slice.me@gmail.com.
+</en-US>
+```
+
 Voor v0.43.2 in productie (de eerste update in productie; plak dit blok al bij de upload van 21 (0.43.2) naar de interne test, het gaat
 mee naar productie; vervangt het blok van v0.43 en het blok van v0.43.1, dat nooit gebruikt werd; zonder zin over testreclame; NL 325 en EN
 290 tekens, max 500):

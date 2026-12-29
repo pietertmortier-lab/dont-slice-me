@@ -114,3 +114,22 @@ Goed om te weten:
 - Vandaag is nog niet voorbij: het getal van vandaag groeit nog tot middernacht UTC (01:00 in België).
 - De privacyverklaring (punt 11) zegt sinds v0.43.2 ook dit: de server bewaart de dag waarop je voor het eerst en de dag waarop je laatst
   meegeteld werd.
+
+## Eerste stappen en waarom er geen filmpje kwam (vanaf v0.43.3)
+
+Vanaf v0.43.3 telt de app hoe ver nieuwe spelers geraken. Ook spelers zonder spelersnaam tellen hier mee. Nooit per speler: alleen aantallen
+per dag. De server moet eerst bijgewerkt zijn (`firebase deploy --only functions`), pas daarna de app.
+
+Wat je op de pagina ziet:
+
+- **Eerste stappen**: hoeveel nieuwe spelers het spel openden, en hoeveel daarvan 1, 3, 6 en 10 pogingen speelden, voor het eerst zonder
+  hartjes zaten, en na 1 dag en na 7 dagen terugkwamen. Tussen haakjes: welk deel van wie het spel voor het eerst opende.
+- **Waarom geen filmpje**: geen toestemming, niets gevonden, te traag, geen internet of iets anders. En hoe vaak de speler het hartje toch kreeg.
+
+Goed om te weten:
+
+- **Terug na 1 dag** in dit blok is het belangrijkste cijfer. Het telt alle nieuwe spelers van de app. De oude tegel "Terug na 1 dag (met naam)"
+  telt alleen spelers met een spelersnaam.
+- Wie al speelde voor v0.43.3 telt hier niet mee. De webversie ook niet.
+- De cijfers van **Reclame** springen na v0.43.3 omhoog, omdat spelers zonder spelersnaam nu ook meetellen. Dat is geen extra reclame.
+- Een stap telt op de dag dat de server hem ontvangt. Speelde iemand zonder internet, dan komt de stap later binnen.

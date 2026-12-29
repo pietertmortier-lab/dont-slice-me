@@ -60,6 +60,37 @@ from there by hand, so the version label in the menu tells you which build you a
 
 - Muziek: een rustig deuntje in de menu's, wat levendiger tijdens het spelen, met een eigen schakelaar onderaan het menu. Nieuwe geluidjes: aftelling bij het tussenspel, alarm bij de vork, fanfare bij Plus, fruitmanden en een volle rij.
 
+## New in v0.43.3: a calmer start for new players, a heart when no video comes, and counts of the first steps
+
+**v0.43.3 is the second update of the production version** and follows v0.43.2 (versionCode 21, in production since 20 December 2026). It makes the first
+evening calmer for new players and gives the heart when no video comes. The server becomes version 42 (`SERVER_V 42`): `firebase deploy --only functions` FIRST, then the app; the Firestore and Realtime Database rules do not change and
+the app 0.43.2 keeps working. No `npm install`, only `npm run sync`. The app goes up as **versionCode 22**, versionName **0.43.3**, first to the
+internal test, then the same release to production. The steps are in `UITROL-STAPPEN.md` ("Wat jij moet doen bij v0.43.3").
+
+**1. A calmer start (START433).** A new save gets **10 free runs** (was 3; `FREE_RUNS`) and the first ad comes after run 10 at the earliest (was 3;
+`AD_AFTER_RUNS`). An old save keeps the number it had. The very first kitchen-course card (about level 5) has at most three short lines, one
+main button "Speel door" / "Keep playing" and a quiet "Stop hier". The end screen of the first 10 runs has no buy card and at most one video
+button; "Nieuwe poging" has its own row, also on the Pech screen.
+
+**2. No video, still a heart (HEART433).** When a player without hearts asks for a video and none could be shown (no consent, nothing found, too
+slow, no internet), the heart comes anyway, at most 2 times a day and inside the day's heart videos: "Geen filmpje gevonden. Je krijgt het
+hartje toch!" / "No video found. You get the heart anyway!". Not when the player left the loading screen, and not for an ad that failed after it
+was shown. A run on the last heart now loads the heart video in advance. `native/bridge.js` keeps why there was no ad.
+
+**3. The first steps, also without a player name (STEPS433).** Only in the app, only for a new save, each step once: first start, 1, 3, 6 and 10
+runs finished, first time without hearts, back after exactly 1 and 7 days. Next to it: why a video did not come, and how often a heart was given.
+A player without a name sends only numbers and a random code per message: no login, no name, no id. `stats.html` gets the blocks "Eerste stappen"
+and "Waarom geen filmpje"; `privacy.html` section 11 (NL and EN) and `native/tourney/README.md` say so.
+
+**Saves.** New fields: `freeX` (free runs above 3, so that a visit to 0.43.2 loses nothing), `heartGift` and `fs`, all optional. Saves of v0.32.16
+and newer load, and a save goes from 0.43.3 to 0.43.2 and back with nothing lost.
+
+**Tests.** The 24 new checks (2345-2368) and the 27 checks of v0.43.1 and v0.43.2 pass on the test tree and on exactly the production tree; every
+new check turns red on a planted fault. The older blocks pass as well (with v0.43 off: 132 of v0.42, 130 of v0.41, 166 of v0.40, 474 of the old
+tabs, 197 of v0.39). One older check (2224) was red once in 13 runs and green in all others; 200 repeats of its steps lost nothing, and the cause
+is not known. The eight server suites (447 checks), 29 new server checks and 11 checks of the statistics page pass. Not tested: real AdMob ads and
+the consent form on a real phone, and the live server before its deploy.
+
 ## New in v0.43.2: the rating question after task 6 of Plein 1, "times used" for ad-free players and return counters (with v0.43.1)
 
 **v0.43.2 is the first update of the production version** and follows v0.43.0 (versionCode 20, in production in the EU, the EEA, the United

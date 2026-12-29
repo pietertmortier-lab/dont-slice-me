@@ -52,11 +52,12 @@
   const npaOf = info => !!ADMOB.npaInConsentRegions && !(!!info && info.status === 'NOT_REQUIRED' && info.privacyOptionsRequirementStatus !== 'REQUIRED'); /* v0.43 production D6: personalised only for NOT_REQUIRED without privacy options (outside the EEA, the UK and Switzerland) */
   const initAds = (form = true) => { if (ads.busy) return ads.busyForm || !form ? ads.busy : ads.busy.then(ok => ok || initAds(true)); ads.busyForm = !!form; return (ads.busy = (async () => {
     if (!AdMob) return false;
+    ads.why = 'consent'; // v0.43.3 heart433: a stop from here to canRequestAds is the consent step
     try {
       let info = await AdMob.requestConsentInfo();
       if (info.isConsentFormAvailable && info.status === 'REQUIRED') { if (!form) return false; ads.formOpen = true; try { info = Object.assign({}, info, await AdMob.showConsentForm()); } finally { ads.formOpen = false; } }
       ads.canRequest = !!info.canRequestAds; ads.privacyRequired = info.privacyOptionsRequirementStatus === 'REQUIRED'; ads.npa = npaOf(info); /* v0.43 production D6 */
-      if (!ads.canRequest) return false;
+      if (!ads.canRequest) return false; ads.why = 'other';
       await AdMob.initialize({ initializeForTesting: ADMOB.testing, maxAdContentRating: ADMOB.maxAdContentRating });
       ads.ready = true; return true;
     } catch (e) { console.warn('AdMob consent/init', e); return false; }
@@ -75,6 +76,8 @@
   // showAd does not wait for a fresh load. { p: promise of true/false, ok: null while loading, at }; a loaded ad older than 50 minutes
   // (AdMob keeps one about an hour) is loaded again; a failed load is forgotten (tried again next time).
   const prep = { interstitial: null, rewarded: null };
+  // v0.43.3 heart433: why the last load of a kind gave no ad: consent | load | offline | other (showAd adds slow); the game reads it as token.why
+  const noAd = { interstitial: '', rewarded: '' }, whyNot = w => navigator.onLine === false ? 'offline' : w;
   // R4 review fix: form = may Google's consent form open for this load (only showAd, which the game waits for; a preload never opens it)
   const prepareAd = (kind, form) => {
     const k = kind === 'interstitial' ? 'interstitial' : 'rewarded', c = prep[k];
@@ -82,9 +85,9 @@
     if (c && (c.ok === null || Date.now() - c.at < 50 * 60000)) return c.p;
     const e = { ok: null, at: Date.now(), p: null, form: !!form };
     e.p = (async () => {
-      if (!AdMob || (!ads.ready && !(await initAds(!!form)))) return false; // no consent or no ads
+      if (!AdMob || (!ads.ready && !(await initAds(!!form)))) { noAd[k] = whyNot(AdMob ? ads.why : 'other'); return false; } // no consent or no ads
       try { if (k === 'interstitial') await AdMob.prepareInterstitial({ adId: ADMOB.interstitial, isTesting: ADMOB.testing, npa: ads.npa }); else await AdMob.prepareRewardVideoAd({ adId: ADMOB.rewarded, isTesting: ADMOB.testing, npa: ads.npa }); return true; } /* v0.43 production D6: npa on every ad request */
-      catch (err) { console.warn('ad prepare', k, err); return false; }
+      catch (err) { console.warn('ad prepare', k, err); noAd[k] = whyNot('load'); return false; }
     })().then(ok => { e.ok = ok; e.at = Date.now(); if (!ok && prep[k] === e) prep[k] = null; return ok; });
     prep[k] = e; return e.p;
   };
@@ -103,6 +106,7 @@
       const ready = await new Promise(res => { let done = false, end = Date.now() + wait; const iv = setInterval(() => { if (ads.formOpen) end = Date.now() + wait; else if (Date.now() >= end) fin('late'); }, 100); // R4 review fix: the wait stands still while the consent form is open and starts again when it closes
         function fin(v) { if (done) return; done = true; clearInterval(iv); res(v); }
         prepareAd(kind, true).then(fin, () => fin(false)); });
+      if (ready !== true) tok.why = ready === 'late' ? whyNot('slow') : noAd[inter ? 'interstitial' : 'rewarded'] || 'other'; // v0.43.3 heart433
       if (ready !== true) return inter; // no consent, no ad, or not ready in time: never block the player, never pay a reward (a late ad keeps loading for next time)
       if (!may()) return inter; // the game stopped waiting (it went on, or a run is going): never show
       if (inter && typeof o.holdMs === 'function') { // v0.38.2 ads382 R4: the game keeps "Reclame laden..." up until no finger has touched the screen for 1 s

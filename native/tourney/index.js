@@ -52,7 +52,7 @@ const bandOf = level => Math.floor(Math.max(1, Number(level) || 1) / 15);
 // FRIEND_SAP is paid once per pair.
 const crypto = require('crypto');
 const SAVE_HISTORY_DAYS = 7; // v0.32.2: one copy of the save per day, the last 7 days (saves/{uid}/history/{YYYY-MM-DD})
-const SERVER_V = 41 /* v0.43.2 */ /* 41: v0.43.2 ret432, 40: v0.38.2, 39: v0.38, 38: v0.37, 37: v0.36, 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
+const SERVER_V = 42 /* v0.43.3 */ /* 42: v0.43.3 steps433, 41: v0.43.2 ret432, 40: v0.38.2, 39: v0.38, 38: v0.37, 37: v0.36, 36: v0.33.3 adcount333, 35: v0.33.2 push332 */, CLIENT_V = 32, POLL_V = 33, CAPS = ['find', 'request', 'duel2', 'duel3'], DUEL_DAY_MAX = 15, HOUR_MS = 3600000, GHOST_KEEP = 20, GHOST_DAYS = 3, GHOST_RECENT_MS = 48 * HOUR_MS;
 const CHALLENGE_MS = 24 * HOUR_MS, CHALLENGE_GRACE_MS = 20000, CHALLENGE_PLAY_MS = 3 * 60000, DUEL_T_MAX = 95000;
 const FIND_MAX = 20, FIND_IP_MAX = 60, FIND_WINDOW_MS = 10 * 60000, REQ_IN_MAX = 20, REQ_OUT_DAY = 20, REQ_TTL_MS = 14 * 86400000, REFUSED_MS = 7 * 86400000, MAX_JOIN_REWARDS = 10, SEED_RX = /^[A-Za-z0-9.\-]{4,40}$/;
 const ghostBand = level => Math.floor(Math.max(1, Number(level) || 1) / 10);
@@ -279,29 +279,53 @@ async function statActive(uid, pf) { // the player's first counted call of the U
 // is awaited without statQuiet's 1.5 s race: ok means it landed (a slow cold-start write that lands after a timeout would otherwise be sent
 // again and counted twice); a failed write answers { ok: false, error: 'stats' } and the client keeps its batch. Cost: one write per counted
 // call (a device sends about every 3 minutes, and only after ads).
+// v0.43.3 steps433: the same call also takes the first steps of a new save in the app (fs*, once per save), why an ad did not come (adWhy_*) and the
+// hearts given because no video came (hGift). ADC_DAY: how much of such a field ONE device can add in about a day (ADC_DAY_MS from its first one), next
+// to ADC_MAX per call and the brake; more comes back in drop, also next to a smaller took, so the client never sends it again. Memory only, like the
+// brake (per instance: a brake, not a proof). The older fields of a device with a login keep exactly the caps they had.
+// WITHOUT A LOGIN (a player without a name: the app makes no Firebase account for a counter): POST adcnt with no Authorization header at all is counted
+// before the login check (anon = true) and reads and writes nothing but the day document. The key is a scrambled client address (adaKey: a random salt per
+// instance, IPv6 per /64; never logged, never stored), so many people can share one: a step 1 and the rest ADA_MAX per batch, a day budget for EVERY
+// field (ADA_DAY), about ADA_RATE batches a minute per address and ADA_ALL per instance (the day document takes about one write a second).
+// The batch ids have their own list (by id only: a phone changes its address), which a device with a login also looks in: a batch sent again after the
+// player picked a name counts once.
 CAPS.push('adcnt'); // hello: this server counts ads; an older server does not list it, so the game keeps its counts
 const ADC_R = ['cont', 'heart', 'double', 'wheel', 'unl', 'duel', 'other'], ADC_I = ['over', 'other'], ADC_MAX = 20, ADC_GAP_MS = 60000, ADC_SEEN_MS = 20 * 60000, ADC_MEM = 5000, ADC_KEYS_MAX = 64;
-const ADC_FIELDS = new Set(['adR', 'adRok', 'adI', 'adMiss'].concat(ADC_R.map(k => 'adR_' + k), ADC_I.map(k => 'adI_' + k), [...new Set(ADC_R.concat(ADC_I))].map(k => 'adMiss_' + k)));
+const ADC_DAY = new Map([...['fsStart', 'fsR1', 'fsR3', 'fsR6', 'fsR10', 'fsH0', 'fsD1', 'fsD7'].map(k => [k, 1]), ...['consent', 'load', 'slow', 'offline', 'other'].map(k => ['adWhy_' + k, 100]), ['hGift', 20]]), ADC_DAY_MS = 24 * HOUR_MS; // v0.43.3 steps433
+const ADC_FIELDS = new Set(['adR', 'adRok', 'adI', 'adMiss'].concat(ADC_R.map(k => 'adR_' + k), ADC_I.map(k => 'adI_' + k), [...new Set(ADC_R.concat(ADC_I))].map(k => 'adMiss_' + k), [...ADC_DAY.keys()]));
+const ADA_MAX = 5, ADA_RATE = 10, ADA_ALL = 60, ADA_DAY = new Map([...ADC_FIELDS].map(k => [k, /^(fs|hGift)/.test(k) ? 50 : 300])), adaSalt = crypto.randomBytes(24); // v0.43.3 steps433: without a login
 const adcSeen = new Map(), adcLast = new Map(); // device|batch id -> { at, took, drop } (while its write runs: { at, p }); device -> the time of its last counted batch (both in memory only)
+const adcDay = new Map(), adaDay = new Map(), adaSeen = new Map(), adaRate = new Map(), adaAll = { at: 0, n: ADA_ALL }; // v0.43.3 steps433: device / address -> { at, n: { field: counted } }; batch id -> as adcSeen; address -> { at, n: batches left }; the instance's own (all in memory only)
 function adcPrune(m, now, ms) { for (const [k, v] of m) { const at = typeof v === 'number' ? v : (v && v.at) || 0; if (m.size >= ADC_MEM || !(now - at < ms)) m.delete(k); else break; } } // oldest first (insertion order); room for the one added next
-async function adcCount(dev, body) { // -> { status?, out }: { ok, id, took, drop, again? } | { ok: false, error: 'slow' | 'stats' } | 400 { error: 'id' }
+function adaKey(req) { // v0.43.3 steps433: the address as Google's front end adds it (clientIp: the last one; what a caller puts in X-Forwarded-For stands before it), scrambled; an IPv6 network (/64) is one address
+  let ip = clientIp(req).toLowerCase().replace(/^::ffff:(?=\d+\.)/, '').replace(/^(\d+\.\d+\.\d+\.\d+):\d+$/, '$1');
+  if (ip.includes(':')) { const [h, t] = ip.replace(/^\[|\].*$|%.*$/g, '').split('::'), a = h ? h.split(':') : [], b = t ? t.split(':') : []; ip = (t === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b]).slice(0, 4).map(x => parseInt(x, 16) || 0).join(':'); }
+  return crypto.createHmac('sha256', adaSalt).update(ip).digest('hex').slice(0, 32);
+}
+function adaGate(key, now) { // two token buckets, refilled in a minute: this address and this whole instance; a refused batch takes from neither
+  adcPrune(adaRate, now, 60000); const left = (b, max) => b ? Math.min(max, b.n + Math.max(0, now - b.at) * max / 60000) : max, a = left(adaRate.get(key), ADA_RATE), g = left(adaAll, ADA_ALL);
+  if (a < 1 || g < 1) return false; adaRate.delete(key); adaRate.set(key, { at: now, n: a - 1 }); adaAll.at = now; adaAll.n = g - 1; return true;
+}
+async function adcCount(dev, body, anon) { // v0.43.3 steps433: anon = no login, dev is then adaKey(req) // -> { status?, out }: { ok, id, took, drop, again? } | { ok: false, error: 'slow' | 'stats' } | 400 { error: 'id' }
   const now = Date.now(), id = String(body.id || '');
   if (!/^[a-z0-9]{8,40}$/.test(id)) return { status: 400, out: { error: 'id' } };
-  adcPrune(adcSeen, now, ADC_SEEN_MS); adcPrune(adcLast, now, ADC_GAP_MS);
-  const sid = dev + '|' + id, seen = adcSeen.get(sid);
+  const SEEN = anon ? adaSeen : adcSeen, DAY = anon ? adaDay : adcDay, LIM = anon ? ADA_DAY : ADC_DAY; // v0.43.3 steps433: a login and no login never share a list
+  adcPrune(SEEN, now, ADC_SEEN_MS); adcPrune(adcLast, now, ADC_GAP_MS); adcPrune(DAY, now, ADC_DAY_MS);
+  const sid = anon ? id : dev + '|' + id, seen = SEEN.get(sid) || (anon ? undefined : adaSeen.get(id));
   if (seen) { const s = seen.p ? await seen.p : seen; return s ? { out: { ok: true, id, took: s.took, drop: s.drop, again: true } } : { out: { ok: false, error: 'stats' } }; } // this device's batch was counted already (or its write still runs: wait for it): confirm again, never count twice
-  if (adcLast.has(dev) && now - adcLast.get(dev) < ADC_GAP_MS) return { out: { ok: false, error: 'slow' } };
-  const c = body.c && typeof body.c === 'object' && !Array.isArray(body.c) ? body.c : {}, took = {}, drop = [];
-  for (const k of Object.keys(c).slice(0, ADC_KEYS_MAX)) { const v = c[k], n = typeof v === 'number' && isFinite(v) ? Math.floor(v) : 0; if (ADC_FIELDS.has(k) && n > 0) took[k] = Math.min(ADC_MAX, n); else drop.push(String(k).slice(0, 40)); }
+  if (anon ? !adaGate(dev, now) : adcLast.has(dev) && now - adcLast.get(dev) < ADC_GAP_MS) return { out: { ok: false, error: 'slow' } };
+  const c = body.c && typeof body.c === 'object' && !Array.isArray(body.c) ? body.c : {}, took = {}, drop = [], used = (DAY.get(dev) || {}).n || {};
+  for (const k of Object.keys(c).slice(0, ADC_KEYS_MAX)) { const v = c[k], n = typeof v === 'number' && isFinite(v) ? Math.floor(v) : 0; const lim = LIM.has(k), step = /^fs/.test(k), cap = step ? 1 : anon ? ADA_MAX : ADC_MAX, room = lim ? LIM.get(k) - (used[k] || 0) : cap, t = ADC_FIELDS.has(k) ? Math.min(cap, n, room) : 0; if (t > 0) took[k] = t; if (!(t > 0) || (lim && n > t && (step || t === room))) drop.push(String(k).slice(0, 40)); } // v0.43.3 steps433: room = what is left of the day budget; a step never counts twice, so the rest of it is dropped
   let done = null; const ent = { at: now, p: new Promise(z => { done = z; }) }; // review fix ADC-R1: reserve the brake and the batch id BEFORE the await (no await between the checks above and these two lines)
-  adcLast.delete(dev); adcLast.set(dev, now); adcSeen.set(sid, ent);
+  if (!anon) { adcLast.delete(dev); adcLast.set(dev, now); } SEEN.set(sid, ent);
+  const lims = Object.keys(took).filter(k => LIM.has(k)), bud = lims.length ? DAY.get(dev) || { at: now, n: {} } : null; if (bud) { for (const k of lims) bud.n[k] = (bud.n[k] || 0) + took[k]; if (!DAY.has(dev)) DAY.set(dev, bud); } // v0.43.3 steps433: the budget too is reserved before the await
   if (Object.keys(took).length) { try { await statRef(now).set(statFields(took, now), { merge: true }); } catch (e) {
     console.error('stats adcnt', (e && e.message) || e); // nothing counted: release both (a previous brake entry of this device was older than ADC_GAP_MS, or the check above had answered slow, so deleting it is the same as restoring it)
-    if (adcSeen.get(sid) === ent) adcSeen.delete(sid); if (adcLast.get(dev) === now) adcLast.delete(dev); done(null); return { out: { ok: false, error: 'stats' } }; } }
+    if (SEEN.get(sid) === ent) SEEN.delete(sid); if (!anon && adcLast.get(dev) === now) adcLast.delete(dev); for (const k of lims) bud.n[k] -= took[k]; /* v0.43.3 steps433 */ done(null); return { out: { ok: false, error: 'stats' } }; } }
   ent.took = took; ent.drop = drop; delete ent.p; done({ took, drop });
   return { out: { ok: true, id, took, drop } };
 }
-Object.defineProperty(exports, '_adc', { value: { adcSeen, adcLast, ADC_FIELDS, ADC_MAX, ADC_GAP_MS, ADC_SEEN_MS, ADC_MEM }, enumerable: false }); // for the server checks; not enumerable, so a deploy sees only the functions
+Object.defineProperty(exports, '_adc', { value: { adcSeen, adcLast, adcDay, ADC_DAY, ADC_DAY_MS, adaSeen, adaRate, adaAll, adaDay, adaKey, ADA_MAX, ADA_RATE, ADA_ALL, ADA_DAY, ADC_FIELDS, ADC_MAX, ADC_GAP_MS, ADC_SEEN_MS, ADC_MEM }, enumerable: false }); // for the server checks; not enumerable, so a deploy sees only the functions
 // v0.33.3 ADCOUNT333 SERVER BLOCK END
 // v0.38 MR38 SERVER BLOCK BEGIN: the Meesterlijst ("wie komt het verst", levels 201+). SPEC 8, meesterreeks.md 8.2, revision 1 R17/R23/R26.
 // The profile action derives mr (the Meesterlijst level) and mrMs (when it last rose) from the level the client already sends: never sent by a
@@ -1264,6 +1288,7 @@ async function findPlayers(q) { // tools/delete-player.cjs: a friend code, else 
 Object.defineProperty(exports, '_admin', { value: { deleteAccount, findPlayers }, enumerable: false }); // for tools/delete-player.cjs; not enumerable, so a deploy sees only the functions
 
 exports.tourney = onRequest({ region: 'europe-west1', cors: true, secrets: [LIVEDUEL_VAPID] }, async (req, res) => {
+  if (req.method === 'POST' && req.body && req.body.action === 'adcnt' && req.get('Authorization') === undefined) { const a = await adcCount(adaKey(req), req.body, true).catch(() => ({ status: 500, out: { error: 'server' } })); res.status(a.status || 200).json(a.out); return; } // v0.43.3 steps433: the counter of a player without a name; no login, no profile, no other action; a bad token never comes here
   const rawUid = await uidFrom(req); if (!rawUid) { res.status(401).json({ error: 'auth' }); return; }
   // A device that was linked with a link code acts as the identity it joined (devices/{uid}.primary).
   let uid = rawUid; try { const dev = (await db.doc(`devices/${rawUid}`).get()).data(); if (dev && dev.gone) { if ((req.body || {}).action !== 'deleteMe' || dev.done) { res.status(401).json({ error: 'gone' }); return; } uid = String(dev.of || rawUid); } /* v0.32.9: a deleted account (a running deletion only takes its retry) */ else if (dev && dev.primary) uid = dev.primary; } catch (e) {}

@@ -82,6 +82,19 @@ td.z { color: var(--ink3); }
 #ad-table th:nth-child(2) { width: 6em; }
 #ad-table th:nth-child(3) { width: 7.5em; }
 #ad-table tr.sum td { font-weight: 700; }
+/* v0.43.3 steps433: one row per step (words, number, bar); on a phone the bar goes under the words */
+.p { color: var(--ink2); font-weight: 400; }
+.fs-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.fs-row small { display: block; font-size: 12px; color: var(--ink2); }
+.fs-row .n { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.fs-row .n.none { font-weight: 400; color: var(--ink2); }
+.fs-row .b { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: var(--grid); overflow: hidden; }
+.fs-row .b i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--s1); }
+@media (min-width: 640px) { .fs-row { grid-template-columns: 17em 1fr 9em; align-items: center; } .fs-row .b { grid-column: 2; grid-row: 1; } .fs-row .n { grid-column: 3; } }
+#why-table { table-layout: fixed; }
+#why-table th, #why-table td { white-space: normal; overflow-wrap: anywhere; }
+#why-table th:nth-child(2), #why-table th:nth-child(3) { width: 7em; }
+#why-table tr.sum td { font-weight: 700; }
 </style>
 </head>
 <body>
@@ -113,14 +126,24 @@ td.z { color: var(--ink3); }
       <p class="sub" id="today-sub"></p>
       <div class="tiles" id="tiles"></div>
     </section>
+    <section class="card" id="fs-sec" style="margin-top:18px"><!-- v0.43.3 steps433 -->
+      <h2>Eerste stappen (alle nieuwe spelers in de app, ook zonder naam)</h2>
+      <p class="sub" id="fs-none" hidden>Nog geen gegevens. Dit telt vanaf versie 0.43.3 van de app.</p>
+      <div id="fs-some" hidden>
+        <p class="sub">De laatste 7 dagen samen, met vandaag erbij. Tussen haakjes: welk deel van wie het spel voor het eerst opende. Terug na 1 en na 7 dagen: de 7 dagen tot en met gisteren, want vandaag is nog bezig.</p>
+        <div id="fs-rows"></div>
+        <p class="sub" style="margin-top:16px">Per dag, nieuwste dag bovenaan. Terug na 1 dag en na 7 dagen: het deel van wie precies 1 of 7 dagen eerder begon.</p>
+        <div class="tablewrap"><table id="fs-table"></table></div>
+      </div>
+    </section>
     <section style="margin-top:18px">
       <h2>De laatste 30 dagen</h2>
-      <p class="sub">Tik of wijs een staaf aan voor de cijfers van die dag.</p>
+      <p class="sub">Tik of wijs een staaf aan voor de cijfers van die dag. Spelers, pogingen en duels: alleen wie een spelersnaam heeft.</p>
       <div class="charts" id="charts"></div>
     </section>
     <section class="card">
       <h2>Per dag</h2>
-      <p class="sub">Nieuwste dag bovenaan. Actief = app / web (/ onbekend: een oudere versie van het spel of een testprofiel). Reclame = getoond in de app (filmpjes / tussenreclames).</p>
+      <p class="sub">Nieuwste dag bovenaan. Actief = app / web (/ onbekend: een oudere versie van het spel of een testprofiel). Reclame = getoond in de app (filmpjes / tussenreclames). Alleen spelers met een spelersnaam, behalve bij Aankopen en Reclame.</p>
       <div class="tablewrap"><table id="table"></table></div>
       <p class="note" id="buys"></p>
     </section>
@@ -128,18 +151,28 @@ td.z { color: var(--ink3); }
       <h2>Reclame per plek (30 dagen)</h2>
       <p class="sub">Waar in het spel de app reclame toonde, opgeteld over de laatste 30 dagen. Niet beschikbaar = het spel vroeg reclame, maar er stond er geen (op tijd) klaar.</p>
       <div class="tablewrap"><table id="ad-table"></table></div>
+      <p class="note">Let op: vanaf versie 0.43.3 telt reclame ook mee bij spelers zonder spelersnaam. De reclamecijfers springen dan omhoog: niet door meer reclame per speler, maar omdat er meer spelers meetellen. <!-- v0.43.3 steps433 --></p>
+    </section>
+    <section class="card" id="why-sec"><!-- v0.43.3 steps433 -->
+      <h2>Waarom geen filmpje</h2>
+      <p class="sub" id="why-none" hidden>Nog geen gegevens. Dit telt vanaf versie 0.43.3 van de app.</p>
+      <div id="why-some" hidden>
+        <p class="sub">Elke keer dat de app reclame vroeg en er geen kwam: de reden. Oudere versies melden geen reden, dus samen is dit minder dan Niet beschikbaar hierboven. Hartje gratis gegeven: er kwam geen filmpje bij 0 hartjes, en de speler kreeg het hartje toch.</p>
+        <div class="tablewrap"><table id="why-table"></table></div>
+      </div>
     </section>
     <section class="card note">
       <h2>Goed om te weten</h2>
       <ul>
         <li>Een dag loopt van middernacht tot middernacht in UTC: in België van 01:00 tot 01:00 (in de zomer van 02:00 tot 02:00).</li>
-        <li>Alleen spelers met een spelersnaam praten met de server; wie nooit een naam koos (nooit Toernooi of Vrienden opende), wordt niet geteld.</li>
+        <li>Bijna alles hier telt alleen spelers met een spelersnaam; wie nooit een naam koos (nooit Toernooi of Vrienden opende), telt daar niet mee. Zonder naam tellen wel mee: aankopen, en vanaf versie 0.43.3 ook reclame en de eerste stappen. <!-- v0.43.3 steps433 --></li>
+        <li>Eerste stappen (vanaf versie 0.43.3): elke stap telt één keer per nieuwe speler in de app. Wie al speelde voor versie 0.43.3 telt niet mee, de webversie ook niet. Een stap telt op de dag dat de server hem ontvangt. Speelde iemand zonder internet, dan komt de stap later binnen; bij kleine aantallen kan een percentage daardoor zelfs boven 100% uitkomen.</li>
         <li>Actief: elke speler telt één keer per dag. Nieuw: de eerste keer dat een speler zich bij de server meldt.</li>
         <li>Terug na 1 dag / na 7 dagen (vanaf versie 0.43.2): hoeveel spelers die dag terugkwamen, precies 1 of 7 dagen na de dag waarop ze voor het eerst geteld werden. Tussen haakjes: welk deel van de nieuwe spelers van die eerste dag dat is. Spelers die al voor versie 0.43.2 geteld werden, tellen hier nooit mee. <!-- v0.43.2 ret432 --></li>
         <li>Pogingen en levels komen uit de online opslag: ze tellen vanaf de tweede opslag van een speler.</li>
         <li>Aankopen (sinds eind december 2026): alleen aankopen die RevenueCat bevestigt, de dienst die elke aankoop bij Google nakijkt. Echte aankopen en gratis testaankopen (licentietesters) staan apart; alleen aantallen per product, geen bedrag en nooit wie. Wat de app zelf meldt, wordt niet nagekeken en telt niet meer mee: het staat onder de tabel, ter vergelijking. De bedragen en terugbetalingen staan in de Google Play Console: Account beheren › Bestellingen beheren. <!-- v0.43.3 rchook433 --></li>
         <!-- v0.37 weg: the line of the removed mode went with it -->
-        <li>Reclame (vanaf versie 0.33.3): de app meldt hoeveel reclame ze toonde: filmpjes (en hoeveel daarvan tot de beloning bekeken werden), tussenreclames en hoe vaak er geen reclame klaarstond, per plek in het spel. Alleen aantallen, nooit wie. Ook de testreclame van Google telt mee (die telt AdMob zelf niet). De webversie toont geen echte reclame en telt niet mee; wie Reclamevrij of Plus heeft, krijgt geen reclame. De app stuurt de aantallen ongeveer om de 3 minuten (zolang ze open is) en alleen met een spelersnaam; ze tellen op de dag dat de server ze ontvangt.</li>
+        <li>Reclame (vanaf versie 0.33.3): de app meldt hoeveel reclame ze toonde: filmpjes (en hoeveel daarvan tot de beloning bekeken werden), tussenreclames en hoe vaak er geen reclame klaarstond, per plek in het spel. Alleen aantallen, nooit wie. Ook de testreclame van Google telt mee (die telt AdMob zelf niet). De webversie toont geen echte reclame en telt niet mee; wie Reclamevrij of Plus heeft, krijgt geen reclame. De app stuurt de aantallen om de paar minuten (zolang ze open is), tot en met versie 0.43.2 alleen met een spelersnaam, vanaf versie 0.43.3 ook zonder; ze tellen op de dag dat de server ze ontvangt.</li>
       </ul>
     </section>
   </div>
@@ -220,14 +253,14 @@ function render() {
   $('today-sub').textContent = `${dayLabel(t._day)} (UTC)` + (t.at ? ` · laatst bijgewerkt om ${new Date(t.at).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}` : ' · nog niets geteld vandaag');
   const tile = (k, val, d) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${fmt(val)}</div><div class="d">${d}</div></div>`;
   $('tiles').innerHTML = [
-    tile('Actieve spelers', M.act(t), `app ${fmt(M.app(t))} · web ${fmt(M.web(t))}${M.unk(t) ? ' · onbekend ' + fmt(M.unk(t)) : ''}`),
-    tile('Nieuwe spelers', M.nw(t), `gisteren ${fmt(M.nw(y))}`),
-    tile('Terug na 1 dag', M.r1(t), retLine(M.r1(t), rows[rows.length - 2], 'gisteren')), // v0.43.2 ret432
-    tile('Terug na 7 dagen', M.r7(t), retLine(M.r7(t), rows[rows.length - 8], '7 dagen geleden')), // v0.43.2 ret432
-    tile('Pogingen', M.runs(t), `gisteren ${fmt(M.runs(y))}`),
+    tile('Actieve spelers (met naam)', M.act(t), `app ${fmt(M.app(t))} · web ${fmt(M.web(t))}${M.unk(t) ? ' · onbekend ' + fmt(M.unk(t)) : ''}`),
+    tile('Nieuwe spelers (met naam)', M.nw(t), `gisteren ${fmt(M.nw(y))}`),
+    tile('Terug na 1 dag (met naam)', M.r1(t), retLine(M.r1(t), rows[rows.length - 2], 'gisteren')), // v0.43.2 ret432
+    tile('Terug na 7 dagen (met naam)', M.r7(t), retLine(M.r7(t), rows[rows.length - 8], '7 dagen geleden')), // v0.43.2 ret432
+    tile('Pogingen (met naam)', M.runs(t), `gisteren ${fmt(M.runs(y))}`),
     tile('Live duels gestart', M.ldGo(t), `${fmt(M.ldFin(t))} uitgespeeld`),
     tile('Aankopen', M.buy(t), `gisteren ${fmt(M.buy(y))}${M.buyT(t) ? ' · test ' + fmt(M.buyT(t)) : ''}`), // v0.43.3 rchook433
-    tile('Hoogste level', M.lvl(t), `gisteren ${fmt(M.lvl(y))}`),
+    tile('Hoogste level (met naam)', M.lvl(t), `gisteren ${fmt(M.lvl(y))}`),
     `<div class="tile" id="tile-ad"><div class="k">Reclame</div><div class="v">${fmt(M.ads(t))}</div><div class="d">filmpjes ${fmt(M.adR(t))} · ${fmt(M.adRok(t))} volledig bekeken</div><div class="d">tussenreclames ${fmt(M.adI(t))} · niet beschikbaar ${fmt(M.adMiss(t))}</div></div>`, // v0.33.3 adcount333
   ].join('');
   const C = 'var(--s1)', C2 = 'var(--s2)', GR = 'var(--gray)';
@@ -246,6 +279,7 @@ function render() {
   $('table').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
   buyLines(); // v0.43.3 rchook433
   adTable(); // v0.33.3 adcount333
+  stepsBlock(); whyBlock(); // v0.43.3 steps433
 }
 // v0.43.3 rchook433: the lines under the table: what RevenueCat confirmed (real, test, renewals, refunds), the app's own unverified reports, the last message
 const BUY_NM = { sap_3000: '3.000 sap', sap_10000: '10.000 sap', hearts_5: '5 hartjes', doubler_1h: 'Sapverdubbelaar 1 uur', coins_5: '5 munten', shield: 'Schild', pass: 'Fruitpas', noads: 'Reclamevrij', plus_month: 'Plus per maand', plus_year: 'Plus per jaar', bundle_all: 'Alles-in-één', tickets_5: '5 tickets', tickets_15: '15 tickets', weekpass: 'Weekpas', other: 'onbekend product' };
@@ -257,8 +291,32 @@ function buyLines() {
     rep ? `Door de app zelf gemeld, niet nagekeken (30 dagen): ${fmt(rep)}. Dit telt niet mee: zulke meldingen kunnen vals zijn.` : '',
     'Koppeling met RevenueCat: ' + (last ? 'laatste bericht op ' + dayLabel(last._day) : 'nog geen bericht in de laatste 30 dagen') ].filter(Boolean).map(esc).join('<br>');
 }
+// v0.43.3 steps433: the first steps of every new player in the app, also without a player name (native/tourney ADC_DAY: fs* once per new save), and why
+// an ad did not come (adWhy_*) with the hearts given for free (hGift). A percentage only stands next to a real base: no base, no percentage.
+const FS_STEPS = [['fsStart', 'Spel voor het eerst geopend', 'Geopend'], ['fsR1', '1 poging gespeeld', '1 poging'], ['fsR3', '3 pogingen gespeeld', '3 pogingen'], ['fsR6', '6 pogingen gespeeld', '6 pogingen'], ['fsR10', '10 pogingen gespeeld', '10 pogingen'], ['fsH0', 'Voor het eerst zonder hartjes', 'Zonder hartjes']];
+const FS_BACK = [['fsD1', 1, 'Terug na 1 dag'], ['fsD7', 7, 'Terug na 7 dagen']];
+const AD_WHY = [['consent', 'Geen toestemming voor reclame'], ['load', 'Geen reclame gevonden of laden mislukt'], ['slow', 'Laden duurde te lang'], ['offline', 'Geen internet'], ['other', 'Iets anders']];
+const fsPct = (n, b) => !(b > 0) ? '' : n > 0 && 200 * n < b ? '<1%' : Math.round(100 * n / b) + '%'; // '' without a base (never 0% or NaN for a day that has no numbers)
+const fsSum = (list, k) => list.reduce((s, d) => s + v(d, k), 0), fsGray = s => s ? ` <span class="p">(${esc(s)})</span>` : '';
+function stepsBlock() {
+  const first = rows.findIndex(d => FS_STEPS.some(x => v(d, x[0]) > 0) || FS_BACK.some(x => v(d, x[0]) > 0)), none = first < 0; // the first day with these numbers: older days are not shown
+  $('fs-none').hidden = !none; $('fs-some').hidden = none; if (none) { $('fs-rows').innerHTML = $('fs-table').innerHTML = ''; return; }
+  const wk = rows.slice(-7), base = fsSum(wk, 'fsStart'), row = (k, label, small, n, b, text) => `<div class="fs-row" data-fs="${k}"><span class="l">${esc(label)}${small ? `<small>${esc(small)}</small>` : ''}</span><span class="n">${text}</span>${b > 0 ? `<span class="b"><i style="width:${Math.min(100, 100 * n / b).toFixed(1)}%"></i></span>` : ''}</div>`;
+  const back = FS_BACK.map(([k, gap, label]) => { let n = 0, b = 0; for (let i = rows.length - 8; i < rows.length - 1; i++) { const s = i - gap >= 0 ? v(rows[i - gap], 'fsStart') : 0; if (s > 0) { b += s; n += v(rows[i], k); } } // the 7 finished days up to yesterday, each against the starters of 1 / 7 days earlier
+    return row(k, label, b > 0 ? `van ${fmt(b)} die ${gap === 1 ? '1 dag' : gap + ' dagen'} eerder begonnen` : '', n, b, b > 0 ? fmt(n) + fsGray(fsPct(n, b)) : 'nog geen gegevens'); });
+  $('fs-rows').innerHTML = FS_STEPS.map(([k, label]) => { const n = fsSum(wk, k); return row(k, label, '', n, base, fmt(n) + fsGray(fsPct(n, base))); }).concat(back).join('');
+  const cell = (n, b) => b > 0 ? `<td${n ? '' : ' class="z"'}>${fmt(n)}${fsGray(fsPct(n, b))}</td>` : `<td${n ? '' : ' class="z"'}>${n ? fmt(n) : '\u2013'}</td>`;
+  $('fs-table').innerHTML = '<thead><tr><th>Dag</th>' + FS_STEPS.map(x => `<th>${x[2]}</th>`).join('') + FS_BACK.map(x => `<th>${x[2]}</th>`).join('') + '</tr></thead><tbody>' + rows.map((d, i) => [d, i]).slice(first).reverse().map(([d, i]) => { const b = v(d, 'fsStart');
+    return `<tr${i === rows.length - 1 ? ' class="today"' : ''}><td>${dayLabel(d._day)}</td><td${b ? '' : ' class="z"'}>${b ? fmt(b) : '\u2013'}</td>` + FS_STEPS.slice(1).map(x => cell(v(d, x[0]), b)).join('') + FS_BACK.map(([k, gap]) => cell(v(d, k), i - gap >= 0 ? v(rows[i - gap], 'fsStart') : 0)).join('') + '</tr>'; }).join('') + '</tbody>';
+}
+function whyBlock() {
+  const wk = rows.slice(-7), list = AD_WHY.map(([k, label]) => ({ k, label, w: fsSum(wk, 'adWhy_' + k), m: fsSum(rows, 'adWhy_' + k) })), tw = list.reduce((s, r) => s + r.w, 0), tm = list.reduce((s, r) => s + r.m, 0), gw = fsSum(wk, 'hGift'), gm = fsSum(rows, 'hGift'), none = !(tm || gm);
+  $('why-none').hidden = !none; $('why-some').hidden = none; if (none) { $('why-table').innerHTML = ''; return; }
+  const td = (n, b) => `<td${n ? '' : ' class="z"'}>${fmt(n)}${n > 0 ? fsGray(fsPct(n, b)) : ''}</td>`;
+  $('why-table').innerHTML = '<thead><tr><th>Reden</th><th>7 dagen</th><th>30 dagen</th></tr></thead><tbody>' + list.map(r => `<tr data-why="${r.k}"><td>${esc(r.label)}</td>${td(r.w, tw)}${td(r.m, tm)}</tr>`).join('') + `<tr class="sum"><td>Samen</td>${td(tw)}${td(tm)}</tr><tr data-why="gift"><td>Hartje gratis gegeven</td>${td(gw)}${td(gm)}</tr></tbody>`;
+}
 // v0.33.3 adcount333: the ads per place in the game over the 30 days (the keys of index.html ADQ_PL; Anders only when it has a count)
-const AD_PL = [['cont', 'Verder na een snee (filmpje)'], ['heart', 'Extra hartje bij 0 hartjes (filmpje)'], ['double', 'Sap verdubbelen (filmpje)'], ['wheel', 'Rad van de dag: tweede draai (filmpje)'], ['unl', 'Onbeperkte hartjes (filmpje)'], ['duel', 'Extra schimduel (filmpje)'], ['over', 'Na 2 verloren hartjes of na de 3 gratis pogingen (tussen­reclame)'], ['other', 'Na een keukengang (tussen­reclame) en anders']]; /* v0.36 reclame */
+const AD_PL = [['cont', 'Verder na een snee (filmpje)'], ['heart', 'Extra hartje bij 0 hartjes (filmpje)'], ['double', 'Sap verdubbelen (filmpje)'], ['wheel', 'Rad van de dag: tweede draai (filmpje)'], ['unl', 'Onbeperkte hartjes (filmpje)'], ['duel', 'Extra schimduel (filmpje)'], ['over', 'Na 2 verloren hartjes of na de gratis pogingen (tussen­reclame)'], ['other', 'Na een keukengang (tussen­reclame) en anders']]; /* v0.36 reclame */
 function adTable() {
   const sum = f => rows.reduce((s, d) => s + v(d, f), 0), list = AD_PL.map(([k, label]) => ({ k, label, shown: sum('adR_' + k) + sum('adI_' + k), miss: sum('adMiss_' + k) })).filter(r => r.k !== 'other' || r.shown || r.miss);
   const td = n => `<td${n ? '' : ' class="z"'}>${fmt(n)}</td>`, tot = list.reduce((s, r) => ({ shown: s.shown + r.shown, miss: s.miss + r.miss }), { shown: 0, miss: 0 });
